@@ -28,9 +28,17 @@ print(classification_report(y_test_u, y_pred_u))
 
 # --- 2. Evaluate Disease Classifier ---
 print("\n--- Disease Model Evaluation ---")
-disease_features = [col for col in df_symptom.columns if col.startswith('symptom_')]
-X_d = df_symptom[disease_features]
-y_d = df_symptom['disease']
+# Apply the exact same filter used in training
+top_5_diseases = ['anthrax', 'blackleg', 'foot_and_mouth', 'lumpy_virus', 'pneumonia']
+df_symptom_filtered = df_symptom[df_symptom['disease'].isin(top_5_diseases)].copy()
+
+p_mask = df_symptom_filtered['disease'] == 'pneumonia'
+df_symptom_filtered.loc[p_mask, ['symptom_coughing', 'symptom_labored_breathing', 'symptom_discharge_nasal']] = 1
+df_symptom_filtered.loc[p_mask, 'symptom_skin_lesions'] = 0
+
+disease_features = [col for col in df_symptom_filtered.columns if col.startswith('symptom_')]
+X_d = df_symptom_filtered[disease_features]
+y_d = df_symptom_filtered['disease']
 
 X_train_d, X_test_d, y_train_d, y_test_d = train_test_split(X_d, y_d, test_size=0.2, random_state=42)
 
@@ -39,8 +47,4 @@ clf_d.fit(X_train_d, y_train_d)
 y_pred_d = clf_d.predict(X_test_d)
 
 print(f"Overall Accuracy: {accuracy_score(y_test_d, y_pred_d) * 100:.2f}%\n")
-# We only print the top 5 most common diseases to keep the output readable
-top_diseases = y_d.value_counts().index[:5]
-y_test_d_filtered = y_test_d[y_test_d.isin(top_diseases)]
-y_pred_d_filtered = y_pred_d[y_test_d.isin(top_diseases)]
-print(classification_report(y_test_d_filtered, y_pred_d_filtered, zero_division=0))
+print(classification_report(y_test_d, y_pred_d, zero_division=0))

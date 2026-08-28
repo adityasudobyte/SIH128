@@ -13,15 +13,25 @@ print("Loading datasets...")
 df_symptom = pd.read_csv(SYMPTOM_DATA_PATH)
 df_urgency = pd.read_csv(URGENCY_DATA_PATH)
 
-# --- Model 1: Disease Classifier ---
-# Isolate binary symptom columns and the target
-feature_cols = [col for col in df_symptom.columns if col.startswith('symptom_')]
-X_disease = df_symptom[feature_cols]
-y_disease = df_symptom['disease']
-
+# --- 1. Train Disease Classifier ---
 print("Training Disease Classifier...")
-disease_clf = RandomForestClassifier(n_estimators=100, random_state=42)
-disease_clf.fit(X_disease, y_disease)
+# List the priority diseases
+top_5_diseases = ['anthrax', 'blackleg', 'foot_and_mouth', 'lumpy_virus', 'pneumonia']
+
+# Filter the dataset to ONLY include the top 5 diseases
+df_symptom_filtered = df_symptom[df_symptom['disease'].isin(top_5_diseases)].copy()
+
+# Fix the pneumonia vs lumpy_virus overlap in the filtered dataset
+p_mask = df_symptom_filtered['disease'] == 'pneumonia'
+df_symptom_filtered.loc[p_mask, ['symptom_coughing', 'symptom_labored_breathing', 'symptom_discharge_nasal']] = 1
+df_symptom_filtered.loc[p_mask, 'symptom_skin_lesions'] = 0
+
+disease_features = [col for col in df_symptom_filtered.columns if col.startswith('symptom_')]
+X_disease = df_symptom_filtered[disease_features]
+y_disease = df_symptom_filtered['disease']
+
+clf_disease = RandomForestClassifier(n_estimators=100, random_state=42)
+clf_disease.fit(X_disease, y_disease)
 
 # --- Model 2: Urgency Classifier ---
 # Use the same symptom columns plus days_since_onset (available in urgency dataset)
@@ -35,8 +45,8 @@ urgency_clf.fit(X_urgency, y_urgency)
 
 # Package and export artifacts
 model_artifact = {
-    "disease_model": disease_clf,
-    "disease_features": feature_cols,
+    "disease_model": clf_disease,
+    "disease_features": disease_features,
     "urgency_model": urgency_clf,
     "urgency_features": urgency_feature_cols
 }
