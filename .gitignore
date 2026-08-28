@@ -1,15 +1,20 @@
-# Virtual Environments 
+# Virtual Environments
 venv/
 .venv/
 env/
 ENV/
 backend/venv/
+ml_service/venv/
 
 # Python Bytecode & Caches
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+
+# ML Datasets
+*.csv
+ml_service/ml_models/*.csv
 
 # React & Node Artifacts
 node_modules/
