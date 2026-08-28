@@ -29,6 +29,13 @@ class PredictionResponse(BaseModel):
     confidence: float
     urgency_level: str
 
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "model_loaded": model_artifact is not None
+    }
+
 @app.post("/predict", response_model=PredictionResponse)
 def predict(payload: PredictionRequest):
     if not model_artifact:
@@ -63,3 +70,11 @@ def predict(payload: PredictionRequest):
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/")
+def root():
+    return {
+        "status": "online",
+        "service": "LiveStock ML Microservice",
+        "docs_url": "/docs"
+    }
