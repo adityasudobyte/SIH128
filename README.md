@@ -16,6 +16,7 @@ An AI-powered epidemiological surveillance and decision-support system designed 
 
 ## Project Structure
 
+```text
 LiveStock/
 ├── backend/
 │   ├── api/
@@ -30,7 +31,7 @@ LiveStock/
 ├── frontend/                    # Vite + React PWA interface
 ├── .gitignore                   # Repository ignore rules
 └── README.md                    # Project documentation
-
+```
 ---
 
 ## Getting Started
