@@ -30,7 +30,7 @@ disease_features = [col for col in df_symptom_filtered.columns if col.startswith
 X_disease = df_symptom_filtered[disease_features]
 y_disease = df_symptom_filtered['disease']
 
-clf_disease = RandomForestClassifier(n_estimators=100, random_state=42)
+clf_disease = RandomForestClassifier(n_estimators=100, random_state=42, class_weight='balanced')
 clf_disease.fit(X_disease, y_disease)
 
 # --- Model 2: Urgency Classifier ---
