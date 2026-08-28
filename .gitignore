@@ -1,0 +1,38 @@
+# Virtual Environments 
+venv/
+.venv/
+env/
+ENV/
+backend/venv/
+
+# Python Bytecode & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# React & Node Artifacts
+node_modules/
+frontend/node_modules/
+dist/
+build/
+*.log
+
+# Secrets & Local Configs
+.env
+.env.local
+*.env
+backend/core/.env
+
+# Local Uploads & Databases
+backend/uploads/
+uploads/
+*.db
+*.sqlite3
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+.idea/
