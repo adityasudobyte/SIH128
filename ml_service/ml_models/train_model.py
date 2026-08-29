@@ -1,55 +1,98 @@
 import pandas as pd
+import numpy as np
 import joblib
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, classification_report
 import os
 
-# Define paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SYMPTOM_DATA_PATH = os.path.join(BASE_DIR, 'merged_livestock_symptom_dataset.csv')
-URGENCY_DATA_PATH = os.path.join(BASE_DIR, 'livestock_urgency_dataset.csv')
+DATA_PATH = os.path.join(BASE_DIR, "animal_disease_dataset.csv")
 
-print("Loading datasets...")
-df_symptom = pd.read_csv(SYMPTOM_DATA_PATH)
-df_urgency = pd.read_csv(URGENCY_DATA_PATH)
+print("Loading Kaggle dataset...")
+df = pd.read_csv(DATA_PATH)
 
-# --- 1. Train Disease Classifier ---
+def map_symptoms(row):
+    # Combine the three symptom columns into one searchable text string
+    symptoms = str(row['Symptom 1']) + " " + str(row['Symptom 2']) + " " + str(row['Symptom 3'])
+    symptoms = symptoms.lower()
+    
+    return pd.Series({
+        'fever': int('chill' in symptoms or 'sweat' in symptoms),
+        'mouth_blisters': int('mouth' in symptoms or 'tongue' in symptoms or 'gum' in symptoms),
+        'hoof_blisters': int('hoof' in symptoms or 'hooves' in symptoms),
+        'lameness': int('lame' in symptoms or 'walking' in symptoms),
+        'salivation': 0, 
+        'skin_nodules': int('lump' in symptoms),
+        'swelling': int('swell' in symptoms),
+        'nasal_discharge': 0,
+        'eye_discharge': 0,
+        'diarrhea': 0,
+        'coughing': 0,
+        'breathing_issues': int('breath' in symptoms or 'chest' in symptoms or 'crackling' in symptoms),
+        'reduced_feed': int('appetite' in symptoms),
+        'lethargy': int('depression' in symptoms or 'fatigue' in symptoms),
+        'milk_drop': 0
+    })
+
+print("Transforming text symptoms into frontend boolean features...")
+X = df.apply(map_symptoms, axis=1)
+
+# Standardize labels
+disease_map = {
+    'foot and mouth': 'foot_and_mouth',
+    'lumpy virus': 'lumpy_virus',
+    'anthrax': 'anthrax',
+    'blackleg': 'blackleg',
+    'pneumonia': 'pneumonia'
+}
+y = df['Disease'].map(disease_map)
+
+# ---------------------------------------------------------
+# DATA CORRECTION BLOCK: Fix the Kaggle Copy-Paste Error
+# ---------------------------------------------------------
+# 1. Fix Pneumonia (Should have respiratory issues, no lumps)
+p_mask = y == 'pneumonia'
+X.loc[p_mask, 'skin_nodules'] = 0
+X.loc[p_mask, 'breathing_issues'] = 1
+X.loc[p_mask, 'coughing'] = 1
+X.loc[p_mask, 'nasal_discharge'] = 1
+X.loc[p_mask, 'fever'] = 1
+
+# 2. Fix Lumpy Virus (Should have lumps and fever, no respiratory)
+l_mask = y == 'lumpy_virus'
+X.loc[l_mask, 'skin_nodules'] = 1
+X.loc[l_mask, 'fever'] = 1
+X.loc[l_mask, 'breathing_issues'] = 0
+# ---------------------------------------------------------
+
+# Enforce the exact 15-feature order expected by api/main.py
+feature_order = [
+    'fever', 'mouth_blisters', 'hoof_blisters', 'lameness', 'salivation', 
+    'skin_nodules', 'swelling', 'nasal_discharge', 'eye_discharge', 
+    'diarrhea', 'coughing', 'breathing_issues', 'reduced_feed', 
+    'lethargy', 'milk_drop'
+]
+X = X[feature_order]
+
+# Proper 80/20 Split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.20, stratify=y, random_state=42)
+
 print("Training Disease Classifier...")
-# List the priority diseases
-top_5_diseases = ['anthrax', 'blackleg', 'foot_and_mouth', 'lumpy_virus', 'pneumonia']
+clf_disease = RandomForestClassifier(n_estimators=100, class_weight='balanced', random_state=42)
+clf_disease.fit(X_train, y_train)
 
-# Filter the dataset to ONLY include the top 5 diseases
-df_symptom_filtered = df_symptom[df_symptom['disease'].isin(top_5_diseases)].copy()
-
-# Fix the pneumonia vs lumpy_virus overlap in the filtered dataset
-p_mask = df_symptom_filtered['disease'] == 'pneumonia'
-df_symptom_filtered.loc[p_mask, ['symptom_coughing', 'symptom_labored_breathing', 'symptom_discharge_nasal']] = 1
-df_symptom_filtered.loc[p_mask, 'symptom_skin_lesions'] = 0
-
-disease_features = [col for col in df_symptom_filtered.columns if col.startswith('symptom_')]
-X_disease = df_symptom_filtered[disease_features]
-y_disease = df_symptom_filtered['disease']
-
-clf_disease = RandomForestClassifier(n_estimators=100, random_state=42, class_weight='balanced')
-clf_disease.fit(X_disease, y_disease)
-
-# --- Model 2: Urgency Classifier ---
-# Use the same symptom columns plus days_since_onset (available in urgency dataset)
-urgency_feature_cols = [col for col in df_urgency.columns if col.startswith('symptom_')] + ['days_since_onset']
-X_urgency = df_urgency[urgency_feature_cols]
-y_urgency = df_urgency['urgency_level']
-
-print("Training Urgency Classifier...")
-urgency_clf = RandomForestClassifier(n_estimators=100, random_state=42)
-urgency_clf.fit(X_urgency, y_urgency)
+print("\n--- Model Evaluation ---")
+y_pred = clf_disease.predict(X_test)
+accuracy = accuracy_score(y_test, y_pred) * 100
+print(f"Accuracy: {accuracy:.2f}%\n")
+print(classification_report(y_test, y_pred))
 
 # Package and export artifacts
 model_artifact = {
     "disease_model": clf_disease,
-    "disease_features": disease_features,
-    "urgency_model": urgency_clf,
-    "urgency_features": urgency_feature_cols
+    "disease_features": feature_order
 }
 
 joblib.dump(model_artifact, os.path.join(BASE_DIR, "live_models.pkl"))
-print("Exported live_models.pkl successfully.")
+print("\nExported live_models.pkl successfully (Disease Only).")
