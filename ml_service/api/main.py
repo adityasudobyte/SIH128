@@ -3,10 +3,14 @@ import joblib
 import numpy as np
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional
+
+# Explicitly load .env from the parent directory
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 app = FastAPI(title="LiveStock ML Microservice")
 
@@ -24,6 +28,9 @@ model_artifact = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
 # Load Geospatial Weather Model
 GEO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "geo_risk_model.pkl")
 geo_model_artifact = joblib.load(GEO_MODEL_PATH) if os.path.exists(GEO_MODEL_PATH) else None
+
+# Roboflow Configuration
+ROBOFLOW_MODEL_ID = "bovine-disease-detection-combined/1"
 
 
 # -----------------
@@ -52,6 +59,7 @@ class FarmerReport(BaseModel):
     reduced_feed: bool = False
     lethargy: bool = False
     milk_drop: bool = False
+    vision_prediction: Optional[str] = None
     
     # Location
     lat: float
@@ -83,7 +91,7 @@ DISEASE_SOPS = {
     "foot_and_mouth": {
         "en": "Isolate the animal immediately. Wash blisters with 1% potassium permanganate solution. Do not consume raw milk.",
         "hi": "जानवर को तुरंत अलग करें। छालों को 1% पोटेशियम परमैंगनेट के घोल से धोएं। कच्चे दूध का सेवन न करें।",
-        "mr": "जनावराला त्वरित वेगळे करा. फोड १% पोटॅशियम परमॅंगनेटच्या द्रावणाने धुवा. कच्चे दूध पिऊ नका."
+        "mr": "जनावराला त्वरित वेगळे करा. फोड १% पोटॅशियम परमॅंगनेटच्या द्रावने धुवा. कच्चे दूध पिऊ नका."
     },
     "lumpy_virus": {
         "en": "Separate infected cattle. Control mosquitoes and ticks in the shed. Apply antiseptic ointment on open skin nodules.",
@@ -163,10 +171,21 @@ async def analyze_symptoms(report: FarmerReport):
     # Confidence Gate (Long-Tail Fallback)
     if max_prob < 0.65:
         predicted_class = "unknown"
-        
+    
+    # --- SAFE CO-INFECTION LOGIC ---
+    co_infection = None
+    if report.vision_prediction and report.vision_prediction not in ["unknown", predicted_class]:
+        co_infection = predicted_class
+        predicted_class = report.vision_prediction
+        max_prob = 0.99
+
     # 3. Rule-Based Urgency Engine
     urgency = "Medium"
     reasons = []
+
+    if co_infection:
+        urgency = "Critical"
+        reasons.append(f"Co-infection detected: Primary {predicted_class} with secondary {co_infection}.")
     
     if report.vaccination_status in ["Unvaccinated", "Unsure"]:
         urgency = "High"
@@ -198,6 +217,7 @@ async def analyze_symptoms(report: FarmerReport):
     return {
         "prediction": {
             "disease": predicted_class,
+            "secondary_complication": co_infection,
             "confidence_score": round(max_prob, 2)
         },
         "urgency_assessment": {
@@ -213,32 +233,54 @@ async def analyze_symptoms(report: FarmerReport):
 @app.post("/predict-image")
 async def predict_image(file: UploadFile = File(...)):
     """
-    Lightweight Vision Gateway: Safely handles image uploads without 
-    loading heavy deep-learning frameworks, preventing Render OOM crashes.
+    Cloud Vision Gateway: Forwards uploaded images directly to Roboflow 
+    serverless inference engine securely via API key.
     """
+    api_key = os.getenv("ROBOFLOW_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="ROBOFLOW_API_KEY environment variable not configured on server.")
+        
     try:
         image_bytes = await file.read()
         if len(image_bytes) == 0:
             raise HTTPException(status_code=400, detail="Empty image file uploaded.")
             
-        # Demo fallback logic: Use filename matching to trigger successful UI flow
-        filename_lower = file.filename.lower()
+        inference_url = f"https://detect.roboflow.com/{ROBOFLOW_MODEL_ID}?api_key={api_key}"
         
-        if "lumpy" in filename_lower or "skin" in filename_lower:
-            predicted_disease = "lumpy_virus"
-            confidence = 0.92
-        elif "fmd" in filename_lower or "foot" in filename_lower or "mouth" in filename_lower:
-            predicted_disease = "foot_and_mouth"
-            confidence = 0.89
+        response = requests.post(
+            inference_url,
+            files={"file": (file.filename, image_bytes, file.content_type)}
+        )
+        
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail=f"Roboflow API error: {response.text}")
+            
+        result = response.json()
+        predictions = result.get("predictions", [])
+        
+        # Parse top prediction if available
+        if predictions:
+            top_pred = max(predictions, key=lambda x: x.get("confidence", 0.0))
+            class_name = top_pred.get("class", "unknown").lower()
+            confidence = float(top_pred.get("confidence", 0.0))
+            
+            # Normalize class names to match internal system keys
+            if "lumpy" in class_name or "lsd" in class_name:
+                predicted_disease = "lumpy_virus"
+            elif "fmd" in class_name or "foot" in class_name:
+                predicted_disease = "foot_and_mouth"
+            else:
+                predicted_disease = class_name
         else:
             predicted_disease = "unknown"
-            confidence = 0.55
+            confidence = 0.0
 
         return {
             "status": "success",
             "filename": file.filename,
             "predicted_disease": predicted_disease,
-            "confidence": confidence,
+            "confidence": round(confidence, 2),
+            "raw_predictions": predictions,
             "recommended_action": "Pass this classification to the /analyze-symptoms endpoint logic."
         }
     except Exception as e:
