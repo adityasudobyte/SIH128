@@ -18,7 +18,7 @@ ml_service/ml_models/*.csv
 
 # React & Node Artifacts
 node_modules/
-frontend/node_modules/
+**/node_modules/
 dist/
 build/
 *.log
@@ -26,8 +26,24 @@ build/
 # Secrets & Local Configs
 .env
 .env.local
+.env.*
 *.env
+backend/.env
+Backend/.env
 backend/core/.env
+
+# Scratch & Temporary Backend Tests
+Backend/tests/
+backend/tests/
+**/brain.md
+scratch/
+test_*.js
+inspect_*.js
+*.tmp
+*.bak
+
+# Local Frontend (kept local)
+frontend/
 
 # Local Uploads & Databases
 backend/uploads/

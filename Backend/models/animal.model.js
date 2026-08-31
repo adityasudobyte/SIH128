@@ -1,0 +1,114 @@
+const db = require('../config/db');
+
+const Animal = {
+  // Create a new animal record
+  async create({ herd_id, tag_id, species, age_years, date_of_birth }) {
+    const queryText = `
+      INSERT INTO animals (herd_id, tag_id, species, age_years, date_of_birth)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, herd_id, tag_id, species, age_years, date_of_birth, created_at;
+    `;
+    const params = [
+      herd_id || null,
+      tag_id || null,
+      species,
+      age_years || null,
+      date_of_birth || null
+    ];
+    const { rows } = await db.query(queryText, params);
+    return rows[0];
+  },
+
+  // Get all animals, optionally filtered by herd_id, species, owner_id, or district
+  async findAll({ herd_id, species, owner_id, district } = {}) {
+    let queryText = `
+      SELECT a.id, a.herd_id, a.tag_id, a.species, a.age_years, a.date_of_birth, a.created_at,
+             h.owner_id, h.district, h.village, h.block
+      FROM animals a
+      LEFT JOIN herds h ON a.herd_id = h.id
+    `;
+    const conditions = [];
+    const params = [];
+
+    if (herd_id) {
+      params.push(herd_id);
+      conditions.push(`a.herd_id = $${params.length}`);
+    }
+
+    if (species) {
+      params.push(species);
+      conditions.push(`a.species = $${params.length}`);
+    }
+
+    if (owner_id) {
+      params.push(owner_id);
+      conditions.push(`h.owner_id = $${params.length}`);
+    }
+
+    if (district) {
+      params.push(district);
+      conditions.push(`h.district = $${params.length}`);
+    }
+
+    if (conditions.length > 0) {
+      queryText += ` WHERE ${conditions.join(' AND ')}`;
+    }
+
+    queryText += ` ORDER BY a.created_at DESC;`;
+
+    const { rows } = await db.query(queryText, params);
+    return rows;
+  },
+
+  // Get an animal by ID (with vaccination history included)
+  async findById(id) {
+    const queryText = `
+      SELECT a.id, a.herd_id, a.tag_id, a.species, a.age_years, a.date_of_birth, a.created_at,
+             COALESCE(
+               JSON_AGG(
+                 JSON_BUILD_OBJECT(
+                   'id', v.id,
+                   'vaccine_name', v.vaccine_name,
+                   'date_given', v.date_given,
+                   'next_due_date', v.next_due_date,
+                   'administered_by', v.administered_by,
+                   'created_at', v.created_at
+                 )
+               ) FILTER (WHERE v.id IS NOT NULL),
+               '[]'::json
+             ) AS vaccinations
+      FROM animals a
+      LEFT JOIN vaccinations v ON a.id = v.animal_id
+      WHERE a.id = $1
+      GROUP BY a.id;
+    `;
+    const { rows } = await db.query(queryText, [id]);
+    return rows[0] || null;
+  },
+
+  // Update animal details
+  async update(id, { herd_id, tag_id, species, age_years, date_of_birth }) {
+    const queryText = `
+      UPDATE animals
+      SET herd_id = COALESCE($2, herd_id),
+          tag_id = COALESCE($3, tag_id),
+          species = COALESCE($4, species),
+          age_years = COALESCE($5, age_years),
+          date_of_birth = COALESCE($6, date_of_birth)
+      WHERE id = $1
+      RETURNING id, herd_id, tag_id, species, age_years, date_of_birth, created_at;
+    `;
+    const params = [id, herd_id, tag_id, species, age_years, date_of_birth];
+    const { rows } = await db.query(queryText, params);
+    return rows[0] || null;
+  },
+
+  // Delete animal
+  async delete(id) {
+    const queryText = `DELETE FROM animals WHERE id = $1 RETURNING id;`;
+    const { rows } = await db.query(queryText, [id]);
+    return rows[0] || null;
+  }
+};
+
+module.exports = Animal;
