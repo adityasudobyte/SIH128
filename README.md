@@ -1,16 +1,19 @@
-
+```markdown
 # Multimodal Livestock Disease Surveillance System (SIH128)
 
-An AI-powered epidemiological surveillance and decision-support system designed for early detection, triage, and tracking of livestock diseases (such as Lumpy Skin Disease). The platform combines visual image analysis, structured clinical symptom triage, and automated outbreak reporting.
+An AI-powered epidemiological surveillance and clinical decision-support system designed for early detection, triage, and tracking of livestock diseases (such as Foot-and-Mouth Disease, Lumpy Skin Disease, Anthrax, Blackleg, and Pneumonia). The platform fuses multimodal computer vision lesion triage, structured clinical symptom inference, and geospatial risk mapping into an integrated diagnostic pipeline.
 
 ---
 
 ## System Architecture
 
-* **Backend**: FastAPI (Python 3.9+), SQLAlchemy, Pydantic, Uvicorn
-* **Database**: PostgreSQL with PostGIS support
-* **AI/ML Engine**: MobileNetV2 (TFLite / PyTorch) for image-based lesion triage
-* **Frontend**: React (Vite) Progressive Web App (PWA) with offline capabilities
+* **Web Backend (API Gateway & Core Logic)**: Node.js (Express), `mlService.js` integration engine with fallback triage algorithms.
+* **ML Microservice**: FastAPI (Python 3.9.18), Uvicorn, Pydantic, Scikit-learn, Joblib.
+* **AI/Computer Vision Engines**:
+  * **Primary**: Google Gemini Multimodal Vision API (`gemini-3.6-flash`) via `google-generativeai` SDK.
+  * **Secondary Fallback**: Roboflow Inference API for computer vision fallback.
+* **Clinical Symptom Engine**: Random Forest Classifier + Urgency Triage & Co-infection fusion pipeline.
+* **Frontend**: React (Vite) Progressive Web App (PWA) with offline capabilities.
 
 ---
 
@@ -18,18 +21,30 @@ An AI-powered epidemiological surveillance and decision-support system designed 
 
 ```text
 LiveStock/
-├── backend/
+├── ml_service/
 │   ├── api/
-│   │   └── main.py              # FastAPI endpoints & route definitions
-│   ├── core/
-│   │   ├── database.py          # SQLAlchemy engine & session management
-│   │   └── config.py            # Environment configurations
-│   ├── models/                  # Database schema definitions
-│   ├── services/                # Business logic & ML inference pipelines
-│   ├── .env.example             # Template for local environment variables
-│   └── requirements.txt         # Pinned backend dependencies
-├── frontend/                    # Vite + React PWA interface
-├── .gitignore                   # Repository ignore rules
+│   │   └── main.py              # FastAPI endpoints (/predict-image, /analyze-symptoms, /health)
+│   ├── ml_models/
+│   │   ├── live_models.pkl      # Serialized Random Forest disease & urgency models
+│   │   ├── geo_risk_model.pkl   # Geospatial risk clustering artifacts
+│   │   └── animal_disease_dataset.csv
+│   ├── .env                     # ML Microservice secrets (GOOGLE_API_KEY, ROBOFLOW_API_KEY)
+│   ├── .python-version          # Pinned Python version (3.9.18) for Render
+│   └── requirements.txt         # Pinned Python ML dependencies
+├── Backend/                     # Node.js backend & API gateway
+│   ├── config/                  # DB connection and environment config
+│   ├── controllers/             # Request handlers and business logic
+│   ├── middleware/              # Auth, validation, and error middlewares
+│   ├── models/                  # Database schemas / ORM models
+│   ├── routes/                  # Express route definitions
+│   ├── services/
+│   │   └── mlService.js         # ML pipeline coordinator & Node fallback urgency engine
+│   ├── .env                     # Backend secrets (PORT, ML_SERVICE_URL, DB URI, etc.)
+│   ├── .gitignore
+│   ├── package.json
+│   └── server.js                # Express app entry point
+├── Frontend/                    # Vite + React PWA interface
+├── .gitignore                   # Root ignore rules
 └── README.md                    # Project documentation
 ```
 ---
@@ -38,49 +53,39 @@ LiveStock/
 
 ### Prerequisites
 
-* Python 3.9 or higher
+* Python 3.9.18
 * Node.js (v18+) & npm
-* PostgreSQL (v15+)
+* Google Gemini API Key (Google AI Studio)
+* Roboflow API Key (Fallback inference)
 
 ---
 
-### 1. Backend Setup
+### 1. ML Microservice Setup (Python)
 
-1. **Navigate to the backend directory:**
+1. **Navigate to the `ml_service` directory:**
 
 ```bash
-cd backend
+cd ml_service
 
 ```
 
-2. **Set up the virtual environment:**
+2. **Set up and activate virtual environment:**
 
-* Create the environment (first-time setup only):
-
-```bash
-python -m venv venv
-
-```
-
-* Activate the virtual environment:
 * **Windows (PowerShell):**
 
-
 ```powershell
+python -m venv venv
 .\venv\Scripts\activate
 
 ```
 
-
 * **Linux / macOS:**
 
-
 ```bash
+python3 -m venv venv
 source venv/bin/activate
 
 ```
-
-
 
 3. **Install dependencies:**
 
@@ -91,44 +96,33 @@ pip install -r requirements.txt
 
 4. **Configure environment variables:**
 
-* Copy the template:
-* **Windows (PowerShell):** `copy .env.example .env`
-* **Linux / macOS:** `cp .env.example .env`
-
-
-* Open `.env` and configure your database credentials:
+Create a `.env` file inside `ml_service/`:
 
 ```env
-DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/livestock_db
+GOOGLE_API_KEY=your_gemini_api_key_here
+ROBOFLOW_API_KEY=your_roboflow_api_key_here
+PORT=8000
 
 ```
 
-5. **Initialize Database:**
-
-* Open pgAdmin or PostgreSQL CLI.
-* Create a database named `livestock_db`.
-
-6. **Start the FastAPI server:**
+5. **Start the FastAPI Microservice:**
 
 ```bash
 uvicorn api.main:app --reload
 
 ```
 
-7. **Verify API status:**
-
-* API Server: http://127.0.0.1:8000
-* Interactive Swagger UI: http://127.0.0.1:8000/docs
-* Alternative Redoc UI: http://127.0.0.1:8000/redoc
+* Swagger API Documentation: `http://127.0.0.1:8000/docs`
+* Health Check: `http://127.0.0.1:8000/health`
 
 ---
 
-### 2. Frontend Setup
+### 2. Node.js Backend Setup
 
-1. **Navigate to the frontend directory:**
+1. **Navigate to the `Backend` directory:**
 
 ```bash
-cd ../frontend
+cd ../Backend
 
 ```
 
@@ -139,43 +133,66 @@ npm install
 
 ```
 
-3. **Start the development server:**
+3. **Configure environment variables:**
+
+Create a `.env` file inside `Backend/`:
+
+```env
+PORT=5000
+ML_SERVICE_URL=[http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+```
+
+4. **Start the Node server:**
 
 ```bash
+npm run dev
+# or
+node server.js
+
+```
+
+---
+
+### 3. Frontend Setup
+
+1. **Navigate to the `Frontend` directory:**
+
+```bash
+cd ../Frontend
+
+```
+
+2. **Install dependencies and start development server:**
+
+```bash
+npm install
 npm run dev
 
 ```
 
-4. **Access the application:**
-
-* Open your browser at http://localhost:5173
+* Application UI: `http://localhost:5173`
 
 ---
 
-## API Endpoints (Core)
+## Core ML Endpoints
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| GET | /health | System health check and database connectivity |
-| POST | /api/v1/triage | Submit symptoms and image for disease triage |
-| GET | /api/v1/reports | Fetch disease surveillance and cluster reports |
-| POST | /api/v1/reports | Submit a verified field outbreak report |
+| `GET` | `/health` | Lightweight service ping and status check. |
+| `POST` | `/predict-image` | Multimodal visual classification using Gemini Flash (with automated Roboflow failover). |
+| `POST` | `/analyze-symptoms` | Random Forest clinical feature evaluation, co-infection analysis, and urgency classification. |
 
 ---
 
-## Collaboration Workflow
+## Diagnostic Pipeline Flow
 
-1. Always pull latest updates before working:
-
-```bash
-git pull origin main
+1. **Lesion Image Upload**: The client sends livestock lesion imagery to Node.js, which proxies it to FastAPI `/predict-image`.
+2. **Visual Classification**: The image is analyzed by Gemini Vision (`gemini-3.6-flash`). If rate-limited (HTTP 429) or unavailable, it automatically diverts to the Roboflow vision pipeline.
+3. **Co-infection Fusion**: The resulting `predicted_disease` is injected into `vision_prediction` alongside the checklist symptoms and forwarded to `/analyze-symptoms`.
+4. **Clinical Triage**: The Scikit-learn model evaluates clinical risk, resolves secondary co-infections, and returns multilingual advisory guidance and urgency triage.
+5. **Node Failover**: If the Python service experiences cold start or downtime, `mlService.js` defaults gracefully to an authoritative, rule-based urgency calculator (`calculateNodeUrgency`).
 
 ```
-
-2. Never commit `.env` or `venv/` directories.
-3. If new Python packages are installed, update dependencies before pushing:
-
-```bash
-pip freeze > requirements.txt
 
 ```
