@@ -1,4 +1,3 @@
-```markdown
 # Multimodal Livestock Disease Surveillance System (SIH128)
 
 An AI-powered epidemiological surveillance and clinical decision-support system designed for early detection, triage, and tracking of livestock diseases (such as Foot-and-Mouth Disease, Lumpy Skin Disease, Anthrax, Blackleg, and Pneumonia). The platform fuses multimodal computer vision lesion triage, structured clinical symptom inference, and geospatial risk mapping into an integrated diagnostic pipeline.
@@ -178,10 +177,11 @@ npm run dev
 ## Core ML Endpoints
 
 | Method | Endpoint | Description |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | `GET` | `/health` | Lightweight service ping and status check. |
 | `POST` | `/predict-image` | Multimodal visual classification using Gemini Flash (with automated Roboflow failover). |
 | `POST` | `/analyze-symptoms` | Random Forest clinical feature evaluation, co-infection analysis, and urgency classification. |
+| `POST` | `/outbreak-risk` | Geospatial epidemiological risk scoring using `geo_risk_model.pkl` (evaluates location, environmental factors, and regional cluster density). |
 
 ---
 
@@ -191,8 +191,5 @@ npm run dev
 2. **Visual Classification**: The image is analyzed by Gemini Vision (`gemini-3.6-flash`). If rate-limited (HTTP 429) or unavailable, it automatically diverts to the Roboflow vision pipeline.
 3. **Co-infection Fusion**: The resulting `predicted_disease` is injected into `vision_prediction` alongside the checklist symptoms and forwarded to `/analyze-symptoms`.
 4. **Clinical Triage**: The Scikit-learn model evaluates clinical risk, resolves secondary co-infections, and returns multilingual advisory guidance and urgency triage.
-5. **Node Failover**: If the Python service experiences cold start or downtime, `mlService.js` defaults gracefully to an authoritative, rule-based urgency calculator (`calculateNodeUrgency`).
-
-```
-
-```
+5. **Geospatial Outbreak Risk Assessment**: When syndromic thresholds or alert criteria are triggered, the `/assess-outbreak-risk` endpoint processes regional coordinates, environmental factors, and historical cluster data via `geo_risk_model.pkl` to compute village/district-level outbreak vulnerability.
+6. **Node Failover**: If the Python service experiences cold start or downtime, `mlService.js` defaults gracefully to an authoritative, rule-based urgency calculator (`calculateNodeUrgency`).
