@@ -1,0 +1,23 @@
+{
+  "name": "pashuraksha-backend",
+  "version": "1.0.0",
+  "description": "Livestock Disease Surveillance System Backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/test_phase4.js",
+    "seed:diseases": "node config/seed_diseases.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cloudinary": "^2.11.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
+    "pg": "^8.23.0"
+  }
+}
