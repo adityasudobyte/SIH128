@@ -185,11 +185,54 @@ npm run dev
 
 ---
 
-## Diagnostic Pipeline Flow
+## End-to-End Diagnostic Pipeline & Data Flow
 
-1. **Lesion Image Upload**: The client sends livestock lesion imagery to Node.js, which proxies it to FastAPI `/predict-image`.
-2. **Visual Classification**: The image is analyzed by Gemini Vision (`gemini-3.6-flash`). If rate-limited (HTTP 429) or unavailable, it automatically diverts to the Roboflow vision pipeline.
-3. **Co-infection Fusion**: The resulting `predicted_disease` is injected into `vision_prediction` alongside the checklist symptoms and forwarded to `/analyze-symptoms`.
-4. **Clinical Triage**: The Scikit-learn model evaluates clinical risk, resolves secondary co-infections, and returns multilingual advisory guidance and urgency triage.
-5. **Geospatial Outbreak Risk Assessment**: When syndromic thresholds or alert criteria are triggered, the `/assess-outbreak-risk` endpoint processes regional coordinates, environmental factors, and historical cluster data via `geo_risk_model.pkl` to compute village/district-level outbreak vulnerability.
-6. **Node Failover**: If the Python service experiences cold start or downtime, `mlService.js` defaults gracefully to an authoritative, rule-based urgency calculator (`calculateNodeUrgency`).
+```
+[ Farmer Device (React PWA) ]
+     │
+     │ 1. Form Data (Symptoms, Species, Age, GPS) + Photo File
+     ▼
+[ Node.js Backend API Gateway ]
+     │
+     │ 2. Extracts Image -> Calls Python POST /predict-image
+     ▼
+[ Python FastAPI Microservice ]
+     │ ──> Primary: Google Gemini 3.6 Flash (Vision)
+     │ ──> Fallback: Roboflow Inference API
+     │ <── Returns: { predicted_disease: "foot_and_mouth", confidence: 0.95 }
+     ▼
+[ Node.js Backend (mlService.js) ]
+     │
+     │ 3. Injects "foot_and_mouth" into `vision_prediction`
+     │ 4. Forwards Form Data + `vision_prediction` -> Python POST /analyze-symptoms
+     ▼
+[ Python FastAPI Microservice ]
+     │ ──> Normalizes 15 symptom flags into DataFrame
+     │ ──> Runs Random Forest Classifier (live_models.pkl)
+     │ ──> Applies Co-infection & Urgency Fusion logic
+     │ <── Returns: Primary Diagnosis, Co-infection, Urgency, Multilingual Advisory
+     ▼
+[ Node.js Backend ]
+     │ ──> (If geospatial threshold met: calls POST /assess-outbreak-risk)
+     │ ──> Saves record to PostgreSQL DB
+     │ ──> Prepares final unified response
+     ▼
+[ Farmer Device (Screen Output) ]
+  • Predicted Disease & Confidence
+  • Urgency Level (Color-coded: Low / Medium / High / Critical)
+  • Co-infection Warnings (if present)
+  • Multilingual Advisory (English / Hindi / Marathi)
+```
+
+### Flow Breakdown
+
+1. **Input Submission (Farmer UI)**: 
+   The farmer inputs animal metadata, selects checklist symptoms, attaches GPS coordinates, and uploads an image of the lesion/afflicted area.
+2. **Visual Triage (`POST /predict-image`)**: 
+   Node.js intercepts the image buffer and calls the FastAPI vision engine. Gemini 3.6 Flash classifies the image (falling back to Roboflow if unavailable) and returns a detected disease label.
+3. **Syndromic & Co-Infection Fusion (`POST /analyze-symptoms`)**: 
+   Node.js injects the image diagnosis into `vision_prediction` along with the 15 symptom flags. The Scikit-learn Random Forest model calculates probabilities, identifies primary vs. secondary co-infections, and generates localized advisories (EN/HI/MR).
+4. **Geospatial Outbreak Evaluation (`POST /assess-outbreak-risk`)**: 
+   If `geospatial_trigger_required: true` is returned, the Node.js backend conditionally triggers the geospatial risk model (`geo_risk_model.pkl`) using coordinates and regional data.
+5. **Persistence & Client Output**: 
+   The final synthesized medical report is committed to PostgreSQL, and the structured diagnosis, urgency badge, and advisories are rendered back to the farmer.
