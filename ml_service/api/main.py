@@ -9,8 +9,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
+# Import Google GenAI SDK for free multimodal fallback/primary inference
+import google.generativeai as genai
+
 # Explicitly load .env from the parent directory
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", ".env"))
+
+# Configure Google GenAI if key is present
+google_api_key = os.getenv("GOOGLE_API_KEY")
+if google_api_key:
+    genai.configure(api_key=google_api_key)
 
 app = FastAPI(title="LiveStock ML Microservice")
 
@@ -29,7 +37,7 @@ model_artifact = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
 GEO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "geo_risk_model.pkl")
 geo_model_artifact = joblib.load(GEO_MODEL_PATH) if os.path.exists(GEO_MODEL_PATH) else None
 
-# Roboflow Configuration
+# Roboflow Configuration (Fallback)
 ROBOFLOW_MODEL_ID = "bovine-disease-detection-combined/1"
 
 
@@ -233,58 +241,87 @@ async def analyze_symptoms(report: FarmerReport):
 @app.post("/predict-image")
 async def predict_image(file: UploadFile = File(...)):
     """
-    Cloud Vision Gateway: Forwards uploaded images directly to Roboflow 
-    serverless inference engine securely via API key.
+    Multimodal Gateway: Uses Google Gemini as primary zero-shot vision analyzer
+    with Roboflow as a fallback option. Completely free under API key limits.
     """
-    api_key = os.getenv("ROBOFLOW_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=500, detail="ROBOFLOW_API_KEY environment variable not configured on server.")
-        
-    try:
-        image_bytes = await file.read()
-        if len(image_bytes) == 0:
-            raise HTTPException(status_code=400, detail="Empty image file uploaded.")
-            
-        inference_url = f"https://detect.roboflow.com/{ROBOFLOW_MODEL_ID}?api_key={api_key}"
-        
-        response = requests.post(
-            inference_url,
-            files={"file": (file.filename, image_bytes, file.content_type)}
-        )
-        
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail=f"Roboflow API error: {response.text}")
-            
-        result = response.json()
-        predictions = result.get("predictions", [])
-        
-        # Parse top prediction if available
-        if predictions:
-            top_pred = max(predictions, key=lambda x: x.get("confidence", 0.0))
-            class_name = top_pred.get("class", "unknown").lower()
-            confidence = float(top_pred.get("confidence", 0.0))
-            
-            # Normalize class names to match internal system keys
-            if "lumpy" in class_name or "lsd" in class_name:
-                predicted_disease = "lumpy_virus"
-            elif "fmd" in class_name or "foot" in class_name:
-                predicted_disease = "foot_and_mouth"
-            else:
-                predicted_disease = class_name
-        else:
-            predicted_disease = "unknown"
-            confidence = 0.0
+    image_bytes = await file.read()
+    if len(image_bytes) == 0:
+        raise HTTPException(status_code=400, detail="Empty image file uploaded.")
 
-        return {
-            "status": "success",
-            "filename": file.filename,
-            "predicted_disease": predicted_disease,
-            "confidence": round(confidence, 2),
-            "raw_predictions": predictions,
-            "recommended_action": "Pass this classification to the /analyze-symptoms endpoint logic."
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    predicted_disease = "unknown"
+    confidence = 0.0
+    raw_predictions = []
+    engine_used = "none"
+
+    # --- PRIMARY ATTEMPT: Google Gemini Multimodal Vision ---
+    try:
+        if google_api_key:
+            model = genai.GenerativeModel("gemini-3.6-flash")
+            prompt = (
+                "Analyze this livestock (bovine) image for signs of disease lesions. "
+                "Classify it strictly into one of these internal keys: 'foot_and_mouth', 'lumpy_virus', 'anthrax', 'blackleg', 'pneumonia', or 'unknown'. "
+                "Respond in exact JSON format: {\"disease\": \"<key>\", \"confidence\": <float_0_to_1>, \"reason\": \"<short note>\"}"
+            )
+            
+            response = model.generate_content([
+                prompt,
+                {"mime_type": file.content_type or "image/jpeg", "data": image_bytes}
+            ])
+            
+            import json
+            text_resp = response.text.strip()
+            # Clean markdown code blocks if returned
+            if text_resp.startswith("```json"):
+                text_resp = text_resp[7:-3].strip()
+            elif text_resp.startswith("```"):
+                text_resp = text_resp[3:-3].strip()
+                
+            parsed = json.loads(text_resp)
+            predicted_disease = parsed.get("disease", "unknown").lower()
+            confidence = float(parsed.get("confidence", 0.85))
+            engine_used = "gemini-multimodal"
+            raw_predictions = [parsed]
+    except Exception as gemini_err:
+        print(f"Gemini vision call failed, falling back to Roboflow: {gemini_err}")
+
+    # --- FALLBACK ATTEMPT: Roboflow Cloud API ---
+    if predicted_disease == "unknown" or confidence == 0.0:
+        try:
+            roboflow_api_key = os.getenv("ROBOFLOW_API_KEY")
+            if roboflow_api_key:
+                inference_url = f"https://detect.roboflow.com/{ROBOFLOW_MODEL_ID}?api_key={roboflow_api_key}"
+                response = requests.post(
+                    inference_url,
+                    files={"file": (file.filename, image_bytes, file.content_type)}
+                )
+                if response.status_code == 200:
+                    result = response.json()
+                    predictions = result.get("predictions", [])
+                    raw_predictions = predictions
+                    engine_used = "roboflow-fallback"
+                    if predictions:
+                        top_pred = max(predictions, key=lambda x: x.get("confidence", 0.0))
+                        class_name = top_pred.get("class", "unknown").lower()
+                        confidence = float(top_pred.get("confidence", 0.0))
+                        
+                        if "lumpy" in class_name or "lsd" in class_name:
+                            predicted_disease = "lumpy_virus"
+                        elif "fmd" in class_name or "foot" in class_name:
+                            predicted_disease = "foot_and_mouth"
+                        else:
+                            predicted_disease = class_name
+        except Exception as rf_err:
+            print(f"Roboflow fallback also failed: {rf_err}")
+
+    return {
+        "status": "success",
+        "engine": engine_used,
+        "filename": file.filename,
+        "predicted_disease": predicted_disease,
+        "confidence": round(confidence, 2),
+        "raw_predictions": raw_predictions,
+        "recommended_action": "Pass this classification to the /analyze-symptoms endpoint logic."
+    }
 
 
 @app.post("/outbreak-risk")
