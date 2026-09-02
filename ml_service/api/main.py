@@ -1,4 +1,5 @@
 import os
+import psutil
 import io
 import joblib
 import numpy as np
@@ -47,11 +48,18 @@ GEO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "geo
 geo_model_artifact = joblib.load(GEO_MODEL_PATH) if os.path.exists(GEO_MODEL_PATH) else None
 
 # Load Vision Model (TFLite)
-VISION_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_fp16.tflite")
+VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_fp16.tflite"))
 vision_interpreter = None
+
 if os.path.exists(VISION_MODEL_PATH):
-    vision_interpreter = tflite.Interpreter(model_path=VISION_MODEL_PATH)
+    # 1. Read the file directly into Python memory first
+    with open(VISION_MODEL_PATH, "rb") as f:
+        model_data = f.read()
+    
+    # 2. Pass the binary data directly instead of the file path
+    vision_interpreter = tflite.Interpreter(model_content=model_data)
     vision_interpreter.allocate_tensors()
+
     VISION_INPUT_DETAILS = vision_interpreter.get_input_details()
     VISION_OUTPUT_DETAILS = vision_interpreter.get_output_details()
 
@@ -148,6 +156,27 @@ DISEASE_SOPS = {
 # -----------------
 # API Endpoints
 # -----------------
+@app.get("/system-status")
+def system_status():
+    """
+    Live RAM monitor to ensure the ML service stays under Render's 512MB limit.
+    """
+    # 1. Get the RAM consumed specifically by this FastAPI/TFLite Python process
+    process = psutil.Process(os.getpid())
+    process_ram_mb = process.memory_info().rss / (1024 * 1024)
+    
+    # 2. Get the total RAM usage of the entire Render container
+    system_memory = psutil.virtual_memory()
+    total_system_ram_mb = system_memory.total / (1024 * 1024)
+    used_system_ram_mb = system_memory.used / (1024 * 1024)
+    
+    return {
+        "status": "online",
+        "process_ram_mb": round(process_ram_mb, 2),
+        "container_used_ram_mb": round(used_system_ram_mb, 2),
+        "container_total_ram_mb": round(total_system_ram_mb, 2),
+        "approaching_oom_limit": process_ram_mb > 400  # Flags true if nearing 512MB
+    }
 @app.get("/health")
 def health():
     return {
