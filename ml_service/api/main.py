@@ -1,8 +1,10 @@
 import os
+import io
 import joblib
 import numpy as np
 import pandas as pd
 import requests
+from PIL import Image
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +13,13 @@ from typing import List, Optional
 
 # Import Google GenAI SDK for free multimodal fallback/primary inference
 import google.generativeai as genai
+# Import TFLite runtime with a TensorFlow fallback for local Windows development
+try:
+    # 1. Render will use this (Linux, lightweight, prevents OOM)
+    import tflite_runtime.interpreter as tflite  # pyright: ignore[reportMissingImports]
+except ImportError:
+    # 2. Your local Windows PC will fallback to this if tflite-runtime isn't installed
+    from tensorflow import lite as tflite
 
 # Explicitly load .env from the parent directory
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", ".env"))
@@ -37,6 +46,15 @@ model_artifact = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
 GEO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "geo_risk_model.pkl")
 geo_model_artifact = joblib.load(GEO_MODEL_PATH) if os.path.exists(GEO_MODEL_PATH) else None
 
+# Load Vision Model (TFLite)
+VISION_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_fp16.tflite")
+vision_interpreter = None
+if os.path.exists(VISION_MODEL_PATH):
+    vision_interpreter = tflite.Interpreter(model_path=VISION_MODEL_PATH)
+    vision_interpreter.allocate_tensors()
+    VISION_INPUT_DETAILS = vision_interpreter.get_input_details()
+    VISION_OUTPUT_DETAILS = vision_interpreter.get_output_details()
+
 # Roboflow Configuration (Fallback)
 ROBOFLOW_MODEL_ID = "bovine-disease-detection-combined/1"
 
@@ -44,34 +62,32 @@ ROBOFLOW_MODEL_ID = "bovine-disease-detection-combined/1"
 # -----------------
 # Pydantic Schemas
 # -----------------
-class FarmerReport(BaseModel):
-    # Metadata
+class SymptomReport(BaseModel):
     species: str
-    age_years: int
-    days_since_onset: int
-    vaccination_status: str
-    
-    # 15 Binary Symptoms (from frontend checkboxes)
+    temperature: float = 102.0
     fever: bool = False
     mouth_blisters: bool = False
     hoof_blisters: bool = False
     lameness: bool = False
-    salivation: bool = False
     skin_nodules: bool = False
     swelling: bool = False
+    breathing_issues: bool = False
+    reduced_feed: bool = False
+    lethargy: bool = False
+    salivation: bool = False
     nasal_discharge: bool = False
     eye_discharge: bool = False
     diarrhea: bool = False
     coughing: bool = False
-    breathing_issues: bool = False
-    reduced_feed: bool = False
-    lethargy: bool = False
     milk_drop: bool = False
     vision_prediction: Optional[str] = None
-    
-    # Location
-    lat: float
-    lng: float
+    days_since_onset: int = 1
+
+class FarmerReport(SymptomReport):
+    age_years: int = 1
+    vaccination_status: str = "Unknown"
+    lat: float = 0.0
+    lng: float = 0.0
     village: Optional[str] = None
     taluka: Optional[str] = None
     district: Optional[str] = None
@@ -137,22 +153,20 @@ def health():
     return {
         "status": "healthy",
         "symptom_model_loaded": model_artifact is not None,
-        "geospatial_model_loaded": geo_model_artifact is not None
+        "geospatial_model_loaded": geo_model_artifact is not None,
+        "vision_model_loaded": vision_interpreter is not None
     }
 
 
 @app.post("/analyze-symptoms")
 async def analyze_symptoms(report: FarmerReport):
-    """
-    Unified Calculator: Takes frontend form, runs ML predict, computes urgency, and returns advisory.
-    """
     if not model_artifact:
         raise HTTPException(status_code=503, detail="Symptom ML model artifact missing.")
         
     disease_clf = model_artifact["disease_model"]
     
-    # 1. Feature Alignment using Pandas DataFrame (Required for sklearn 1.6.1)
     feature_dict = {
+        'temperature': [report.temperature if hasattr(report, 'temperature') else 102.0],
         'fever': [int(report.fever)],
         'mouth_blisters': [int(report.mouth_blisters)],
         'hoof_blisters': [int(report.hoof_blisters)],
@@ -167,27 +181,31 @@ async def analyze_symptoms(report: FarmerReport):
         'breathing_issues': [int(report.breathing_issues)],
         'reduced_feed': [int(report.reduced_feed)],
         'lethargy': [int(report.lethargy)],
-        'milk_drop': [int(report.milk_drop)]
+        'milk_drop': [int(report.milk_drop)],
+        'species_buffalo': [1 if report.species.lower() == 'buffalo' else 0],
+        'species_cow': [1 if report.species.lower() in ['cow', 'cattle'] else 0],
+        'species_goat': [1 if report.species.lower() == 'goat' else 0],
+        'species_sheep': [1 if report.species.lower() == 'sheep' else 0],
     }
     feature_df = pd.DataFrame(feature_dict)
     
-    # 2. ML Prediction execution
+    if "disease_features" in model_artifact:
+        feature_df = feature_df[model_artifact["disease_features"]]
+    
     probabilities = disease_clf.predict_proba(feature_df)[0]
     max_prob = float(max(probabilities))
     predicted_class = str(disease_clf.classes_[list(probabilities).index(max_prob)])
     
-    # Confidence Gate (Long-Tail Fallback)
     if max_prob < 0.65:
         predicted_class = "unknown"
     
-    # --- SAFE CO-INFECTION LOGIC ---
     co_infection = None
     if report.vision_prediction and report.vision_prediction not in ["unknown", predicted_class]:
-        co_infection = predicted_class
-        predicted_class = report.vision_prediction
-        max_prob = 0.99
+        co_infection = predicted_class 
+        predicted_class = report.vision_prediction 
+        fusion_confidence = max_prob + 0.20
+        max_prob = min(0.96, fusion_confidence)
 
-    # 3. Rule-Based Urgency Engine
     urgency = "Medium"
     reasons = []
 
@@ -207,7 +225,6 @@ async def analyze_symptoms(report: FarmerReport):
         urgency = "Critical"
         reasons.append("Severe systemic symptoms detected. High mortality risk.")
 
-    # 4. Fetch the Advisory Protocols directly
     advisory_data = DISEASE_SOPS.get(predicted_class, DISEASE_SOPS["unknown"]).copy()
     
     if urgency in ["High", "Critical"]:
@@ -221,7 +238,6 @@ async def analyze_symptoms(report: FarmerReport):
             for lang, text in advisory_data.items()
         }
 
-    # 5. Return complete package to Node.js backend
     return {
         "prediction": {
             "disease": predicted_class,
@@ -241,96 +257,84 @@ async def analyze_symptoms(report: FarmerReport):
 @app.post("/predict-image")
 async def predict_image(file: UploadFile = File(...)):
     """
-    Multimodal Gateway: Uses Google Gemini as primary zero-shot vision analyzer
-    with Roboflow as a fallback option. Completely free under API key limits.
+    Primary Image Classification via local TFLite model.
+    External APIs (Gemini/Roboflow) are commented out for local testing.
     """
     image_bytes = await file.read()
     if len(image_bytes) == 0:
         raise HTTPException(status_code=400, detail="Empty image file uploaded.")
 
-    predicted_disease = "unknown"
-    confidence = 0.0
-    raw_predictions = []
-    engine_used = "none"
+    if not vision_interpreter:
+        raise HTTPException(status_code=503, detail="TFLite vision model missing or failed to load.")
 
-    # --- PRIMARY ATTEMPT: Google Gemini Multimodal Vision ---
     try:
-        if google_api_key:
-            model = genai.GenerativeModel("gemini-3.6-flash")
-            prompt = (
-                "Analyze this livestock (bovine) image for signs of disease lesions. "
-                "Classify it strictly into one of these internal keys: 'foot_and_mouth', 'lumpy_virus', 'anthrax', 'blackleg', 'pneumonia', or 'unknown'. "
-                "Respond in exact JSON format: {\"disease\": \"<key>\", \"confidence\": <float_0_to_1>, \"reason\": \"<short note>\"}"
-            )
-            
-            response = model.generate_content([
-                prompt,
-                {"mime_type": file.content_type or "image/jpeg", "data": image_bytes}
-            ])
-            
-            import json
-            text_resp = response.text.strip()
-            # Clean markdown code blocks if returned
-            if text_resp.startswith("```json"):
-                text_resp = text_resp[7:-3].strip()
-            elif text_resp.startswith("```"):
-                text_resp = text_resp[3:-3].strip()
-                
-            parsed = json.loads(text_resp)
-            predicted_disease = parsed.get("disease", "unknown").lower()
-            confidence = float(parsed.get("confidence", 0.85))
-            engine_used = "gemini-multimodal"
-            raw_predictions = [parsed]
-    except Exception as gemini_err:
-        print(f"Gemini vision call failed, falling back to Roboflow: {gemini_err}")
+        # 1. Process image for TFLite
+        img = Image.open(io.BytesIO(image_bytes)).convert('RGB')
+        img = img.resize((224, 224))
+        input_data = np.expand_dims(np.array(img, dtype=np.float32), axis=0)
 
-    # --- FALLBACK ATTEMPT: Roboflow Cloud API ---
-    if predicted_disease == "unknown" or confidence == 0.0:
+        # 2. Invoke local model
+        vision_interpreter.set_tensor(VISION_INPUT_DETAILS[0]['index'], input_data)
+        vision_interpreter.invoke()
+        predictions = vision_interpreter.get_tensor(VISION_OUTPUT_DETAILS[0]['index'])[0]
+
+        VISION_CLASSES = ['fmd', 'healthy', 'lsd']
+        max_confidence = float(np.max(predictions))
+        predicted_class_raw = VISION_CLASSES[np.argmax(predictions)]
+
+        disease_map = {
+            "fmd": "foot_and_mouth",
+            "lsd": "lumpy_virus",
+            "healthy": "healthy"
+        }
+        predicted_disease = disease_map[predicted_class_raw]
+        
+        fallback_required = max_confidence < 0.70
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Image processing failed: {str(e)}")
+
+    '''
+    # --- FALLBACK ATTEMPT: Google Gemini Vision ---
+    if fallback_required:
         try:
-            roboflow_api_key = os.getenv("ROBOFLOW_API_KEY")
-            if roboflow_api_key:
-                inference_url = f"https://detect.roboflow.com/{ROBOFLOW_MODEL_ID}?api_key={roboflow_api_key}"
-                response = requests.post(
-                    inference_url,
-                    files={"file": (file.filename, image_bytes, file.content_type)}
+            if google_api_key:
+                model = genai.GenerativeModel("gemini-1.5-flash")
+                prompt = (
+                    "Analyze this livestock (bovine) image for signs of disease lesions. "
+                    "Classify it strictly into one of these internal keys: 'foot_and_mouth', 'lumpy_virus', 'anthrax', 'blackleg', 'pneumonia', or 'unknown'. "
+                    "Respond in exact JSON format: {\"disease\": \"<key>\", \"confidence\": <float_0_to_1>, \"reason\": \"<short note>\"}"
                 )
-                if response.status_code == 200:
-                    result = response.json()
-                    predictions = result.get("predictions", [])
-                    raw_predictions = predictions
-                    engine_used = "roboflow-fallback"
-                    if predictions:
-                        top_pred = max(predictions, key=lambda x: x.get("confidence", 0.0))
-                        class_name = top_pred.get("class", "unknown").lower()
-                        confidence = float(top_pred.get("confidence", 0.0))
-                        
-                        if "lumpy" in class_name or "lsd" in class_name:
-                            predicted_disease = "lumpy_virus"
-                        elif "fmd" in class_name or "foot" in class_name:
-                            predicted_disease = "foot_and_mouth"
-                        else:
-                            predicted_disease = class_name
+                response = model.generate_content([
+                    prompt,
+                    {"mime_type": file.content_type or "image/jpeg", "data": image_bytes}
+                ])
+                # Parsing logic here...
+        except Exception as gemini_err:
+            print(f"Gemini vision call failed: {gemini_err}")
+
+    # --- TERTIARY ATTEMPT: Roboflow Cloud API ---
+    if fallback_required:
+        try:
+            # Roboflow inference logic here...
+            pass
         except Exception as rf_err:
             print(f"Roboflow fallback also failed: {rf_err}")
+    '''
 
     return {
         "status": "success",
-        "engine": engine_used,
+        "engine": "tflite-local",
         "filename": file.filename,
-        "predicted_disease": predicted_disease,
-        "confidence": round(confidence, 2),
-        "raw_predictions": raw_predictions,
-        "recommended_action": "Pass this classification to the /analyze-symptoms endpoint logic."
+        "predicted_disease": "unknown" if fallback_required else predicted_disease,
+        "confidence": round(max_confidence, 2),
+        "fallback_required": fallback_required,
+        "message": "Confidence below 70%. Frontend should prompt fallback or trigger Gemini API." if fallback_required else "High confidence prediction from TFLite."
     }
 
 
 @app.post("/outbreak-risk")
 async def calculate_outbreak_risk(payload: RiskRequest):
-    """
-    Two-Tier Risk Engine: 
-    1. Environmental ML Model (Live Weather + Disease Vector)
-    2. Surveillance Density (Local Cases)
-    """
     if not geo_model_artifact:
         raise HTTPException(status_code=503, detail="Environmental ML model missing.")
         
@@ -401,9 +405,6 @@ async def calculate_outbreak_risk(payload: RiskRequest):
 
 @app.post("/advisory", response_model=AdvisoryResponse)
 async def generate_advisory(payload: AdvisoryRequest):
-    """
-    Independent endpoint for legacy calls, though /analyze-symptoms handles this internally now.
-    """
     disease_key = payload.predicted_disease.lower()
     
     if disease_key not in DISEASE_SOPS:
