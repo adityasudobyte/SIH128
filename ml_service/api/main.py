@@ -1,6 +1,7 @@
 import os
 import psutil
 import io
+import gc
 import joblib
 import numpy as np
 import pandas as pd
@@ -12,8 +13,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
-# Import official CPU-only TensorFlow for full version compatibility
-import tensorflow as tf
+# 1. Block TF from claiming excess CPU memory threads
+os.environ["TF_NUM_INTEROP_THREADS"] = "1"
+os.environ["TF_NUM_INTRAOP_THREADS"] = "1"
+
+# 2. Import only the lightweight inference engine
+from tensorflow import lite as tflite
 
 # Explicitly load .env from the parent directory
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", ".env"))
@@ -40,12 +45,15 @@ VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."
 vision_interpreter = None
 
 if os.path.exists(VISION_MODEL_PATH):
-    # Memory-map the path to strictly save RAM instead of reading to buffer
-    vision_interpreter = tf.lite.Interpreter(model_path=VISION_MODEL_PATH)
+    # Memory-map the path
+    vision_interpreter = tflite.Interpreter(model_path=VISION_MODEL_PATH)
     vision_interpreter.allocate_tensors()
 
     VISION_INPUT_DETAILS = vision_interpreter.get_input_details()
     VISION_OUTPUT_DETAILS = vision_interpreter.get_output_details()
+    
+    # 3. Force Python to flush the startup memory spike
+    gc.collect()
 
 # Roboflow Configuration (Fallback)
 ROBOFLOW_MODEL_ID = "bovine-disease-detection-combined/1"
