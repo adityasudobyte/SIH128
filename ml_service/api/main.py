@@ -12,23 +12,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional
 
-# Import Google GenAI SDK for free multimodal fallback/primary inference
-import google.generativeai as genai
-# Import TFLite runtime with a TensorFlow fallback for local Windows development
-try:
-    # 1. Render will use this (Linux, lightweight, prevents OOM)
-    import tflite_runtime.interpreter as tflite  # pyright: ignore[reportMissingImports]
-except ImportError:
-    # 2. Your local Windows PC will fallback to this if tflite-runtime isn't installed
-    from tensorflow import lite as tflite
+# Import official CPU-only TensorFlow for full version compatibility
+import tensorflow as tf
 
 # Explicitly load .env from the parent directory
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", ".env"))
-
-# Configure Google GenAI if key is present
-google_api_key = os.getenv("GOOGLE_API_KEY")
-if google_api_key:
-    genai.configure(api_key=google_api_key)
 
 app = FastAPI(title="LiveStock ML Microservice")
 
@@ -52,12 +40,8 @@ VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."
 vision_interpreter = None
 
 if os.path.exists(VISION_MODEL_PATH):
-    # 1. Read the file directly into Python memory first
-    with open(VISION_MODEL_PATH, "rb") as f:
-        model_data = f.read()
-    
-    # 2. Pass the binary data directly instead of the file path
-    vision_interpreter = tflite.Interpreter(model_content=model_data)
+    # Memory-map the path to strictly save RAM instead of reading to buffer
+    vision_interpreter = tf.lite.Interpreter(model_path=VISION_MODEL_PATH)
     vision_interpreter.allocate_tensors()
 
     VISION_INPUT_DETAILS = vision_interpreter.get_input_details()
@@ -177,6 +161,7 @@ def system_status():
         "container_total_ram_mb": round(total_system_ram_mb, 2),
         "approaching_oom_limit": process_ram_mb > 400  # Flags true if nearing 512MB
     }
+
 @app.get("/health")
 def health():
     return {
@@ -322,34 +307,6 @@ async def predict_image(file: UploadFile = File(...)):
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Image processing failed: {str(e)}")
-
-    '''
-    # --- FALLBACK ATTEMPT: Google Gemini Vision ---
-    if fallback_required:
-        try:
-            if google_api_key:
-                model = genai.GenerativeModel("gemini-1.5-flash")
-                prompt = (
-                    "Analyze this livestock (bovine) image for signs of disease lesions. "
-                    "Classify it strictly into one of these internal keys: 'foot_and_mouth', 'lumpy_virus', 'anthrax', 'blackleg', 'pneumonia', or 'unknown'. "
-                    "Respond in exact JSON format: {\"disease\": \"<key>\", \"confidence\": <float_0_to_1>, \"reason\": \"<short note>\"}"
-                )
-                response = model.generate_content([
-                    prompt,
-                    {"mime_type": file.content_type or "image/jpeg", "data": image_bytes}
-                ])
-                # Parsing logic here...
-        except Exception as gemini_err:
-            print(f"Gemini vision call failed: {gemini_err}")
-
-    # --- TERTIARY ATTEMPT: Roboflow Cloud API ---
-    if fallback_required:
-        try:
-            # Roboflow inference logic here...
-            pass
-        except Exception as rf_err:
-            print(f"Roboflow fallback also failed: {rf_err}")
-    '''
 
     return {
         "status": "success",
