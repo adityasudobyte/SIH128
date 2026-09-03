@@ -50,26 +50,12 @@ VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."
 vision_interpreter = None
 
 if os.path.exists(VISION_MODEL_PATH):
-    # 1. Read the file into Python bytes to bypass the C++ path reader bug
-    with open(VISION_MODEL_PATH, "rb") as f:
-        model_data = f.read()
-
-    # --- DIAGNOSTIC BLOCK ---
-    print("=== TFLITE DEBUG ===", flush=True)
-    print(f"Expected Size: ~4.2MB", flush=True)
-    print(f"Actual Size: {len(model_data)} bytes", flush=True)
-    print(f"Header Signature: {model_data[:4]}", flush=True)
-    print("====================", flush=True)
-
-    # 2. Pass the binary data directly instead of the file path
-    vision_interpreter = tflite.Interpreter(model_content=model_data)
+    # The file is now uncorrupted, so we can safely use the native memory-mapped path reader
+    vision_interpreter = tflite.Interpreter(model_path=VISION_MODEL_PATH)
     vision_interpreter.allocate_tensors()
 
     VISION_INPUT_DETAILS = vision_interpreter.get_input_details()
     VISION_OUTPUT_DETAILS = vision_interpreter.get_output_details()
-    
-    # 3. Force Python to flush the startup memory spike
-    gc.collect()
 
 # Roboflow Configuration (Fallback)
 ROBOFLOW_MODEL_ID = "bovine-disease-detection-combined/1"
