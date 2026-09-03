@@ -54,6 +54,13 @@ if os.path.exists(VISION_MODEL_PATH):
     with open(VISION_MODEL_PATH, "rb") as f:
         model_data = f.read()
 
+    # --- DIAGNOSTIC BLOCK ---
+    print("=== TFLITE DEBUG ===", flush=True)
+    print(f"Expected Size: ~4.2MB", flush=True)
+    print(f"Actual Size: {len(model_data)} bytes", flush=True)
+    print(f"Header Signature: {model_data[:4]}", flush=True)
+    print("====================", flush=True)
+
     # 2. Pass the binary data directly instead of the file path
     vision_interpreter = tflite.Interpreter(model_content=model_data)
     vision_interpreter.allocate_tensors()
