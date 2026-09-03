@@ -50,8 +50,12 @@ VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."
 vision_interpreter = None
 
 if os.path.exists(VISION_MODEL_PATH):
-    # Memory-map the path
-    vision_interpreter = tflite.Interpreter(model_path=VISION_MODEL_PATH)
+    # 1. Read the file into Python bytes to bypass the C++ path reader bug
+    with open(VISION_MODEL_PATH, "rb") as f:
+        model_data = f.read()
+
+    # 2. Pass the binary data directly instead of the file path
+    vision_interpreter = tflite.Interpreter(model_content=model_data)
     vision_interpreter.allocate_tensors()
 
     VISION_INPUT_DETAILS = vision_interpreter.get_input_details()
