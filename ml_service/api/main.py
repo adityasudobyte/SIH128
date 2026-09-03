@@ -18,7 +18,12 @@ os.environ["TF_NUM_INTEROP_THREADS"] = "1"
 os.environ["TF_NUM_INTRAOP_THREADS"] = "1"
 
 # 2. Import only the lightweight inference engine
-from tensorflow import lite as tflite
+try:
+    # 1. Render will use this (Linux, lightweight, prevents OOM)
+    import tflite_runtime.interpreter as tflite  # pyright: ignore[reportMissingImports]
+except ImportError:
+    # 2. Your local Windows PC will fallback to this if tflite-runtime isn't installed
+    from tensorflow import lite as tflite
 
 # Explicitly load .env from the parent directory
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", ".env"))
@@ -41,7 +46,7 @@ GEO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "geo
 geo_model_artifact = joblib.load(GEO_MODEL_PATH) if os.path.exists(GEO_MODEL_PATH) else None
 
 # Load Vision Model (TFLite)
-VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_fp16.tflite"))
+VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_1_fp16.tflite"))
 vision_interpreter = None
 
 if os.path.exists(VISION_MODEL_PATH):
