@@ -46,7 +46,7 @@ GEO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "geo
 geo_model_artifact = joblib.load(GEO_MODEL_PATH) if os.path.exists(GEO_MODEL_PATH) else None
 
 # Load Vision Model (TFLite)
-VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_1_fp16.tflite"))
+VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_v2.tflite"))
 vision_interpreter = None
 
 if os.path.exists(VISION_MODEL_PATH):
