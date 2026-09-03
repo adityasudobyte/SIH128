@@ -295,7 +295,10 @@ async def predict_image(file: UploadFile = File(...)):
         # 1. Process image for TFLite
         img = Image.open(io.BytesIO(image_bytes)).convert('RGB')
         img = img.resize((224, 224))
-        input_data = np.expand_dims(np.array(img, dtype=np.float32), axis=0)
+
+        # Pass raw pixels (0-255). The TFLite model already contains the MobileNetV2 preprocess layer.
+        img_array = np.array(img, dtype=np.float32)
+        input_data = np.expand_dims(img_array, axis=0)
 
         # 2. Invoke local model
         vision_interpreter.set_tensor(VISION_INPUT_DETAILS[0]['index'], input_data)
