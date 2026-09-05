@@ -10,10 +10,15 @@ const User = {
   },
 
   async findByPhone(phone) {
-    const cleanPhone = String(phone).trim();
+    if (!phone) return null;
+    const cleanPhone = String(phone).replace(/[\s\-]/g, '').trim();
+    const rawPhone = String(phone).trim();
     const { rows } = await db.query(
-      'SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE phone = $1',
-      [cleanPhone]
+      `SELECT id, name, phone, email, role, village, block, district, created_at 
+       FROM users 
+       WHERE regexp_replace(phone, '[\\s\\-]', '', 'g') = $1 OR phone = $2 OR phone = $1
+       LIMIT 1`,
+      [cleanPhone, rawPhone]
     );
     return rows[0] || null;
   },
@@ -37,6 +42,16 @@ const User = {
        VALUES ($1, $2, 'farmer', $3, $4, $5)
        RETURNING id, name, phone, email, role, village, block, district, created_at`,
       [cleanName, cleanPhone, village || null, block || null, district || null]
+    );
+    return rows[0];
+  },
+
+  async createVet({ name, phone, email, district, block }) {
+    const { rows } = await db.query(
+      `INSERT INTO users (name, phone, email, role, district, block)
+       VALUES ($1, $2, $3, 'vet', $4, $5)
+       RETURNING id, name, phone, email, role, village, block, district, created_at`,
+      [name, phone, email, district || null, block || null]
     );
     return rows[0];
   }

@@ -19,13 +19,27 @@ const Animal = {
     return rows[0];
   },
 
-  // Get all animals, optionally filtered by herd_id, species, owner_id, or district
+  // Get all animals with aggregated vaccination pedigree, optionally filtered
   async findAll({ herd_id, species, owner_id, district } = {}) {
     let queryText = `
       SELECT a.id, a.herd_id, a.tag_id, a.species, a.age_years, a.date_of_birth, a.created_at,
-             h.owner_id, h.district, h.village, h.block
+             h.owner_id, h.district, h.village, h.block,
+             COALESCE(
+               json_agg(
+                 json_build_object(
+                   'id', v.id,
+                   'vaccine_name', v.vaccine_name,
+                   'vaccine', v.vaccine_name,
+                   'date_given', v.date_given,
+                   'date', v.date_given,
+                   'next_due_date', v.next_due_date,
+                   'administered_by', v.administered_by
+                 ) ORDER BY v.date_given DESC
+               ) FILTER (WHERE v.id IS NOT NULL), '[]'
+             ) AS vaccinations
       FROM animals a
       LEFT JOIN herds h ON a.herd_id = h.id
+      LEFT JOIN vaccinations v ON a.id = v.animal_id
     `;
     const conditions = [];
     const params = [];
@@ -54,7 +68,7 @@ const Animal = {
       queryText += ` WHERE ${conditions.join(' AND ')}`;
     }
 
-    queryText += ` ORDER BY a.created_at DESC;`;
+    queryText += ` GROUP BY a.id, h.owner_id, h.district, h.village, h.block ORDER BY a.created_at DESC;`;
 
     const { rows } = await db.query(queryText, params);
     return rows;
@@ -103,10 +117,11 @@ const Animal = {
     return rows[0] || null;
   },
 
-  // Delete animal
+  // Delete animal (with safe cascade)
   async delete(id) {
-    const queryText = `DELETE FROM animals WHERE id = $1 RETURNING id;`;
-    const { rows } = await db.query(queryText, [id]);
+    await db.query('UPDATE reports SET animal_id = NULL WHERE animal_id = $1;', [id]);
+    await db.query('DELETE FROM vaccinations WHERE animal_id = $1;', [id]);
+    const { rows } = await db.query('DELETE FROM animals WHERE id = $1 RETURNING id;', [id]);
     return rows[0] || null;
   }
 };

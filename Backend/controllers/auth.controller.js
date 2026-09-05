@@ -1,3 +1,4 @@
+const db = require('../config/db');
 const User = require('../models/user.model');
 const otpService = require('../services/otpService');
 const { generateToken } = require('../middleware/auth.middleware');
@@ -13,7 +14,7 @@ exports.sendOtp = async (req, res, next) => {
       return res.status(400).json({ error: 'phone number is required' });
     }
 
-    const cleanPhone = String(phone).trim();
+    const cleanPhone = String(phone).replace(/[\s\-]/g, '').trim();
 
     // Phase 5 Decision 4 & 5: If user claims to be a Vet Official, verify pre-provisioning
     if (role_intent === 'vet') {
@@ -48,7 +49,7 @@ exports.verifyOtp = async (req, res, next) => {
       return res.status(400).json({ error: 'phone and otp are required' });
     }
 
-    const cleanPhone = String(phone).trim();
+    const cleanPhone = String(phone).replace(/[\s\-]/g, '').trim();
     const cleanOtp = String(otp).trim();
 
     // 1. Verify OTP
@@ -140,12 +141,15 @@ exports.googleCallback = (req, res, next) => {
               token: "${token}",
               user: ${JSON.stringify(user)}
             };
+            // Set all standard local storage auth keys
+            localStorage.setItem('pashu_token', authPayload.token);
+            localStorage.setItem('token', authPayload.token);
+            localStorage.setItem('pashu_user', JSON.stringify(authPayload.user));
+
             if (window.opener) {
               window.opener.postMessage({ type: 'GOOGLE_AUTH_SUCCESS', payload: authPayload }, '*');
               window.close();
             } else {
-              // Store token and redirect
-              localStorage.setItem('token', authPayload.token);
               window.location.href = '/dashboard';
             }
           </script>
@@ -167,7 +171,86 @@ exports.getCurrentUser = async (req, res, next) => {
       return res.status(404).json({ error: 'User not found' });
     }
 
+    const profile = {
+      id: user.id,
+      name: user.name,
+      phone: user.phone,
+      email: user.email || null,
+      role: user.role,
+      village: user.village || null,
+      block: user.block || null,
+      district: user.district || null,
+      created_at: user.created_at
+    };
+
     res.status(200).json({
+      user: profile,
+      data: profile
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Dev / Demo session token generator for seamless testing
+ */
+exports.getDevToken = async (req, res, next) => {
+  try {
+    const { role = 'vet', district = null, phone = null } = req.body;
+    let user;
+    if (role === 'farmer') {
+      if (phone) {
+        user = await User.findByPhone(phone);
+      } else if (district && district.toLowerCase() === 'howrah') {
+        user = await User.findByPhone('+919830112233');
+      } else {
+        const { rows } = await db.query(
+          "SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE role = 'farmer' ORDER BY id ASC LIMIT 1"
+        );
+        user = rows[0];
+      }
+
+      if (!user) {
+        const isHowrah = district && district.toLowerCase() === 'howrah';
+        user = await User.createFarmer({
+          name: isHowrah ? 'Debabrata Mondal (Howrah Farmer)' : 'Livestock Farmer',
+          phone: isHowrah ? '+919830112233' : '+919800000000',
+          village: isHowrah ? 'Bally' : null,
+          block: isHowrah ? 'Bally' : null,
+          district: district || (isHowrah ? 'Howrah' : null)
+        });
+      }
+    } else {
+      if (phone) {
+        user = await User.findByPhone(phone);
+      }
+      if (!user && district) {
+        const { rows } = await db.query(
+          "SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE role = 'vet' AND (district = $1 OR district ILIKE $1) ORDER BY id ASC LIMIT 1",
+          [district]
+        );
+        if (rows.length > 0) user = rows[0];
+      }
+      if (!user) {
+        const { rows: anyVet } = await db.query(
+          "SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE role = 'vet' ORDER BY id ASC LIMIT 1"
+        );
+        user = anyVet[0];
+      }
+      if (!user) {
+        user = await User.createVet({
+          name: district ? `Veterinary Officer (${district})` : 'Veterinary Officer',
+          phone: '+919874470985',
+          email: 'vet@pashuraksha.gov.in',
+          district: district || null,
+          block: null
+        });
+      }
+    }
+    const token = generateToken(user);
+    res.status(200).json({
+      token,
       user: {
         id: user.id,
         name: user.name,
@@ -176,11 +259,35 @@ exports.getCurrentUser = async (req, res, next) => {
         role: user.role,
         village: user.village || null,
         block: user.block || null,
-        district: user.district || null,
-        created_at: user.created_at
+        district: user.district || null
       }
     });
   } catch (error) {
     next(error);
   }
 };
+
+/**
+ * Dynamic directory of demo profiles & districts strictly from the database
+ */
+exports.getDemoProfiles = async (req, res, next) => {
+  try {
+    const vets = await db.query(
+      "SELECT id, name, phone, email, role, block, district FROM users WHERE role = 'vet' ORDER BY id ASC"
+    );
+    const farmers = await db.query(
+      "SELECT id, name, phone, email, role, block, district FROM users WHERE role = 'farmer' ORDER BY id ASC LIMIT 6"
+    );
+    const districtsResult = await db.query(
+      "SELECT DISTINCT district FROM users WHERE district IS NOT NULL AND district != '' UNION SELECT DISTINCT district FROM reports WHERE district IS NOT NULL AND district != '' ORDER BY district ASC"
+    );
+    res.status(200).json({
+      vets: vets.rows,
+      farmers: farmers.rows,
+      districts: districtsResult.rows.map(r => r.district)
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+

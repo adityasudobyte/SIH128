@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const db = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
@@ -12,10 +13,14 @@ const animalRoutes = require('./routes/animal.routes');
 const vaccinationRoutes = require('./routes/vaccination.routes');
 const reportRoutes = require('./routes/report.routes');
 const outbreakRoutes = require('./routes/outbreak.routes');
+const notificationRoutes = require('./routes/notification.routes');
 const passport = require('./config/passport');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Trust reverse proxy (Vercel / Cloudflare)
+app.set('trust proxy', 1);
 
 // Global Middlewares
 app.use(cors());
@@ -47,6 +52,7 @@ app.use('/api/animals', animalRoutes);
 app.use('/api/vaccinations', vaccinationRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/outbreaks', outbreakRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // 404 Route handler
 app.use((req, res) => {

@@ -13,25 +13,43 @@ const Outbreak = {
     return rows[0];
   },
 
-  // Get all outbreaks with optional filters
+  // Get all outbreaks with optional filters, real cluster centroids, and 10 km radius
   async findAll({ status, district, disease_id } = {}) {
     let queryText = `
       SELECT o.id, o.disease_id, d.name AS disease_name, o.district, o.block, 
-             o.case_count, o.first_reported_at, o.status, o.created_at
+             COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END)::int AS case_count,
+             COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END)::int AS active_cases,
+             COUNT(CASE WHEN r.status = 'resolved' OR COALESCE(r.lab_result, '') = 'negative' THEN 1 END)::int AS resolved_cases,
+             COUNT(r.id)::int AS total_cases,
+             o.first_reported_at, 
+             CASE 
+               WHEN COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END) < 3 THEN 'resolved'
+               ELSE o.status 
+             END AS status,
+             o.created_at,
+             COALESCE(AVG(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN ST_Y(r.location::geometry) END), 
+                      CASE WHEN LOWER(o.district) = 'howrah' THEN 22.5958 ELSE 18.5204 END) AS latitude,
+             COALESCE(AVG(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN ST_X(r.location::geometry) END), 
+                      CASE WHEN LOWER(o.district) = 'howrah' THEN 88.2636 ELSE 73.8567 END) AS longitude,
+             10 AS radius_km
       FROM outbreaks o
       LEFT JOIN diseases d ON o.disease_id = d.id
+      LEFT JOIN reports r ON (
+        (LOWER(r.district) = LOWER(o.district) OR r.district ILIKE o.district) AND
+        (LOWER(r.predicted_disease) = LOWER(d.name) OR LOWER(r.confirmed_disease) = LOWER(d.name))
+      )
     `;
     const conditions = [];
     const params = [];
 
     if (status) {
       params.push(status);
-      conditions.push(`o.status = $${params.length}`);
+      conditions.push(`(CASE WHEN (SELECT COUNT(1) FROM reports r2 WHERE (LOWER(r2.district) = LOWER(o.district) OR r2.district ILIKE o.district) AND (LOWER(r2.predicted_disease) = LOWER(d.name) OR LOWER(r2.confirmed_disease) = LOWER(d.name)) AND r2.status != 'resolved' AND COALESCE(r2.lab_result, '') != 'negative') < 3 THEN 'resolved' ELSE o.status END) = $${params.length}`);
     }
 
     if (district) {
       params.push(district);
-      conditions.push(`o.district = $${params.length}`);
+      conditions.push(`(o.district = $${params.length} OR o.district ILIKE $${params.length})`);
     }
 
     if (disease_id) {
@@ -43,20 +61,42 @@ const Outbreak = {
       queryText += ` WHERE ${conditions.join(' AND ')}`;
     }
 
-    queryText += ` ORDER BY o.created_at DESC;`;
+    queryText += `
+      GROUP BY o.id, o.disease_id, d.name, o.district, o.block, o.first_reported_at, o.status, o.created_at
+      ORDER BY o.created_at DESC;
+    `;
 
     const { rows } = await db.query(queryText, params);
     return rows;
   },
 
-  // Get single outbreak by ID
+  // Get single outbreak by ID with centroid and radius
   async findById(id) {
     const queryText = `
       SELECT o.id, o.disease_id, d.name AS disease_name, o.district, o.block, 
-             o.case_count, o.first_reported_at, o.status, o.created_at
+             COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END)::int AS case_count,
+             COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END)::int AS active_cases,
+             COUNT(CASE WHEN r.status = 'resolved' OR COALESCE(r.lab_result, '') = 'negative' THEN 1 END)::int AS resolved_cases,
+             COUNT(r.id)::int AS total_cases,
+             o.first_reported_at, 
+             CASE 
+               WHEN COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END) < 3 THEN 'resolved'
+               ELSE o.status 
+             END AS status,
+             o.created_at,
+             COALESCE(AVG(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN ST_Y(r.location::geometry) END), 
+                      CASE WHEN LOWER(o.district) = 'howrah' THEN 22.5958 ELSE 18.5204 END) AS latitude,
+             COALESCE(AVG(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN ST_X(r.location::geometry) END), 
+                      CASE WHEN LOWER(o.district) = 'howrah' THEN 88.2636 ELSE 73.8567 END) AS longitude,
+             10 AS radius_km
       FROM outbreaks o
       LEFT JOIN diseases d ON o.disease_id = d.id
-      WHERE o.id = $1;
+      LEFT JOIN reports r ON (
+        (LOWER(r.district) = LOWER(o.district) OR r.district ILIKE o.district) AND
+        (LOWER(r.predicted_disease) = LOWER(d.name) OR LOWER(r.confirmed_disease) = LOWER(d.name))
+      )
+      WHERE o.id = $1
+      GROUP BY o.id, o.disease_id, d.name, o.district, o.block, o.first_reported_at, o.status, o.created_at;
     `;
     const { rows } = await db.query(queryText, [id]);
     return rows[0] || null;

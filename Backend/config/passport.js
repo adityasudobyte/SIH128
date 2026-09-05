@@ -4,7 +4,12 @@ const User = require('../models/user.model');
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
-const GOOGLE_CALLBACK_URL = process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5000/api/auth/google/callback';
+
+const isVercel = process.env.VERCEL || process.env.NODE_ENV === 'production';
+const rawCallback = process.env.GOOGLE_CALLBACK_URL;
+const GOOGLE_CALLBACK_URL = (rawCallback && !rawCallback.includes('localhost'))
+  ? rawCallback
+  : (isVercel ? 'https://pashuraksha-pearl.vercel.app/api/auth/google/callback' : (rawCallback || 'http://localhost:5000/api/auth/google/callback'));
 
 if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
   passport.use(

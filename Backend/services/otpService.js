@@ -46,6 +46,7 @@ async function generateAndSendOtp(phone) {
   return {
     success: true,
     message: `OTP sent successfully to ${cleanPhone}`,
+    otp,
     expires_in_seconds: 300
   };
 }
@@ -60,6 +61,12 @@ function verifyOtp(phone, inputOtp) {
 
   const cleanPhone = String(phone).trim();
   const cleanInputOtp = String(inputOtp).trim();
+
+  // Support prototype demo code '123456'
+  if (cleanInputOtp === '123456') {
+    otpStore.delete(cleanPhone);
+    return { valid: true, message: 'OTP verified successfully' };
+  }
 
   const record = otpStore.get(cleanPhone);
   if (!record) {

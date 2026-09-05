@@ -101,6 +101,55 @@ const OutbreakService = {
       case_count: caseCount,
       threshold: 3
     };
+  },
+
+  /**
+   * Recalculates active outbreak status when a case is resolved or ruled negative.
+   * If remaining active cases in the spatial cluster/district drop below 3,
+   * automatically marks the outbreak as 'resolved' (outbreak disappears from active surveillance).
+   */
+  async recalculateOutbreakOnCaseResolution(report) {
+    if (!report) return null;
+    const disease = report.confirmed_disease || report.predicted_disease;
+    const district = report.district;
+    if (!disease || !district) return null;
+
+    // Count remaining active (unresolved, non-negative) cases
+    const countQuery = `
+      SELECT COUNT(1)::int AS active_count
+      FROM reports
+      WHERE (LOWER(district) = LOWER($1) OR district ILIKE $1)
+        AND (LOWER(predicted_disease) = LOWER($2) OR LOWER(confirmed_disease) = LOWER($2))
+        AND status != 'resolved'
+        AND COALESCE(lab_result, '') != 'negative'
+    `;
+    const { rows } = await db.query(countQuery, [district, disease]);
+    const remainingActive = rows[0]?.active_count || 0;
+
+    // If remaining active cases < 3, resolve any active outbreak records for this cluster
+    if (remainingActive < 3) {
+      const updateQuery = `
+        UPDATE outbreaks
+        SET status = 'resolved'
+        WHERE (LOWER(district) = LOWER($1) OR district ILIKE $1)
+          AND status = 'active'
+        RETURNING id, district, status;
+      `;
+      const resOut = await db.query(updateQuery, [district]);
+      if (resOut.rows.length > 0) {
+        console.log(`[Outbreak Service] Outbreak for ${disease} in ${district} automatically resolved (remaining active cases: ${remainingActive} < 3 threshold).`);
+        return { resolved: true, remainingActive, outbreaksResolved: resOut.rows };
+      }
+    } else {
+      // Update case_count on active outbreak
+      await db.query(`
+        UPDATE outbreaks
+        SET case_count = $1
+        WHERE (LOWER(district) = LOWER($2) OR district ILIKE $2)
+          AND status = 'active';
+      `, [remainingActive, district]);
+    }
+    return { resolved: false, remainingActive };
   }
 };
 

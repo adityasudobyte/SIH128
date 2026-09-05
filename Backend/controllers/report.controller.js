@@ -34,14 +34,24 @@ exports.createReport = async (req, res, next) => {
       return res.status(400).json({ error: 'animal_type or species is required' });
     }
 
+    const ALLOWED_SPECIES = ['cattle', 'cow', 'buffalo', 'goat', 'sheep'];
+    const cleanSpecies = String(chosenAnimalType).trim().toLowerCase();
+    if (!ALLOWED_SPECIES.includes(cleanSpecies)) {
+      return res.status(400).json({
+        error: `Species '${chosenAnimalType}' is not supported under ruminant syndromic surveillance.`,
+        supported_species: ['Cattle', 'Buffalo', 'Goat', 'Sheep'],
+        advisory: 'PashuRaksha syndromic AI is specifically calibrated for cloven-hoofed ruminants (Cattle, Buffalo, Goat, Sheep) against FMD, LSD, PPR, and Blackleg. For avian, equine, or companion animals, please contact the 24x7 Emergency Helpline at 1962 (पशु संजीवनी).'
+      });
+    }
+
     // Extract symptoms from explicit field or top-level boolean properties
     let rawSymptoms = symptoms;
     if (!rawSymptoms || (Array.isArray(rawSymptoms) && rawSymptoms.length === 0) || (typeof rawSymptoms === 'object' && Object.keys(rawSymptoms).length === 0)) {
-      // Check top-level boolean fields
+      // Check top-level boolean fields using strict isTruthy evaluation
       const topLevelSymptoms = {};
       mlService.ALL_ML_SYMPTOMS.forEach(s => {
-        if (req.body[s] !== undefined) {
-          topLevelSymptoms[s] = Boolean(req.body[s]);
+        if (req.body[s] !== undefined && mlService.isTruthy(req.body[s])) {
+          topLevelSymptoms[s] = true;
         }
       });
       if (Object.keys(topLevelSymptoms).length > 0) {
@@ -92,13 +102,22 @@ exports.createReport = async (req, res, next) => {
       }
     }
 
+    // Convert symptoms into clean array of keys for DB storage and ML analysis
+    const dbSymptoms = Array.isArray(rawSymptoms)
+      ? rawSymptoms.filter(s => typeof s === 'string' && s.trim().length > 0)
+      : Object.keys(rawSymptoms).filter(k => mlService.isTruthy(rawSymptoms[k]));
+
+    if (dbSymptoms.length === 0) {
+      return res.status(400).json({ error: 'At least one symptom must be observed and reported as present.' });
+    }
+
     // Step 2: Symptom + Urgency + Advisory analysis via mlService
     const mlAnalysis = await mlService.analyzeSymptoms({
       species: chosenAnimalType,
       age_years,
       days_since_onset,
       vaccination_status,
-      symptoms: rawSymptoms,
+      symptoms: dbSymptoms,
       vision_prediction: visionPrediction,
       lat: reportLat,
       lng: reportLng,
@@ -107,13 +126,11 @@ exports.createReport = async (req, res, next) => {
       district
     });
 
-    // Convert symptoms into clean array of keys for DB storage
-    const dbSymptoms = Array.isArray(rawSymptoms)
-      ? rawSymptoms
-      : Object.keys(rawSymptoms).filter(k => rawSymptoms[k]);
-
     // Step 3: Persist health report in PostgreSQL with authenticated reporter_id
     const effectiveReporterId = req.user ? req.user.id : null;
+    const cleanAgeYears = (age_years !== undefined && age_years !== null && !isNaN(Number(age_years)))
+      ? Number(age_years)
+      : null;
 
     const newReport = await Report.create({
       reporter_id: effectiveReporterId,
@@ -121,6 +138,7 @@ exports.createReport = async (req, res, next) => {
       animal_id,
       animal_type: chosenAnimalType,
       symptoms: dbSymptoms,
+      age_years: cleanAgeYears,
       days_since_onset: days_since_onset || null,
       vaccination_status: mlAnalysis.db_vaccination_status,
       onset_date: onset_date || null,
@@ -135,6 +153,11 @@ exports.createReport = async (req, res, next) => {
       predicted_urgency: mlAnalysis.predicted_urgency, // Node authoritative urgency
       status: 'pending'
     });
+
+    if (req.user) {
+      newReport.farmer_name = req.user.name;
+      newReport.farmer_phone = req.user.phone;
+    }
 
     // Step 4: Spatial Outbreak Cluster Check
     let outbreakTrigger = null;
@@ -168,17 +191,26 @@ exports.getReports = async (req, res, next) => {
   try {
     const { reporter_id, herd_id, animal_id, status, district, disease, limit, offset } = req.query;
 
+    const parsedLimit = limit !== undefined ? parseInt(limit, 10) : 50;
+    const parsedOffset = offset !== undefined ? parseInt(offset, 10) : 0;
+    if (isNaN(parsedLimit) || parsedLimit < 0 || isNaN(parsedOffset) || parsedOffset < 0) {
+      return res.status(400).json({ error: 'limit and offset must be non-negative integers.' });
+    }
+
     let effectiveReporterId = reporter_id;
     let effectiveDistrict = district;
 
-    // Role-based data access rules (Phase 5 Decision)
+    // Sector / Role-based data access rules (Strict District Jurisdiction)
     if (req.user) {
       if (req.user.role === 'farmer') {
         // Farmers only see their own reports
         effectiveReporterId = req.user.id;
       } else if (req.user.role === 'vet') {
-        // Vets see all reports within their district jurisdiction
-        effectiveDistrict = district || req.user.district;
+        // Vets are strictly scoped to their assigned district sector
+        effectiveDistrict = req.user.district || district || null;
+      } else if (req.user.role === 'admin') {
+        // State admins can view all sectors or filter by district
+        effectiveDistrict = district || null;
       }
     }
 
@@ -189,8 +221,8 @@ exports.getReports = async (req, res, next) => {
       status,
       district: effectiveDistrict,
       disease,
-      limit: limit ? parseInt(limit, 10) : 50,
-      offset: offset ? parseInt(offset, 10) : 0
+      limit: parsedLimit,
+      offset: parsedOffset
     });
 
     res.status(200).json({
@@ -206,7 +238,12 @@ exports.getReports = async (req, res, next) => {
 exports.getReportById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const report = await Report.findById(id);
+    const cleanId = parseInt(id, 10);
+    if (isNaN(cleanId) || cleanId <= 0) {
+      return res.status(400).json({ error: `Invalid report ID '${id}'. ID must be a positive integer.` });
+    }
+
+    const report = await Report.findById(cleanId);
 
     if (!report) {
       return res.status(404).json({ error: `Report with ID ${id} not found` });
@@ -223,28 +260,243 @@ exports.getReportById = async (req, res, next) => {
   }
 };
 
-// Update report status (Vet workflow pipeline)
-exports.updateReportStatus = async (req, res, next) => {
+// Claim primary case authority by on-duty veterinarian (Model A First-to-Claim)
+exports.claimReport = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
-
-    if (!status) {
-      return res.status(400).json({
-        error: `status is required. Allowed values: ${ALLOWED_STATUSES.join(', ')}`
-      });
+    const cleanId = parseInt(id, 10);
+    if (isNaN(cleanId) || cleanId <= 0) {
+      return res.status(400).json({ error: `Invalid report ID '${id}'. ID must be a positive integer.` });
     }
 
-    const updated = await Report.updateStatus(id, status);
-
-    if (!updated) {
+    const currentReport = await Report.findById(cleanId);
+    if (!currentReport) {
       return res.status(404).json({ error: `Report with ID ${id} not found` });
     }
 
+    // Check if already claimed by someone else
+    if (currentReport.assigned_vet_id && currentReport.assigned_vet_id !== req.user?.id) {
+      if (req.user?.role !== 'admin') {
+        return res.status(409).json({
+          error: `Case is already assigned to Dr. ${currentReport.assigned_vet_name || 'another officer'} (${currentReport.assigned_vet_phone || 'N/A'}).`,
+          assigned_vet_name: currentReport.assigned_vet_name,
+          assigned_vet_id: currentReport.assigned_vet_id
+        });
+      }
+    }
+
+    const updated = await Report.claim(cleanId, req.user?.id, req.user?.name);
+
     res.status(200).json({
-      message: `Report status updated to '${updated.status}'`,
+      message: `Case authority claimed successfully. Dr. ${req.user?.name || 'Veterinary Officer'} is now the attending doctor.`,
       data: updated
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Helper to verify vet authority and auto-claim unassigned cases
+async function verifyVetAuthority(cleanId, req, res) {
+  const currentReport = await Report.findById(cleanId);
+  if (!currentReport) {
+    res.status(404).json({ error: `Report with ID ${cleanId} not found` });
+    return null;
+  }
+
+  const actingUserId = req.user?.id ? Number(req.user.id) : null;
+  const assignedVetId = currentReport.assigned_vet_id ? Number(currentReport.assigned_vet_id) : null;
+
+  // Authority Guard: Only the assigned vet or an admin can modify case records
+  if (assignedVetId && req.user && req.user.role !== 'admin') {
+    if (assignedVetId !== actingUserId) {
+      res.status(403).json({
+        error: `Forbidden: Case is assigned to Dr. ${currentReport.assigned_vet_name || 'another doctor'}. Only the attending veterinarian or an administrator can modify this case.`,
+        assigned_vet_name: currentReport.assigned_vet_name,
+        assigned_vet_id: currentReport.assigned_vet_id
+      });
+      return null;
+    }
+  }
+
+  // If unassigned, automatically assign the acting vet as the primary attending doctor
+  if (!assignedVetId && req.user && req.user.role === 'vet') {
+    await Report.claim(cleanId, actingUserId, req.user.name);
+    currentReport.assigned_vet_id = actingUserId;
+    currentReport.assigned_vet_name = req.user.name;
+  }
+
+  return currentReport;
+}
+
+// Update report status (Vet workflow pipeline with Authority Guard)
+exports.updateReportStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const cleanId = parseInt(id, 10);
+    if (isNaN(cleanId) || cleanId <= 0) {
+      return res.status(400).json({ error: `Invalid report ID '${id}'. ID must be a positive integer.` });
+    }
+
+    const currentReport = await verifyVetAuthority(cleanId, req, res);
+    if (!currentReport) return;
+
+    const { status, vet_notes, vetNotes } = req.body;
+    const effectiveNotes = vet_notes !== undefined ? vet_notes : vetNotes;
+
+    if (!status && effectiveNotes === undefined) {
+      return res.status(400).json({
+        error: `At least one of 'status' or 'vet_notes' is required. Allowed statuses: ${ALLOWED_STATUSES.join(', ')}`
+      });
+    }
+
+    const updated = await Report.updateStatus(cleanId, {
+      status,
+      vet_notes: effectiveNotes,
+      actor_id: req.user?.id
+    });
+
+    // If case is resolved, automatically check if cluster active cases drop below 3 (outbreak disappearance rule)
+    if (status === 'resolved' || status === 'escalated') {
+      try {
+        await outbreakService.recalculateOutbreakOnCaseResolution(updated);
+      } catch (obErr) {
+        console.warn(`[Report Controller] Outbreak recalculation notice: ${obErr.message}`);
+      }
+    }
+
+    res.status(200).json({
+      message: `Report updated successfully`,
+      data: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Record Clinical Laboratory Sample Collection
+exports.recordLabSample = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const cleanId = parseInt(id, 10);
+    if (isNaN(cleanId) || cleanId <= 0) {
+      return res.status(400).json({ error: `Invalid report ID '${id}'. ID must be a positive integer.` });
+    }
+
+    const currentReport = await verifyVetAuthority(cleanId, req, res);
+    if (!currentReport) return;
+
+    const { sample_id, sample_type, collection_date, notes } = req.body;
+    const updated = await Report.recordLabSample(cleanId, {
+      sample_id,
+      sample_type,
+      collection_date,
+      collected_by_id: req.user?.id,
+      notes,
+      actor_id: req.user?.id
+    });
+
+    res.status(200).json({
+      message: 'Laboratory clinical sample recorded successfully',
+      data: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Record Laboratory Referral
+exports.recordLabReferral = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const cleanId = parseInt(id, 10);
+    if (isNaN(cleanId) || cleanId <= 0) {
+      return res.status(400).json({ error: `Invalid report ID '${id}'. ID must be a positive integer.` });
+    }
+
+    const currentReport = await verifyVetAuthority(cleanId, req, res);
+    if (!currentReport) return;
+
+    const { lab_name, referral_number, referral_date, notes } = req.body;
+    if (!lab_name) {
+      return res.status(400).json({ error: 'lab_name is required for laboratory referral' });
+    }
+
+    const updated = await Report.recordLabReferral(cleanId, {
+      lab_name,
+      referral_number,
+      referral_date,
+      referred_by_id: req.user?.id,
+      notes,
+      actor_id: req.user?.id
+    });
+
+    res.status(200).json({
+      message: 'Laboratory referral recorded successfully',
+      data: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Record Official Laboratory Diagnosis Result
+exports.recordLabResult = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const cleanId = parseInt(id, 10);
+    if (isNaN(cleanId) || cleanId <= 0) {
+      return res.status(400).json({ error: `Invalid report ID '${id}'. ID must be a positive integer.` });
+    }
+
+    const currentReport = await verifyVetAuthority(cleanId, req, res);
+    if (!currentReport) return;
+
+    const { lab_result, confirmed_disease, result_date, result_notes } = req.body;
+    if (!lab_result) {
+      return res.status(400).json({ error: "lab_result is required ('positive', 'negative', or 'inconclusive')" });
+    }
+
+    // Maintain consistent attending officer attribution
+    const effEnteredBy = currentReport.assigned_vet_id || req.user?.id;
+
+    const updated = await Report.recordLabResult(cleanId, {
+      lab_result,
+      confirmed_disease,
+      result_date,
+      entered_by_id: effEnteredBy,
+      result_notes,
+      actor_id: req.user?.id
+    });
+
+    if (lab_result === 'negative') {
+      try {
+        await outbreakService.recalculateOutbreakOnCaseResolution(updated);
+      } catch (obErr) {
+        console.warn(`[Report Controller] Outbreak recalculation notice: ${obErr.message}`);
+      }
+    }
+
+    res.status(200).json({
+      message: 'Laboratory diagnostic result recorded successfully',
+      data: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get Audit Trail Events for a Case
+exports.getCaseEvents = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const cleanId = parseInt(id, 10);
+    if (isNaN(cleanId) || cleanId <= 0) {
+      return res.status(400).json({ error: `Invalid report ID '${id}'. ID must be a positive integer.` });
+    }
+
+    const events = await Report.getCaseEvents(cleanId);
+    res.status(200).json({ data: events });
   } catch (error) {
     next(error);
   }
@@ -254,7 +506,12 @@ exports.updateReportStatus = async (req, res, next) => {
 exports.deleteReport = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const deleted = await Report.delete(id);
+    const cleanId = parseInt(id, 10);
+    if (isNaN(cleanId) || cleanId <= 0) {
+      return res.status(400).json({ error: `Invalid report ID '${id}'. ID must be a positive integer.` });
+    }
+
+    const deleted = await Report.delete(cleanId);
 
     if (!deleted) {
       return res.status(404).json({ error: `Report with ID ${id} not found` });

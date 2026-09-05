@@ -27,31 +27,45 @@ const Herd = {
     return rows[0];
   },
 
-  // Get all herds, optionally filtered by owner_id or district
-  async findAll({ owner_id, district } = {}) {
+  // Get all herds, optionally filtered by owner_id, district, or search query (q)
+  async findAll({ owner_id, district, q } = {}) {
     let queryText = `
-      SELECT id, owner_id, animal_type, animal_count, village, block, district,
-             ST_Y(location::geometry) AS latitude, ST_X(location::geometry) AS longitude, created_at
-      FROM herds
+      SELECT h.id, h.owner_id, h.animal_type, h.animal_count, h.village, h.block, h.district,
+             u.name AS owner_name, u.phone AS owner_phone,
+             ST_Y(h.location::geometry) AS latitude, ST_X(h.location::geometry) AS longitude, h.created_at
+      FROM herds h
+      LEFT JOIN users u ON h.owner_id = u.id
     `;
     const conditions = [];
     const params = [];
 
     if (owner_id) {
       params.push(owner_id);
-      conditions.push(`owner_id = $${params.length}`);
+      conditions.push(`h.owner_id = $${params.length}`);
     }
 
     if (district) {
       params.push(district);
-      conditions.push(`district = $${params.length}`);
+      conditions.push(`h.district = $${params.length}`);
+    }
+
+    if (q && String(q).trim()) {
+      params.push(`%${String(q).trim()}%`);
+      conditions.push(`(
+        h.village ILIKE $${params.length} OR 
+        h.block ILIKE $${params.length} OR 
+        h.district ILIKE $${params.length} OR 
+        h.animal_type ILIKE $${params.length} OR 
+        u.name ILIKE $${params.length} OR 
+        u.phone ILIKE $${params.length}
+      )`);
     }
 
     if (conditions.length > 0) {
       queryText += ` WHERE ${conditions.join(' AND ')}`;
     }
 
-    queryText += ` ORDER BY created_at DESC;`;
+    queryText += ` ORDER BY h.created_at DESC;`;
 
     const { rows } = await db.query(queryText, params);
     return rows;

@@ -1,20 +1,26 @@
 const { Pool } = require('pg');
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
+require('dotenv').config(); // Fallback for root .env or Vercel envs
+
+const isLocal = process.env.DATABASE_URL && process.env.DATABASE_URL.includes('localhost');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  ssl: isLocal ? false : { rejectUnauthorized: false }
 });
 
 pool.on('connect', () => {
-  // Connected to Neon Postgres
+  // Connected to Neon PostgreSQL
 });
 
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle PostgreSQL client:', err);
-  process.exit(-1);
+  console.error('[PostgreSQL Pool Warning] Idle client error:', err.message);
+  // Do not process.exit in serverless / production environments
 });
 
 module.exports = {
   query: (text, params) => pool.query(text, params),
   pool,
 };
+
