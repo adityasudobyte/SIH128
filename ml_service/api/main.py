@@ -282,25 +282,33 @@ async def analyze_symptoms(report: FarmerReport):
 async def predict_image(file: UploadFile = File(...)):
     """
     Primary Image Classification via local TFLite model.
-    External APIs (Gemini/Roboflow) are commented out for local testing.
+    Optimized for low peak memory during inference.
     """
-    image_bytes = await file.read()
-    if len(image_bytes) == 0:
-        raise HTTPException(status_code=400, detail="Empty image file uploaded.")
-
     if not vision_interpreter:
         raise HTTPException(status_code=503, detail="TFLite vision model missing or failed to load.")
 
     try:
-        # 1. Process image for TFLite
-        img = Image.open(io.BytesIO(image_bytes)).convert('RGB')
-        img = img.resize((224, 224))
+        image_bytes = await file.read()
+        if len(image_bytes) == 0:
+            raise HTTPException(status_code=400, detail="Empty image file uploaded.")
+        
+        # 1. Reject large uploads to prevent memory spikes
+        if len(image_bytes) > 10 * 1024 * 1024:  # 10 MB limit
+            raise HTTPException(status_code=413, detail="Image exceeds 10MB limit.")
 
-        # Pass raw pixels (0-255). The TFLite model already contains the MobileNetV2 preprocess layer.
-        img_array = np.array(img, dtype=np.float32)
+        # 2. Decode and resize inside context manager
+        with Image.open(io.BytesIO(image_bytes)) as im:
+            img = im.convert('RGB').resize((224, 224))
+        
+        # Free raw bytes before converting to float array
+        del image_bytes
+
+        # 3. Convert to float32 NumPy array
+        img_array = np.asarray(img, dtype=np.float32)
+        del img
         input_data = np.expand_dims(img_array, axis=0)
 
-        # 2. Invoke local model
+        # 4. Invoke local model
         vision_interpreter.set_tensor(VISION_INPUT_DETAILS[0]['index'], input_data)
         vision_interpreter.invoke()
         predictions = vision_interpreter.get_tensor(VISION_OUTPUT_DETAILS[0]['index'])[0]
@@ -318,19 +326,24 @@ async def predict_image(file: UploadFile = File(...)):
         
         fallback_required = max_confidence < 0.70
 
+        return {
+            "status": "success",
+            "engine": "tflite-local",
+            "filename": file.filename,
+            "predicted_disease": "unknown" if fallback_required else predicted_disease,
+            "confidence": round(max_confidence, 2),
+            "fallback_required": fallback_required,
+            "message": "Confidence below 70%. Frontend should prompt fallback or trigger Gemini API." if fallback_required else "High confidence prediction from TFLite."
+        }
+
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Image processing failed: {str(e)}")
 
-    return {
-        "status": "success",
-        "engine": "tflite-local",
-        "filename": file.filename,
-        "predicted_disease": "unknown" if fallback_required else predicted_disease,
-        "confidence": round(max_confidence, 2),
-        "fallback_required": fallback_required,
-        "message": "Confidence below 70%. Frontend should prompt fallback or trigger Gemini API." if fallback_required else "High confidence prediction from TFLite."
-    }
-
+    finally:
+        # Crucial: Releases temp files on Render's disk
+        await file.close()
 
 @app.post("/outbreak-risk")
 async def calculate_outbreak_risk(payload: RiskRequest):
