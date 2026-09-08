@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 # 1. Block TF from claiming excess CPU memory threads
 os.environ["TF_NUM_INTEROP_THREADS"] = "1"
@@ -38,7 +38,7 @@ app.add_middleware(
 )
 
 # Load Core Symptom Model
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "live_models.pkl")
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "live_models_calibrated.pkl")
 model_artifact = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
 
 # Load Geospatial Weather Model
@@ -98,7 +98,10 @@ class RiskRequest(BaseModel):
     latitude: float
     longitude: float
     disease: str
-    local_cases_reported: int
+    local_cases_reported: int = Field(default=0, ge=0)
+    # Preferred: send the district selected/known by the frontend.
+    # If omitted, /outbreak-risk attempts coordinate-based district resolution.
+    district: Optional[str] = None
 
 class AdvisoryRequest(BaseModel):
     predicted_disease: str
@@ -108,6 +111,109 @@ class AdvisoryResponse(BaseModel):
     disease: str
     urgency: str
     advisories: dict
+
+
+# -----------------
+# Geospatial helpers
+# -----------------
+
+def _normalise_lookup_text(value: Optional[str]) -> str:
+    """Normalize district/disease strings for case-insensitive matching."""
+    if value is None:
+        return ""
+    text = str(value).strip().lower()
+    return " ".join(text.replace("-", " ").split())
+
+
+def _artifact_districts() -> List[str]:
+    """Return the exact district categories supported by the trained NADRES artifact."""
+    if not geo_model_artifact:
+        return []
+    districts = geo_model_artifact.get("training_scope", {}).get("districts", [])
+    return [str(d).strip() for d in districts if str(d).strip()]
+
+
+def _canonical_district_name(candidate: Optional[str]) -> Optional[str]:
+    """Map a supplied/geocoded district to an exact trained NADRES category."""
+    if not candidate:
+        return None
+
+    supported = _artifact_districts()
+    if not supported:
+        return None
+
+    normalized = _normalise_lookup_text(candidate)
+    exact = {_normalise_lookup_text(d): d for d in supported}
+    if normalized in exact:
+        return exact[normalized]
+
+    # Common naming variants returned by geocoders/frontend forms.
+    aliases = {
+        "mysuru": "Mysore",
+        "belagavi": "Belgaum",
+        "vijayapura": "Vijayapura",
+        "tumakuru": "Tumkur",
+        "kalaburagi": "Gulbarga",
+        "ballari": "Bellary",
+        "shivamogga": "Shimoga",
+        "bengaluru": "Bangalore",
+        "bengaluru urban": "Bangalore",
+    }
+    alias_target = aliases.get(normalized)
+    if alias_target and _normalise_lookup_text(alias_target) in exact:
+        return exact[_normalise_lookup_text(alias_target)]
+
+    # Conservative containment matching for labels such as "Mysore district".
+    for district in supported:
+        district_norm = _normalise_lookup_text(district)
+        if district_norm and (district_norm in normalized or normalized in district_norm):
+            return district
+
+    return None
+
+
+def _resolve_district_from_coordinates(latitude: float, longitude: float) -> Tuple[Optional[str], str]:
+    """
+    Resolve district from coordinates only when the caller did not provide one.
+
+    Nominatim is used as a best-effort reverse geocoder. The result is always
+    checked against the exact district categories present in the NADRES artifact.
+    Failure never fabricates a district; it simply leaves the NADRES ML component
+    unavailable.
+    """
+    try:
+        response = requests.get(
+            "https://nominatim.openstreetmap.org/reverse",
+            params={
+                "lat": latitude,
+                "lon": longitude,
+                "format": "jsonv2",
+                "zoom": 10,
+                "addressdetails": 1,
+            },
+            headers={
+                "User-Agent": "LiveStock-Surveillance/1.0 (reverse-geocoding)"
+            },
+            timeout=3,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        address = payload.get("address", {}) or {}
+
+        candidates = [
+            address.get("state_district"),
+            address.get("county"),
+            address.get("district"),
+            address.get("city_district"),
+        ]
+        for candidate in candidates:
+            canonical = _canonical_district_name(candidate)
+            if canonical:
+                return canonical, "coordinate_reverse_geocoding"
+    except Exception:
+        pass
+
+    return None, "unresolved"
 
 
 # -----------------
@@ -186,95 +292,121 @@ def health():
 async def analyze_symptoms(report: FarmerReport):
     if not model_artifact:
         raise HTTPException(status_code=503, detail="Symptom ML model artifact missing.")
-        
+
     disease_clf = model_artifact["disease_model"]
-    
+
     feature_dict = {
-        'temperature': [report.temperature if hasattr(report, 'temperature') else 102.0],
-        'fever': [int(report.fever)],
-        'mouth_blisters': [int(report.mouth_blisters)],
-        'hoof_blisters': [int(report.hoof_blisters)],
-        'lameness': [int(report.lameness)],
-        'salivation': [int(report.salivation)],
-        'skin_nodules': [int(report.skin_nodules)],
-        'swelling': [int(report.swelling)],
-        'nasal_discharge': [int(report.nasal_discharge)],
-        'eye_discharge': [int(report.eye_discharge)],
-        'diarrhea': [int(report.diarrhea)],
-        'coughing': [int(report.coughing)],
-        'breathing_issues': [int(report.breathing_issues)],
-        'reduced_feed': [int(report.reduced_feed)],
-        'lethargy': [int(report.lethargy)],
-        'milk_drop': [int(report.milk_drop)],
-        'species_buffalo': [1 if report.species.lower() == 'buffalo' else 0],
-        'species_cow': [1 if report.species.lower() in ['cow', 'cattle'] else 0],
-        'species_goat': [1 if report.species.lower() == 'goat' else 0],
-        'species_sheep': [1 if report.species.lower() == 'sheep' else 0],
+        "temperature": [float(report.temperature)],
+        "fever": [int(report.fever)],
+        "mouth_blisters": [int(report.mouth_blisters)],
+        "hoof_blisters": [int(report.hoof_blisters)],
+        "lameness": [int(report.lameness)],
+        "salivation": [int(report.salivation)],
+        "skin_nodules": [int(report.skin_nodules)],
+        "swelling": [int(report.swelling)],
+        "nasal_discharge": [int(report.nasal_discharge)],
+        "eye_discharge": [int(report.eye_discharge)],
+        "diarrhea": [int(report.diarrhea)],
+        "coughing": [int(report.coughing)],
+        "breathing_issues": [int(report.breathing_issues)],
+        "reduced_feed": [int(report.reduced_feed)],
+        "lethargy": [int(report.lethargy)],
+        "milk_drop": [int(report.milk_drop)],
+        "species_buffalo": [1 if report.species.strip().lower() == "buffalo" else 0],
+        "species_cow": [1 if report.species.strip().lower() in ["cow", "cattle"] else 0],
+        "species_goat": [1 if report.species.strip().lower() == "goat" else 0],
+        "species_sheep": [1 if report.species.strip().lower() == "sheep" else 0],
     }
     feature_df = pd.DataFrame(feature_dict)
-    
-    if "disease_features" in model_artifact:
-        feature_df = feature_df[model_artifact["disease_features"]]
-    
+
+    expected_features = model_artifact.get("disease_features")
+    if expected_features:
+        missing_features = [f for f in expected_features if f not in feature_df.columns]
+        if missing_features:
+            raise HTTPException(status_code=500, detail=f"Clinical model feature mismatch. Missing: {missing_features}")
+        feature_df = feature_df[expected_features]
+
     probabilities = disease_clf.predict_proba(feature_df)[0]
-    max_prob = float(max(probabilities))
-    predicted_class = str(disease_clf.classes_[list(probabilities).index(max_prob)])
-    
-    if max_prob < 0.65:
+    best_index = int(np.argmax(probabilities))
+    max_prob = float(probabilities[best_index])
+    confidence_threshold = float(model_artifact.get("optimal_confidence_threshold", 0.94))
+
+    classes = list(getattr(disease_clf, "classes_", []))
+    raw_symptom_class = str(classes[best_index]) if classes else "unknown"
+    predicted_class = raw_symptom_class
+    secondary_suspected_condition = None
+    fusion_status = "symptom_only"
+    vision_pred = (report.vision_prediction or "").strip().lower()
+
+    # Multimodal fusion: disagreement is conflicting evidence, not proof of co-infection.
+    if vision_pred and vision_pred != "unknown":
+        if vision_pred == raw_symptom_class:
+            fusion_status = "models_agree"
+            max_prob = min(0.99, max_prob + 0.10)
+        elif max_prob < confidence_threshold:
+            predicted_class = vision_pred
+            fusion_status = "vision_primary_symptom_low_confidence"
+            max_prob = max(max_prob, 0.70)
+        else:
+            predicted_class = vision_pred
+            secondary_suspected_condition = raw_symptom_class
+            fusion_status = "conflicting_model_evidence"
+    elif max_prob < confidence_threshold:
         predicted_class = "unknown"
-    
-    co_infection = None
-    if report.vision_prediction and report.vision_prediction not in ["unknown", predicted_class]:
-        co_infection = predicted_class 
-        predicted_class = report.vision_prediction 
-        fusion_confidence = max_prob + 0.20
-        max_prob = min(0.96, fusion_confidence)
+        fusion_status = "below_symptom_threshold"
 
     urgency = "Medium"
     reasons = []
 
-    if co_infection:
-        urgency = "Critical"
-        reasons.append(f"Co-infection detected: Primary {predicted_class} with secondary {co_infection}.")
-    
-    if report.vaccination_status in ["Unvaccinated", "Unsure"]:
+    if secondary_suspected_condition:
         urgency = "High"
-        reasons.append("Animal is unvaccinated or status is unknown.")
-        
+        reasons.append("Clinical and image models produced conflicting disease hypotheses; veterinary verification is required.")
+
+    vaccination_status = report.vaccination_status.strip().lower()
+    if vaccination_status in ["unvaccinated", "unsure", "unknown"]:
+        urgency = "High"
+        reasons.append("Animal is unvaccinated or vaccination status is unknown.")
+
     if report.days_since_onset <= 2 and report.fever:
         urgency = "High"
         reasons.append("Acute sudden onset.")
-        
+
     if report.breathing_issues or report.diarrhea:
         urgency = "Critical"
-        reasons.append("Severe systemic symptoms detected. High mortality risk.")
+        reasons.append("Severe systemic symptoms detected; prompt veterinary assessment is required.")
+
+    if predicted_class == "unknown":
+        reasons.append("Model confidence is below the validated acceptance threshold.")
+        if urgency != "Critical":
+            urgency = "High"
 
     advisory_data = DISEASE_SOPS.get(predicted_class, DISEASE_SOPS["unknown"]).copy()
-    
     if urgency in ["High", "Critical"]:
         urgent_prefix = {
             "en": "URGENT VET VISIT REQUIRED! ",
             "hi": "तत्काल पशु चिकित्सक की आवश्यकता है! ",
             "mr": "तातडीने पशुवैद्यकीय तपासणी आवश्यक! "
         }
-        advisory_data = {
-            lang: urgent_prefix[lang] + text 
-            for lang, text in advisory_data.items()
-        }
+        advisory_data = {lang: urgent_prefix[lang] + text for lang, text in advisory_data.items()}
 
     return {
         "prediction": {
             "disease": predicted_class,
-            "secondary_complication": co_infection,
-            "confidence_score": round(max_prob, 2)
+            "secondary_suspected_condition": secondary_suspected_condition,
+            # Kept as a backwards-compatible alias for the existing frontend.
+            # It is no longer treated as proof of co-infection.
+            "secondary_complication": secondary_suspected_condition,
+            "confidence_score": round(max_prob, 2),
+            "acceptance_threshold": round(confidence_threshold, 2),
+            "fusion_status": fusion_status,
         },
         "urgency_assessment": {
             "level": urgency,
             "reasons": reasons,
-            "days_active": report.days_since_onset
+            "days_active": report.days_since_onset,
         },
         "advisory": advisory_data,
-        "geospatial_trigger_required": predicted_class in ["foot_and_mouth", "lumpy_virus", "anthrax"]
+        "geospatial_trigger_required": predicted_class in ["foot_and_mouth", "lumpy_virus", "anthrax"],
     }
 
 
@@ -347,72 +479,173 @@ async def predict_image(file: UploadFile = File(...)):
 
 @app.post("/outbreak-risk")
 async def calculate_outbreak_risk(payload: RiskRequest):
+    """
+    Calculate outbreak risk from:
+      1. NADRES historical disease/district ML risk prior.
+      2. Current local reported-case surveillance pressure.
+
+    Live weather is returned as context only. It is not fed to the current
+    NADRES model because the supplied training sample's environmental values
+    were not safe for train/live unit matching.
+
+    The final composite is an operational surveillance score, not a calibrated
+    outbreak probability.
+    """
     if not geo_model_artifact:
-        raise HTTPException(status_code=503, detail="Environmental ML model missing.")
-        
+        raise HTTPException(status_code=503, detail="NADRES risk model missing.")
+
     try:
-        weather_url = f"https://api.open-meteo.com/v1/forecast?latitude={payload.latitude}&longitude={payload.longitude}&current=temperature_2m,relative_humidity_2m,precipitation"
+        weather_url = (
+            "https://api.open-meteo.com/v1/forecast"
+            f"?latitude={payload.latitude}&longitude={payload.longitude}"
+            "&current=temperature_2m,relative_humidity_2m,precipitation"
+        )
+        weather_source_status = "live"
         try:
             response = requests.get(weather_url, timeout=5)
+            response.raise_for_status()
             data = response.json()
             current_weather = data.get("current", {})
-            temp = current_weather.get("temperature_2m", 30.0)
-            humidity = current_weather.get("relative_humidity_2m", 60.0)
-            rainfall = current_weather.get("precipitation", 0.0)
+            temp = float(current_weather.get("temperature_2m", 30.0))
+            humidity = float(current_weather.get("relative_humidity_2m", 60.0))
+            rainfall = float(current_weather.get("precipitation", 0.0))
         except Exception:
             temp, humidity, rainfall = 30.0, 60.0, 0.0
-            
-        rf_env = geo_model_artifact["risk_model"]
-        disease_map = geo_model_artifact["disease_map"]
-        disease_code = disease_map.get(payload.disease.lower(), 1)
-        
-        input_data = pd.DataFrame([{
-            'disease_code': disease_code,
-            'temp': temp,
-            'humidity': humidity,
-            'rainfall': rainfall
-        }])
-        
-        env_prob = rf_env.predict_proba(input_data)[0][1]
-        environmental_score = int(env_prob * 100)
-        
-        surveillance_score = min(int((payload.local_cases_reported / 20.0) * 100), 100)
-        final_risk_score = int((surveillance_score * 0.6) + (environmental_score * 0.4))
-        
-        if final_risk_score >= 75:
-            zone = "Red"
-            radius_km = 10
-            action = "Immediate state-level quarantine. Cluster detected with highly favorable environmental conditions."
-        elif final_risk_score >= 50:
-            zone = "Orange"
-            radius_km = 5
-            action = "Initiate ring vaccination. Elevated case density and environmental risk."
-        elif final_risk_score >= 25:
-            zone = "Yellow"
-            radius_km = 2
-            action = "Monitor herds closely. Environment is viable for spread."
+            weather_source_status = "fallback"
+
+        risk_model = geo_model_artifact["risk_model"]
+        model_features = geo_model_artifact.get("features", ["disease_name", "district_name"])
+        disease_aliases = geo_model_artifact.get("disease_aliases", {})
+        supported_diseases = set(disease_aliases.values())
+
+        incoming_disease = str(payload.disease).strip()
+        incoming_key = incoming_disease.lower()
+        app_to_nadres = {
+            "foot_and_mouth": "foot_and_mouth",
+            "lumpy_virus": "lumpy_skin_disease",
+            "anthrax": "anthrax",
+            "blackleg": "black_quarter",
+            "pneumonia": None,
+        }
+
+        if incoming_key in app_to_nadres:
+            disease_name = app_to_nadres[incoming_key]
+        elif incoming_disease in disease_aliases:
+            disease_name = disease_aliases[incoming_disease]
+        elif incoming_disease in supported_diseases:
+            disease_name = incoming_disease
         else:
-            zone = "Green"
-            radius_km = 0
-            action = "Standard biosecurity. Low risk of widespread environmental transmission."
-            
+            disease_name = incoming_disease
+
+        disease_supported = disease_name in supported_diseases
+
+        # Prefer an explicit frontend district. If absent, resolve it from the
+        # supplied coordinates. Never invent a default district.
+        district_source = "request"
+        district_name = _canonical_district_name(payload.district)
+        if payload.district and not district_name:
+            district_source = "unrecognized_request_district"
+        elif district_name is None:
+            district_name, district_source = _resolve_district_from_coordinates(
+                payload.latitude, payload.longitude
+            )
+
+        ml_prob = None
+        ml_score = None
+        ml_alert = False
+        ml_status = "unavailable"
+        ml_reason = None
+
+        if not disease_supported:
+            ml_reason = "Disease is not present in the NADRES training artifact."
+        elif district_name is None:
+            ml_reason = (
+                "District could not be resolved from the request or coordinates; "
+                "NADRES ML requires a trained district category."
+            )
+        elif district_source == "unrecognized_request_district":
+            ml_reason = "Provided district is outside the NADRES training categories."
+        elif "district_name" not in model_features:
+            ml_reason = "NADRES artifact does not expose the expected district feature."
+        else:
+            try:
+                model_input = pd.DataFrame([{
+                    "disease_name": disease_name,
+                    "district_name": district_name,
+                }])
+                model_input = model_input[model_features]
+                ml_prob = float(risk_model.predict_proba(model_input)[0][1])
+                ml_score = int(round(ml_prob * 100))
+                ml_threshold = float(geo_model_artifact.get("risk_threshold", 0.10))
+                ml_alert = ml_prob >= ml_threshold
+                ml_status = "available"
+            except ValueError:
+                ml_reason = "District is outside the NADRES model training categories."
+            except Exception as model_error:
+                ml_reason = f"NADRES ML inference unavailable: {str(model_error)}"
+
+        # Operational heuristic. This is not an ML probability.
+        surveillance_score = min(int(round((payload.local_cases_reported / 20.0) * 100)), 100)
+
+        if ml_score is not None:
+            final_risk_score = int(round((ml_score * 0.4) + (surveillance_score * 0.6)))
+            risk_method = "NADRES ML historical risk + local surveillance pressure"
+        else:
+            final_risk_score = surveillance_score
+            risk_method = "Local surveillance pressure only; NADRES ML unavailable"
+
+        final_risk_score = max(0, min(final_risk_score, 100))
+
+        if final_risk_score >= 75:
+            zone, radius_km = "Red", 10
+            action = "High surveillance priority. Escalate to veterinary/public-health authorities and investigate the local cluster."
+        elif final_risk_score >= 50:
+            zone, radius_km = "Orange", 5
+            action = "Elevated risk. Increase veterinary surveillance, verify reported cases, and strengthen movement/biosecurity controls."
+        elif final_risk_score >= 25:
+            zone, radius_km = "Yellow", 2
+            action = "Moderate surveillance concern. Monitor nearby herds and verify new reports promptly."
+        else:
+            zone, radius_km = "Green", 0
+            action = "Low current surveillance risk. Maintain routine biosecurity and continue reporting suspected cases."
+
         return {
-            "geospatial_data": {"lat": payload.latitude, "lng": payload.longitude},
-            "live_weather": {"temperature": f"{temp}°C", "humidity": f"{humidity}%", "rainfall": f"{rainfall}mm"},
-            "disease_context": payload.disease,
+            "geospatial_data": {
+                "lat": payload.latitude,
+                "lng": payload.longitude,
+                "district": district_name,
+                "district_source": district_source,
+            },
+            "live_weather": {
+                "temperature": f"{temp:.1f}°C",
+                "humidity": f"{humidity:.1f}%",
+                "rainfall": f"{rainfall:.1f}mm",
+                "source_status": weather_source_status,
+                "used_by_ml": False,
+            },
+            "disease_context": incoming_disease,
+            "nadres_disease": disease_name,
+            "risk_method": risk_method,
             "engine_breakdown": {
-                "environmental_ml_score": environmental_score,
-                "surveillance_density_score": surveillance_score
+                "nadres_ml_score": ml_score,
+                "nadres_ml_probability": round(ml_prob, 4) if ml_prob is not None else None,
+                "nadres_ml_alert": ml_alert,
+                "nadres_ml_status": ml_status,
+                "nadres_ml_reason": ml_reason,
+                "district_source": district_source,
+                "surveillance_density_score": surveillance_score,
             },
             "metrics": {
                 "final_risk_score": final_risk_score,
                 "risk_zone": zone,
-                "containment_radius_km": radius_km
+                "containment_radius_km": radius_km,
             },
-            "advisory": action
+            "advisory": action,
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Outbreak risk calculation failed: {str(e)}")
 
 
 @app.post("/advisory", response_model=AdvisoryResponse)
