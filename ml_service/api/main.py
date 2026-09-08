@@ -481,12 +481,12 @@ async def predict_image(file: UploadFile = File(...)):
 async def calculate_outbreak_risk(payload: RiskRequest):
     """
     Calculate outbreak risk from:
-      1. NADRES historical disease/district ML risk prior.
+      1. The deployed NADRES historical disease/district risk model.
       2. Current local reported-case surveillance pressure.
 
-    Live weather is returned as context only. It is not fed to the current
-    NADRES model because the supplied training sample's environmental values
-    were not safe for train/live unit matching.
+    Live weather is returned as context only. It is not fed to the deployed
+    NADRES model because the current artifact requires only disease_name and
+    district_name.
 
     The final composite is an operational surveillance score, not a calibrated
     outbreak probability.
@@ -513,41 +513,67 @@ async def calculate_outbreak_risk(payload: RiskRequest):
             temp, humidity, rainfall = 30.0, 60.0, 0.0
             weather_source_status = "fallback"
 
-        risk_model = geo_model_artifact["risk_model"]
-        model_features = geo_model_artifact.get("features", ["disease_name", "district_name"])
+        risk_model = geo_model_artifact.get("risk_model")
+        if risk_model is None:
+            raise HTTPException(
+                status_code=503,
+                detail="NADRES risk model artifact is invalid: risk_model missing.",
+            )
+
+        model_features = geo_model_artifact.get("features")
+        if not model_features:
+            raise HTTPException(
+                status_code=503,
+                detail="NADRES risk model artifact is invalid: feature schema missing.",
+            )
+
+        required_geo_features = {"disease_name", "district_name"}
+        missing_geo_features = required_geo_features.difference(model_features)
+        if missing_geo_features:
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "NADRES artifact is incompatible with the deployed API. "
+                    f"Missing required features: {sorted(missing_geo_features)}"
+                ),
+            )
+
         disease_aliases = geo_model_artifact.get("disease_aliases", {})
         supported_diseases = set(disease_aliases.values())
 
         incoming_disease = str(payload.disease).strip()
         incoming_key = incoming_disease.lower()
+
+        # Application -> NADRES disease names. Never map haemorrhagic
+        # septicaemia to pneumonia; they are separate diseases.
         app_to_nadres = {
             "foot_and_mouth": "foot_and_mouth",
             "lumpy_virus": "lumpy_skin_disease",
             "anthrax": "anthrax",
             "blackleg": "black_quarter",
-            "pneumonia": None,
+            "pneumonia": "pneumonia",
         }
 
         if incoming_key in app_to_nadres:
             disease_name = app_to_nadres[incoming_key]
         elif incoming_disease in disease_aliases:
             disease_name = disease_aliases[incoming_disease]
-        elif incoming_disease in supported_diseases:
-            disease_name = incoming_disease
         else:
             disease_name = incoming_disease
 
         disease_supported = disease_name in supported_diseases
 
-        # Prefer an explicit frontend district. If absent, resolve it from the
-        # supplied coordinates. Never invent a default district.
+        # Prefer an explicit frontend district. If absent, resolve it from
+        # coordinates. Never invent a default district.
         district_source = "request"
         district_name = _canonical_district_name(payload.district)
+
         if payload.district and not district_name:
             district_source = "unrecognized_request_district"
         elif district_name is None:
             district_name, district_source = _resolve_district_from_coordinates(
-                payload.latitude, payload.longitude
+                payload.latitude,
+                payload.longitude,
             )
 
         ml_prob = None
@@ -555,34 +581,56 @@ async def calculate_outbreak_risk(payload: RiskRequest):
         ml_alert = False
         ml_status = "unavailable"
         ml_reason = None
+        ml_threshold = float(
+            geo_model_artifact.get("risk_threshold", 0.5)
+        )
 
         if not disease_supported:
-            ml_reason = "Disease is not present in the NADRES training artifact."
+            ml_reason = (
+                "Disease is not present in the NADRES training artifact."
+            )
         elif district_name is None:
             ml_reason = (
                 "District could not be resolved from the request or coordinates; "
                 "NADRES ML requires a trained district category."
             )
         elif district_source == "unrecognized_request_district":
-            ml_reason = "Provided district is outside the NADRES training categories."
-        elif "district_name" not in model_features:
-            ml_reason = "NADRES artifact does not expose the expected district feature."
+            ml_reason = (
+                "Provided district is outside the NADRES training categories."
+            )
         else:
             try:
                 model_input = pd.DataFrame([{
                     "disease_name": disease_name,
                     "district_name": district_name,
                 }])
+
+                missing_runtime = [
+                    feature
+                    for feature in model_features
+                    if feature not in model_input.columns
+                ]
+                if missing_runtime:
+                    raise ValueError(
+                        "Runtime feature mismatch: "
+                        f"missing {missing_runtime}"
+                    )
+
                 model_input = model_input[model_features]
-                ml_prob = float(risk_model.predict_proba(model_input)[0][1])
+
+                ml_prob = float(
+                    risk_model.predict_proba(model_input)[0][1]
+                )
                 ml_score = int(round(ml_prob * 100))
-                ml_threshold = float(geo_model_artifact.get("risk_threshold", 0.10))
                 ml_alert = ml_prob >= ml_threshold
                 ml_status = "available"
-            except ValueError:
-                ml_reason = "District is outside the NADRES model training categories."
+
+            except ValueError as model_error:
+                ml_reason = str(model_error)
             except Exception as model_error:
-                ml_reason = f"NADRES ML inference unavailable: {str(model_error)}"
+                ml_reason = (
+                    f"NADRES ML inference unavailable: {str(model_error)}"
+                )
 
         # Operational heuristic. This is not an ML probability.
         surveillance_score = min(int(round((payload.local_cases_reported / 20.0) * 100)), 100)
@@ -629,6 +677,7 @@ async def calculate_outbreak_risk(payload: RiskRequest):
             "engine_breakdown": {
                 "nadres_ml_score": ml_score,
                 "nadres_ml_probability": round(ml_prob, 4) if ml_prob is not None else None,
+                "nadres_ml_threshold": round(ml_threshold, 6),
                 "nadres_ml_alert": ml_alert,
                 "nadres_ml_status": ml_status,
                 "nadres_ml_reason": ml_reason,
