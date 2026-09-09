@@ -41,9 +41,46 @@ app.add_middleware(
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "live_models_calibrated.pkl")
 model_artifact = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
 
-# Load Geospatial Weather Model
+# Load NADRES Historical Geospatial Risk Model
 GEO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "geo_risk_model.pkl")
 geo_model_artifact = joblib.load(GEO_MODEL_PATH) if os.path.exists(GEO_MODEL_PATH) else None
+
+
+def _validate_geo_artifact(artifact):
+    """
+    Validate the deployable NADRES artifact without changing the existing
+    inference contract.
+    """
+    if artifact is None:
+        return False, "artifact_missing"
+
+    if not isinstance(artifact, dict):
+        return False, "artifact_not_a_dictionary"
+
+    if artifact.get("risk_model") is None:
+        return False, "risk_model_missing"
+
+    features = artifact.get("features")
+    if not features:
+        return False, "feature_schema_missing"
+
+    required = {"disease_name", "district_name"}
+    if not required.issubset(set(features)):
+        return False, "required_features_missing"
+
+    if "risk_threshold" not in artifact:
+        return False, "risk_threshold_missing"
+
+    districts = artifact.get("training_scope", {}).get("districts")
+    if not districts:
+        return False, "training_districts_missing"
+
+    return True, "valid"
+
+
+geo_model_valid, geo_model_validation_reason = _validate_geo_artifact(
+    geo_model_artifact
+)
 
 # Load Vision Model (TFLite)
 VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_v2.tflite"))
@@ -284,6 +321,8 @@ def health():
         "status": "healthy",
         "symptom_model_loaded": model_artifact is not None,
         "geospatial_model_loaded": geo_model_artifact is not None,
+        "geospatial_model_valid": geo_model_valid,
+        "geospatial_model_validation": geo_model_validation_reason,
         "vision_model_loaded": vision_interpreter is not None
     }
 
@@ -494,6 +533,15 @@ async def calculate_outbreak_risk(payload: RiskRequest):
     if not geo_model_artifact:
         raise HTTPException(status_code=503, detail="NADRES risk model missing.")
 
+    if not geo_model_valid:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "NADRES risk model artifact failed validation: "
+                f"{geo_model_validation_reason}"
+            ),
+        )
+
     try:
         weather_url = (
             "https://api.open-meteo.com/v1/forecast"
@@ -542,24 +590,34 @@ async def calculate_outbreak_risk(payload: RiskRequest):
         supported_diseases = set(disease_aliases.values())
 
         incoming_disease = str(payload.disease).strip()
-        incoming_key = incoming_disease.lower()
+        incoming_key = _normalise_lookup_text(incoming_disease)
 
         # Application -> NADRES disease names. Never map haemorrhagic
         # septicaemia to pneumonia; they are separate diseases.
         app_to_nadres = {
+            "foot and mouth": "foot_and_mouth",
             "foot_and_mouth": "foot_and_mouth",
+            "foot-and-mouth": "foot_and_mouth",
+            "lumpy virus": "lumpy_skin_disease",
             "lumpy_virus": "lumpy_skin_disease",
+            "lumpy skin disease": "lumpy_skin_disease",
             "anthrax": "anthrax",
             "blackleg": "black_quarter",
+            "black quarter": "black_quarter",
             "pneumonia": "pneumonia",
         }
 
         if incoming_key in app_to_nadres:
             disease_name = app_to_nadres[incoming_key]
-        elif incoming_disease in disease_aliases:
-            disease_name = disease_aliases[incoming_disease]
         else:
-            disease_name = incoming_disease
+            normalized_aliases = {
+                _normalise_lookup_text(key): value
+                for key, value in disease_aliases.items()
+            }
+            disease_name = normalized_aliases.get(
+                incoming_key,
+                incoming_disease,
+            )
 
         disease_supported = disease_name in supported_diseases
 
@@ -582,7 +640,7 @@ async def calculate_outbreak_risk(payload: RiskRequest):
         ml_status = "unavailable"
         ml_reason = None
         ml_threshold = float(
-            geo_model_artifact.get("risk_threshold", 0.5)
+            geo_model_artifact["risk_threshold"]
         )
 
         if not disease_supported:
