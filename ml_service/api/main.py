@@ -102,8 +102,9 @@ ROBOFLOW_MODEL_ID = "bovine-disease-detection-combined/1"
 # Pydantic Schemas
 # -----------------
 class SymptomReport(BaseModel):
+    # The frontend does NOT collect numeric temperature. It only asks whether
+    # fever is present. The clinical model therefore uses fever directly.
     species: str
-    temperature: float = 102.0
     fever: bool = False
     mouth_blisters: bool = False
     hoof_blisters: bool = False
@@ -120,10 +121,11 @@ class SymptomReport(BaseModel):
     coughing: bool = False
     milk_drop: bool = False
     vision_prediction: Optional[str] = None
-    days_since_onset: int = 1
+    vision_confidence: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    days_since_onset: int = Field(default=1, ge=0)
 
 class FarmerReport(SymptomReport):
-    age_years: int = 1
+    age_years: int = Field(default=1, ge=0)
     vaccination_status: str = "Unknown"
     lat: float = 0.0
     lng: float = 0.0
@@ -282,12 +284,118 @@ DISEASE_SOPS = {
         "hi": "जानवर को गर्म, सूखे और हवादार स्थान पर रखें। परिवहन के तनाव से बचें। एंटीबायोटिक्स के लिए पशु चिकित्सक से सलाह लें।",
         "mr": "जनावराला उबदार, कोरड्या आणि हवेशीर जागी ठेवा. प्रवासाचा ताण टाळा. अँटीबायोटिक्ससाठी पशुवैद्यांचा सल्ला घ्या."
     },
+    "healthy": {
+        "en": "No disease-specific visual pattern was detected. Continue routine observation and biosecurity; consult a veterinarian if symptoms develop.",
+        "hi": "कोई स्पष्ट रोग-विशिष्ट दृश्य पैटर्न नहीं मिला। नियमित निगरानी और जैव-सुरक्षा जारी रखें; लक्षण विकसित होने पर पशु चिकित्सक से परामर्श करें।",
+        "mr": "रोगाशी संबंधित ठराविक दृश्य लक्षण आढळले नाहीत. नियमित निरीक्षण आणि जैवसुरक्षा सुरू ठेवा; लक्षणे दिसल्यास पशुवैद्यांचा सल्ला घ्या."
+    },
     "unknown": {
         "en": "Isolate the animal and provide clean water. Consult a local veterinarian immediately.",
         "hi": "जानवर को अलग करें और साफ पानी दें। तुरंत स्थानीय पशु चिकित्सक से परामर्श लें।",
         "mr": "जनावराला वेगळे करा आणि स्वच्छ पाणी द्या. त्वरित स्थानिक पशुवैद्यांचा सल्ला घ्या."
     }
 }
+
+
+# -----------------
+# Clinical input validation / feature helpers
+# -----------------
+VALID_SPECIES = {"cow", "cattle", "buffalo", "goat", "sheep"}
+VALID_VISION_CLASSES = {"foot_and_mouth", "lumpy_virus", "healthy", "unknown"}
+
+CLINICAL_SYMPTOM_FIELDS = [
+    "fever",
+    "mouth_blisters",
+    "hoof_blisters",
+    "lameness",
+    "skin_nodules",
+    "swelling",
+    "breathing_issues",
+    "reduced_feed",
+    "lethargy",
+    "salivation",
+    "nasal_discharge",
+    "eye_discharge",
+    "diarrhea",
+    "coughing",
+    "milk_drop",
+]
+
+EXPECTED_CLINICAL_FEATURES = [
+    "fever",
+    "mouth_blisters",
+    "hoof_blisters",
+    "lameness",
+    "salivation",
+    "skin_nodules",
+    "swelling",
+    "nasal_discharge",
+    "eye_discharge",
+    "diarrhea",
+    "coughing",
+    "breathing_issues",
+    "reduced_feed",
+    "lethargy",
+    "milk_drop",
+    "species_buffalo",
+    "species_cow",
+    "species_goat",
+    "species_sheep",
+]
+
+
+def _normalise_vision_prediction(value: Optional[str]) -> Optional[str]:
+    """Normalize the image-model result; reject placeholder/unknown strings."""
+    if not value:
+        return None
+
+    key = _normalise_lookup_text(value)
+    aliases = {
+        "fmd": "foot_and_mouth",
+        "foot and mouth": "foot_and_mouth",
+        "foot-and-mouth": "foot_and_mouth",
+        "foot_and_mouth": "foot_and_mouth",
+        "lsd": "lumpy_virus",
+        "lumpy skin disease": "lumpy_virus",
+        "lumpy virus": "lumpy_virus",
+        "lumpy_virus": "lumpy_virus",
+        "healthy": "healthy",
+        "unknown": "unknown",
+    }
+    normalized = aliases.get(key)
+    return normalized if normalized in VALID_VISION_CLASSES else None
+
+
+def _count_positive_clinical_symptoms(report: SymptomReport) -> int:
+    """Count positive binary clinical observations supplied by the frontend."""
+    return sum(1 for field in CLINICAL_SYMPTOM_FIELDS if bool(getattr(report, field)))
+
+
+def _clinical_model_feature_frame(report: FarmerReport) -> pd.DataFrame:
+    """Build the exact 19-feature schema produced by train_model_frontend_fever_only.py."""
+    species = report.species.strip().lower()
+    feature_dict = {
+        "fever": [int(report.fever)],
+        "mouth_blisters": [int(report.mouth_blisters)],
+        "hoof_blisters": [int(report.hoof_blisters)],
+        "lameness": [int(report.lameness)],
+        "salivation": [int(report.salivation)],
+        "skin_nodules": [int(report.skin_nodules)],
+        "swelling": [int(report.swelling)],
+        "nasal_discharge": [int(report.nasal_discharge)],
+        "eye_discharge": [int(report.eye_discharge)],
+        "diarrhea": [int(report.diarrhea)],
+        "coughing": [int(report.coughing)],
+        "breathing_issues": [int(report.breathing_issues)],
+        "reduced_feed": [int(report.reduced_feed)],
+        "lethargy": [int(report.lethargy)],
+        "milk_drop": [int(report.milk_drop)],
+        "species_buffalo": [1 if species == "buffalo" else 0],
+        "species_cow": [1 if species in {"cow", "cattle"} else 0],
+        "species_goat": [1 if species == "goat" else 0],
+        "species_sheep": [1 if species == "sheep" else 0],
+    }
+    return pd.DataFrame(feature_dict)[EXPECTED_CLINICAL_FEATURES].astype(float)
 
 
 # -----------------
@@ -323,108 +431,194 @@ def health():
         "geospatial_model_loaded": geo_model_artifact is not None,
         "geospatial_model_valid": geo_model_valid,
         "geospatial_model_validation": geo_model_validation_reason,
-        "vision_model_loaded": vision_interpreter is not None
+        "vision_model_loaded": vision_interpreter is not None,
+        "clinical_input_contract": "fever_boolean_only_v3",
+        "clinical_model_feature_schema_valid": (
+            bool(model_artifact)
+            and model_artifact.get("disease_features") == EXPECTED_CLINICAL_FEATURES
+        ),
     }
 
 
 @app.post("/analyze-symptoms")
 async def analyze_symptoms(report: FarmerReport):
+    """
+    Clinical disease inference using the frontend's actual input contract.
+
+    Important deployment rule:
+    - No numeric temperature is accepted or invented.
+    - Fever is a direct boolean feature supplied by the frontend.
+    - Unsupported species are rejected instead of encoded as all-zero species.
+    - If no clinical symptom is selected but a valid image prediction exists,
+      the service uses the image result without invoking the clinical RF.
+    - If neither clinical nor image evidence exists, the service returns UNKNOWN.
+    """
     if not model_artifact:
         raise HTTPException(status_code=503, detail="Symptom ML model artifact missing.")
 
-    disease_clf = model_artifact["disease_model"]
+    species = report.species.strip().lower()
+    if species not in VALID_SPECIES:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Unsupported species. Use one of: cow, cattle, buffalo, goat, sheep."
+            ),
+        )
 
-    feature_dict = {
-        "temperature": [float(report.temperature)],
-        "fever": [int(report.fever)],
-        "mouth_blisters": [int(report.mouth_blisters)],
-        "hoof_blisters": [int(report.hoof_blisters)],
-        "lameness": [int(report.lameness)],
-        "salivation": [int(report.salivation)],
-        "skin_nodules": [int(report.skin_nodules)],
-        "swelling": [int(report.swelling)],
-        "nasal_discharge": [int(report.nasal_discharge)],
-        "eye_discharge": [int(report.eye_discharge)],
-        "diarrhea": [int(report.diarrhea)],
-        "coughing": [int(report.coughing)],
-        "breathing_issues": [int(report.breathing_issues)],
-        "reduced_feed": [int(report.reduced_feed)],
-        "lethargy": [int(report.lethargy)],
-        "milk_drop": [int(report.milk_drop)],
-        "species_buffalo": [1 if report.species.strip().lower() == "buffalo" else 0],
-        "species_cow": [1 if report.species.strip().lower() in ["cow", "cattle"] else 0],
-        "species_goat": [1 if report.species.strip().lower() == "goat" else 0],
-        "species_sheep": [1 if report.species.strip().lower() == "sheep" else 0],
-    }
-    feature_df = pd.DataFrame(feature_dict)
+    disease_clf = model_artifact.get("disease_model")
+    if disease_clf is None:
+        raise HTTPException(status_code=503, detail="Clinical disease model is invalid.")
 
-    expected_features = model_artifact.get("disease_features")
-    if expected_features:
-        missing_features = [f for f in expected_features if f not in feature_df.columns]
-        if missing_features:
-            raise HTTPException(status_code=500, detail=f"Clinical model feature mismatch. Missing: {missing_features}")
-        feature_df = feature_df[expected_features]
+    expected_features = model_artifact.get("disease_features") or []
+    if expected_features != EXPECTED_CLINICAL_FEATURES:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Clinical model artifact is incompatible with the fever-only frontend "
+                "contract. Retrain using train_model_frontend_fever_only.py."
+            ),
+        )
+
+    positive_symptoms = _count_positive_clinical_symptoms(report)
+    vision_pred = _normalise_vision_prediction(report.vision_prediction)
+
+    # ---------------------------------------------------------
+    # INPUT QUALITY GATE
+    # ---------------------------------------------------------
+    # No clinical symptoms + valid vision result is a legitimate image-only
+    # pathway. Do not force the clinical RF to invent a disease.
+    if positive_symptoms == 0:
+        vaccination_status = report.vaccination_status.strip().lower()
+
+        if vision_pred and vision_pred != "unknown":
+            urgency = "High" if vaccination_status in {
+                "unvaccinated", "unsure", "unknown"
+            } else "Medium"
+
+            reasons = [
+                "No positive clinical symptoms were selected; the result is based on the image model only."
+            ]
+            if vision_pred == "healthy":
+                reasons.append("The vision model classified the uploaded image as healthy.")
+
+            advisory_data = DISEASE_SOPS.get(vision_pred, DISEASE_SOPS["unknown"]).copy()
+            if urgency in ["High", "Critical"]:
+                urgent_prefix = {
+                    "en": "URGENT VET VISIT REQUIRED! ",
+                    "hi": "तत्काल पशु चिकित्सक की आवश्यकता है! ",
+                    "mr": "तातडीने पशुवैद्यकीय तपासणी आवश्यक! "
+                }
+                # Keep the healthy advisory non-alarmist even when vaccination
+                # status is unknown; urgency is a workflow flag, not a disease claim.
+                if vision_pred != "healthy":
+                    advisory_data = {
+                        lang: urgent_prefix[lang] + text
+                        for lang, text in advisory_data.items()
+                    }
+
+            return {
+                "prediction": {
+                    "disease": vision_pred,
+                    "secondary_suspected_condition": None,
+                    "secondary_complication": None,
+                    "confidence_score": round(report.vision_confidence, 2) if report.vision_confidence is not None else None,
+                    "acceptance_threshold": round(
+                        float(model_artifact.get("optimal_confidence_threshold", 0.94)),
+                        2,
+                    ),
+                    "fusion_status": "vision_only_no_clinical_input",
+                    "clinical_input_quality": "insufficient_for_clinical_model",
+                    "positive_symptom_count": positive_symptoms,
+                    "confidence_source": "vision_model" if report.vision_confidence is not None else "not_supplied",
+                },
+                "urgency_assessment": {
+                    "level": urgency,
+                    "reasons": reasons,
+                    "days_active": report.days_since_onset,
+                },
+                "advisory": advisory_data,
+                "geospatial_trigger_required": vision_pred in [
+                    "foot_and_mouth",
+                    "lumpy_virus",
+                    "anthrax",
+                ],
+            }
+
+        # No clinical evidence and no usable image result -> UNKNOWN.
+        urgency = "High" if vaccination_status in {
+            "unvaccinated", "unsure", "unknown"
+        } else "Medium"
+        reasons = [
+            "No positive clinical symptoms were selected and no valid image prediction was supplied."
+        ]
+
+        advisory_data = DISEASE_SOPS["unknown"].copy()
+        if urgency in ["High", "Critical"]:
+            urgent_prefix = {
+                "en": "URGENT VET VISIT REQUIRED! ",
+                "hi": "तत्काल पशु चिकित्सक की आवश्यकता है! ",
+                "mr": "तातडीने पशुवैद्यकीय तपासणी आवश्यक! "
+            }
+            advisory_data = {
+                lang: urgent_prefix[lang] + text
+                for lang, text in advisory_data.items()
+            }
+
+        return {
+            "prediction": {
+                "disease": "unknown",
+                "secondary_suspected_condition": None,
+                "secondary_complication": None,
+                "confidence_score": 0.0,
+                "acceptance_threshold": round(
+                    float(model_artifact.get("optimal_confidence_threshold", 0.94)),
+                    2,
+                ),
+                "fusion_status": "insufficient_clinical_input",
+                "clinical_input_quality": "insufficient",
+                "positive_symptom_count": positive_symptoms,
+                "confidence_source": "none",
+            },
+            "urgency_assessment": {
+                "level": urgency,
+                "reasons": reasons,
+                "days_active": report.days_since_onset,
+            },
+            "advisory": advisory_data,
+            "geospatial_trigger_required": False,
+        }
+
+    # ---------------------------------------------------------
+    # CLINICAL MODEL INFERENCE
+    # ---------------------------------------------------------
+    feature_df = _clinical_model_feature_frame(report)
+
+    # Defensive schema check before predict_proba().
+    missing_features = [f for f in EXPECTED_CLINICAL_FEATURES if f not in feature_df.columns]
+    if missing_features:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Clinical model feature mismatch. Missing: {missing_features}",
+        )
+
+    feature_df = feature_df[EXPECTED_CLINICAL_FEATURES]
 
     probabilities = disease_clf.predict_proba(feature_df)[0]
     best_index = int(np.argmax(probabilities))
     max_prob = float(probabilities[best_index])
-    confidence_threshold = float(model_artifact.get("optimal_confidence_threshold", 0.94))
+    confidence_threshold = float(
+        model_artifact.get("optimal_confidence_threshold", 0.94)
+    )
 
     classes = list(getattr(disease_clf, "classes_", []))
     raw_symptom_class = str(classes[best_index]) if classes else "unknown"
-    predicted_class = raw_symptom_class
+    predicted_class = raw_symptom_class.strip().lower()
     secondary_suspected_condition = None
     fusion_status = "symptom_only"
-    vision_pred = (report.vision_prediction or "").strip().lower()
 
     # ---------------------------------------------------------
     # MULTIMODAL FUSION
     # ---------------------------------------------------------
-    # The two models have different capabilities, so they are
-    # intentionally NOT treated as equally reliable for every class.
-    #
-    # Vision model classes:
-    #   - foot_and_mouth
-    #   - lumpy_virus
-    #   - healthy
-    #
-    # Clinical RF classes:
-    #   - foot_and_mouth
-    #   - lumpy_virus
-    #   - anthrax
-    #   - blackleg
-    #   - pneumonia
-    #
-    # Fusion policy:
-    #
-    # 1. If both models agree:
-    #       -> use the shared prediction
-    #       -> add +0.10 confidence, capped at 0.99
-    #
-    # 2. If vision predicts FMD or LSD:
-    #       -> vision has priority
-    #       -> this is the preferred modality for these diseases
-    #
-    # 3. If vision predicts HEALTHY:
-    #       -> RF has priority ONLY when it predicts Anthrax,
-    #          Blackleg, or Pneumonia with confidence >= threshold
-    #       -> otherwise retain Healthy from vision
-    #       -> an RF FMD/LSD prediction does NOT override Healthy
-    #          because vision is the preferred modality for FMD/LSD
-    #
-    # 4. If vision is unavailable:
-    #       -> use RF when confidence >= threshold
-    #       -> otherwise return Unknown
-    #
-    # 5. Model disagreement is conflicting evidence, not proof
-    #    of co-infection.
-
-    secondary_suspected_condition = None
-    fusion_status = "symptom_only"
-
-    vision_pred = (report.vision_prediction or "").strip().lower()
-    symptom_pred = raw_symptom_class.strip().lower()
-
     VISION_PRIORITY_DISEASES = {
         "foot_and_mouth",
         "lumpy_virus",
@@ -437,99 +631,61 @@ async def analyze_symptoms(report: FarmerReport):
     }
 
     if vision_pred and vision_pred != "unknown":
-
-        # -----------------------------------------------------
-        # CASE 1: Both models agree
-        # -----------------------------------------------------
-        if vision_pred == symptom_pred:
+        if vision_pred == predicted_class:
             predicted_class = vision_pred
             fusion_status = "models_agree"
-
-            # This is an operational confidence adjustment,
-            # not a mathematically recalculated probability.
+            # Operational confidence adjustment; not a new calibrated probability.
             max_prob = min(0.99, max_prob + 0.10)
 
-        # -----------------------------------------------------
-        # CASE 2: Vision predicts FMD or LSD
-        #
-        # Vision is the preferred modality for these diseases.
-        # -----------------------------------------------------
         elif vision_pred in VISION_PRIORITY_DISEASES:
             predicted_class = vision_pred
 
-            if symptom_pred in RF_PRIORITY_DISEASES:
+            if raw_symptom_class in RF_PRIORITY_DISEASES:
                 if max_prob >= confidence_threshold:
-                    secondary_suspected_condition = symptom_pred
+                    secondary_suspected_condition = raw_symptom_class
                     fusion_status = "vision_priority_conflict"
                 else:
                     fusion_status = "vision_priority_rf_low_confidence"
             else:
                 fusion_status = "vision_priority_conflict"
 
-        # -----------------------------------------------------
-        # CASE 3: Vision predicts Healthy
-        # -----------------------------------------------------
         elif vision_pred == "healthy":
-
-            # RF is preferred for Anthrax, Blackleg and Pneumonia
-            # when it is sufficiently confident.
             if (
-                symptom_pred in RF_PRIORITY_DISEASES
+                raw_symptom_class in RF_PRIORITY_DISEASES
                 and max_prob >= confidence_threshold
             ):
-                predicted_class = symptom_pred
+                predicted_class = raw_symptom_class
                 fusion_status = "rf_priority_over_vision_healthy"
-
-            # RF FMD/LSD does not override a Healthy vision result.
-            elif symptom_pred in VISION_PRIORITY_DISEASES:
+            elif raw_symptom_class in VISION_PRIORITY_DISEASES:
                 predicted_class = "healthy"
-
-                if max_prob >= confidence_threshold:
-                    fusion_status = "vision_healthy_priority_over_rf_fmd_lsd"
-                else:
-                    fusion_status = "vision_healthy_rf_fmd_lsd_low_confidence"
-
-            # Low-confidence RF disease -> trust Vision Healthy.
+                fusion_status = (
+                    "vision_healthy_priority_over_rf_fmd_lsd"
+                    if max_prob >= confidence_threshold
+                    else "vision_healthy_rf_fmd_lsd_low_confidence"
+                )
             elif max_prob < confidence_threshold:
                 predicted_class = "healthy"
                 fusion_status = "vision_healthy_rf_low_confidence"
-
-            # Future-proofing for an unexpected RF class.
             else:
                 predicted_class = "healthy"
                 fusion_status = "vision_healthy_conflicting_evidence"
 
-        # -----------------------------------------------------
-        # CASE 4: Future/non-standard vision class.
-        #
-        # Give a high-confidence RF priority disease precedence.
-        # -----------------------------------------------------
         elif (
-            symptom_pred in RF_PRIORITY_DISEASES
+            raw_symptom_class in RF_PRIORITY_DISEASES
             and max_prob >= confidence_threshold
         ):
-            predicted_class = symptom_pred
+            predicted_class = raw_symptom_class
             fusion_status = "rf_priority_conflict"
 
-        # -----------------------------------------------------
-        # CASE 5: Generic disagreement + low RF confidence
-        # -----------------------------------------------------
         elif max_prob < confidence_threshold:
             predicted_class = vision_pred
             fusion_status = "vision_primary_symptom_low_confidence"
             max_prob = max(max_prob, 0.70)
-
-        # -----------------------------------------------------
-        # CASE 6: Generic disagreement + high RF confidence
-        # -----------------------------------------------------
         else:
-            predicted_class = symptom_pred
+            predicted_class = raw_symptom_class
             secondary_suspected_condition = vision_pred
             fusion_status = "rf_primary_conflicting_vision"
 
-    # ---------------------------------------------------------
-    # CASE 7: No vision prediction
-    # ---------------------------------------------------------
     elif max_prob < confidence_threshold:
         predicted_class = "unknown"
         fusion_status = "below_symptom_threshold"
@@ -539,7 +695,9 @@ async def analyze_symptoms(report: FarmerReport):
 
     if secondary_suspected_condition:
         urgency = "High"
-        reasons.append("Clinical and image models produced conflicting disease hypotheses; veterinary verification is required.")
+        reasons.append(
+            "Clinical and image models produced conflicting disease hypotheses; veterinary verification is required."
+        )
 
     vaccination_status = report.vaccination_status.strip().lower()
     if vaccination_status in ["unvaccinated", "unsure", "unknown"]:
@@ -552,32 +710,41 @@ async def analyze_symptoms(report: FarmerReport):
 
     if report.breathing_issues or report.diarrhea:
         urgency = "Critical"
-        reasons.append("Severe systemic symptoms detected; prompt veterinary assessment is required.")
+        reasons.append(
+            "Severe systemic symptoms detected; prompt veterinary assessment is required."
+        )
 
     if predicted_class == "unknown":
         reasons.append("Model confidence is below the validated acceptance threshold.")
         if urgency != "Critical":
             urgency = "High"
 
-    advisory_data = DISEASE_SOPS.get(predicted_class, DISEASE_SOPS["unknown"]).copy()
+    advisory_data = DISEASE_SOPS.get(
+        predicted_class,
+        DISEASE_SOPS["unknown"],
+    ).copy()
+
     if urgency in ["High", "Critical"]:
         urgent_prefix = {
             "en": "URGENT VET VISIT REQUIRED! ",
             "hi": "तत्काल पशु चिकित्सक की आवश्यकता है! ",
             "mr": "तातडीने पशुवैद्यकीय तपासणी आवश्यक! "
         }
-        advisory_data = {lang: urgent_prefix[lang] + text for lang, text in advisory_data.items()}
+        advisory_data = {
+            lang: urgent_prefix[lang] + text
+            for lang, text in advisory_data.items()
+        }
 
     return {
         "prediction": {
             "disease": predicted_class,
             "secondary_suspected_condition": secondary_suspected_condition,
-            # Kept as a backwards-compatible alias for the existing frontend.
-            # It is no longer treated as proof of co-infection.
             "secondary_complication": secondary_suspected_condition,
             "confidence_score": round(max_prob, 2),
             "acceptance_threshold": round(confidence_threshold, 2),
             "fusion_status": fusion_status,
+            "clinical_input_quality": "sufficient",
+            "positive_symptom_count": positive_symptoms,
         },
         "urgency_assessment": {
             "level": urgency,
@@ -585,7 +752,11 @@ async def analyze_symptoms(report: FarmerReport):
             "days_active": report.days_since_onset,
         },
         "advisory": advisory_data,
-        "geospatial_trigger_required": predicted_class in ["foot_and_mouth", "lumpy_virus", "anthrax"],
+        "geospatial_trigger_required": predicted_class in [
+            "foot_and_mouth",
+            "lumpy_virus",
+            "anthrax",
+        ],
     }
 
 
@@ -618,6 +789,14 @@ async def predict_image(file: UploadFile = File(...)):
         img_array = np.asarray(img, dtype=np.float32)
         del img
         input_data = np.expand_dims(img_array, axis=0)
+
+        # Ensure the local TFLite model receives the expected 224x224x3 tensor.
+        expected_shape = tuple(VISION_INPUT_DETAILS[0].get("shape", []))
+        if expected_shape and expected_shape != input_data.shape:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Vision model input shape mismatch: expected {expected_shape}, got {input_data.shape}"
+            )
 
         # 4. Invoke local model
         vision_interpreter.set_tensor(VISION_INPUT_DETAILS[0]['index'], input_data)

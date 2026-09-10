@@ -8,6 +8,8 @@ Important:
 - Validation is used for probability calibration and operating-threshold selection.
 - TEST DATA remains completely untouched until final evaluation.
 - The saved artifact contains the model, feature order, threshold, and metadata.
+- The deployed clinical model is FER-only for temperature: the frontend supplies
+  fever as a boolean and no numeric temperature is required.
 """
 
 import os
@@ -81,8 +83,16 @@ def print_table(title: str, frame: pd.DataFrame) -> None:
 # FEATURE EXTRACTION
 # ============================================================
 
+# IMPORTANT:
+# The frontend does NOT collect a numeric temperature. It only asks the user
+# whether fever is present. Therefore raw temperature is deliberately NOT a
+# model feature.
+#
+# The training CSV contains a Temperature column, so map_symptoms() uses that
+# source value only to derive the binary "fever" feature. The numeric
+# temperature itself is discarded before training, validation, export and
+# inference.
 FEATURE_COLUMNS = [
-    "temperature",
     "fever",
     "mouth_blisters",
     "hoof_blisters",
@@ -117,8 +127,13 @@ EXPECTED_SPECIES = ["buffalo", "cow", "goat", "sheep"]
 
 def map_symptoms(row: pd.Series) -> pd.Series:
     """
-    Convert the three source symptom strings into the exact structured
-    features expected by main.py.
+    Convert the source symptom strings into the exact structured features
+    expected by the deployed frontend/API.
+
+    The frontend supplies fever as a boolean, not a numeric temperature.
+    Because the training CSV contains Temperature, we use Temperature > 101.5 F
+    only as a deterministic proxy for the training-time fever feature. The raw
+    Temperature value is intentionally NOT returned as a model feature.
 
     This is intentionally deterministic. It does not use the disease label.
     """
@@ -126,6 +141,8 @@ def map_symptoms(row: pd.Series) -> pd.Series:
         str(row.get(col, "")).strip().lower()
         for col in ["Symptom 1", "Symptom 2", "Symptom 3"]
     )
+    # Training-only source value. It is converted into the SAME binary
+    # concept exposed by the frontend ("fever: yes/no").
     temp = float(row["Temperature"])
 
     has_fever_symptoms = (
@@ -138,7 +155,6 @@ def map_symptoms(row: pd.Series) -> pd.Series:
 
     return pd.Series(
         {
-            "temperature": temp,
             "fever": int(has_fever_symptoms or has_high_temp),
             "mouth_blisters": int(
                 any(term in symptoms for term in ["mouth", "tongue", "gum"])
@@ -621,6 +637,26 @@ def main() -> None:
 
     print_table("DATA SPLIT", split_table)
 
+    print_table(
+        "DEPLOYED FEATURE CONTRACT",
+        pd.DataFrame(
+            {
+                "Item": [
+                    "Model features",
+                    "Feature count",
+                    "Numeric temperature at inference",
+                    "Frontend fever input",
+                ],
+                "Value": [
+                    ", ".join(FEATURE_COLUMNS),
+                    len(FEATURE_COLUMNS),
+                    "NOT USED",
+                    "Boolean yes/no",
+                ],
+            }
+        ),
+    )
+
     # --------------------------------------------------------
     # Training-only augmentation
     # --------------------------------------------------------
@@ -792,11 +828,20 @@ def main() -> None:
         "disease_features": FEATURE_COLUMNS,
         "optimal_confidence_threshold": optimal_threshold,
         "model_type": "RandomForest + Platt sigmoid calibration",
-        "model_version": "clinical_v2_training_only_augmentation",
+        "model_version": "clinical_v3_frontend_fever_only",
+        "frontend_contract": {
+            "numeric_temperature_input": False,
+            "fever_input": "boolean",
+            "model_feature_count": len(FEATURE_COLUMNS),
+            "raw_temperature_used_at_inference": False,
+        },
         "source_dataset": "animal_disease_dataset.csv",
         "data_note": (
-            "Synthetic Kaggle dataset. Clinical anchor augmentation is "
-            "training-only and does not constitute real-world validation."
+            "Synthetic Kaggle dataset. Temperature exists in the source CSV, "
+            "but is used only to derive the binary training-time fever flag; "
+            "raw temperature is not a deployed feature. Clinical anchor "
+            "augmentation is training-only and does not constitute real-world "
+            "validation."
         ),
         "augmentation": augmentation_info,
         "threshold_selection": {
