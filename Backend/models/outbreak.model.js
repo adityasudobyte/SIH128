@@ -114,12 +114,7 @@ const Outbreak = {
 
     if (district) {
       params.push(district);
-      conditions.push(`district = $${params.length}`);
-    }
-
-    if (block) {
-      params.push(block);
-      conditions.push(`block = $${params.length}`);
+      conditions.push(`(district = $${params.length} OR district ILIKE $${params.length})`);
     }
 
     if (disease_id) {
@@ -131,7 +126,12 @@ const Outbreak = {
       queryText += ` AND ${conditions.join(' AND ')}`;
     }
 
-    queryText += ` ORDER BY created_at DESC LIMIT 1;`;
+    if (block) {
+      params.push(block);
+      queryText += ` ORDER BY CASE WHEN block = $${params.length} THEN 0 ELSE 1 END, created_at DESC LIMIT 1;`;
+    } else {
+      queryText += ` ORDER BY created_at DESC LIMIT 1;`;
+    }
 
     const { rows } = await db.query(queryText, params);
     return rows[0] || null;

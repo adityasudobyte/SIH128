@@ -312,7 +312,16 @@ async function analyzeSymptoms({
       urgencySource = 'node_fallback';
     }
 
-    if (mlResponse.advisory) {
+    if (predictedDisease === 'unknown') {
+      advisory = {
+        en: "Clinical Review Needed: Diagnostic confidence is below automated threshold. Isolate animal, provide hydration, and arrange an on-site clinical examination by a registered veterinarian.",
+        hi: "नैदानिक समीक्षा आवश्यक: स्वचालित नैदानिक सीमा अपर्याप्त है। पशु को अलग रखें, स्वच्छ पानी दें और पंजीकृत पशु चिकित्सक से प्रत्यक्ष जांच करवाएं।",
+        mr: "वैद्यकीय तपासणी आवश्यक: अचूक निदानासाठी पशुवैद्यकीय अधिकाऱ्यांमार्फत प्रत्यक्ष तपासणी आवश्यक आहे. जनावराला वेगळे ठेवा आणि स्वच्छ पाणी द्या."
+      };
+      if (predictedUrgency !== 'critical') {
+        predictedUrgency = 'high';
+      }
+    } else if (mlResponse.advisory) {
       advisory = mlResponse.advisory;
     }
 
@@ -320,7 +329,26 @@ async function analyzeSymptoms({
   } else {
     // FALLBACK: When remote ML service is unreachable/sleeping
     const s = symptomFlags;
-    if (s.mouth_blisters || s.hoof_blisters || (s.salivation && s.lameness)) {
+    if (vision_prediction && vision_prediction !== 'unknown') {
+      predictedDisease = vision_prediction;
+      diseaseConfidence = 0.85;
+      predictedUrgency = 'high';
+      if (vision_prediction === 'foot_and_mouth') {
+        advisory = {
+          en: "Suspected Foot & Mouth Disease (Vision Primary). Quarantine infected animals immediately, disinfect shed with sodium carbonate 4%, and restrict herd movement.",
+          mr: "लाळ्या खुरकूत (FMD) संशयित (दृष्टी आधारित). जनावरांना त्वरित वेगळे करा, गोठा निर्जंतुक करा आणि हालचाल थांबवा.",
+          hi: "खुरपका-मुंहपका (FMD) संदिग्ध (दृष्टि आधारित)। प्रभावित पशुओं को तुरंत अलग करें और बाड़े को कीटाणुरहित करें।"
+        };
+        geospatialTriggerRequired = true;
+      } else if (vision_prediction === 'lumpy_virus' || vision_prediction === 'lumpy_skin_disease') {
+        advisory = {
+          en: "Suspected Lumpy Skin Disease (Vision Primary). Isolate animal, apply antiseptic ointment on lesions, and control vector mosquitoes/flies.",
+          mr: "लम्पी त्वचा रोग (LSD) संशयित (दृष्टी आधारित). जनावराला वेगळे ठेवा, जखमांवर मलम लावा आणि डास-माश्यांचे नियंत्रण करा.",
+          hi: "लम्पी स्किन डिजीज (LSD) संदिग्ध (दृष्टि आधारित)। पशु को अलग रखें, घावों पर एंटीसेप्टिक लगाएं।"
+        };
+        geospatialTriggerRequired = true;
+      }
+    } else if (s.mouth_blisters || s.hoof_blisters || (s.salivation && s.lameness)) {
       predictedDisease = 'foot_and_mouth';
       diseaseConfidence = 0.88;
       predictedUrgency = 'critical';
@@ -356,8 +384,13 @@ async function analyzeSymptoms({
       predictedUrgency = 'medium';
     } else {
       predictedDisease = 'unknown';
-      diseaseConfidence = 0.50;
-      predictedUrgency = 'medium';
+      diseaseConfidence = 0.40;
+      predictedUrgency = 'high';
+      advisory = {
+        en: "Clinical Review Needed: Diagnostic confidence is below automated threshold. Isolate animal, provide hydration, and arrange an on-site clinical examination by a registered veterinarian.",
+        hi: "नैदानिक समीक्षा आवश्यक: स्वचालित नैदानिक सीमा अपर्याप्त है। पशु को अलग रखें, स्वच्छ पानी दें और पंजीकृत पशु चिकित्सक से प्रत्यक्ष जांच करवाएं।",
+        mr: "वैद्यकीय तपासणी आवश्यक: अचूक निदानासाठी पशुवैद्यकीय अधिकाऱ्यांमार्फत प्रत्यक्ष तपासणी आवश्यक आहे. जनावराला वेगळे ठेवा आणि स्वच्छ पाणी द्या."
+      };
     }
 
     urgencySource = 'syndromic_rule_engine';
@@ -388,7 +421,9 @@ function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, p
   if (vaccinationStatus === 'no') {
     evidence.push("Unvaccinated animal status elevates infection susceptibility");
   }
-  if (evidence.length === 0) {
+  if (predictedDisease === 'unknown') {
+    evidence.push("Automated diagnostic confidence below acceptance threshold (0.94); field veterinary clinical examination and laboratory confirmation required");
+  } else if (evidence.length === 0) {
     evidence.push("General syndromic presentation observed; close veterinary monitoring advised");
   }
   return evidence;

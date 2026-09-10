@@ -54,11 +54,6 @@ const OutbreakService = {
 
     // Cluster threshold check (3+ cases)
     if (caseCount >= 3) {
-      const activeOutbreak = await Outbreak.findActiveByLocation({
-        district: district || (clusterReports[0] && clusterReports[0].district),
-        block: block || (clusterReports[0] && clusterReports[0].block)
-      });
-
       // Resolve disease_id from diseases table if seeded
       let resolvedDiseaseId = null;
       try {
@@ -69,6 +64,12 @@ const OutbreakService = {
       } catch (err) {
         console.warn(`[Outbreak Service] Disease ID lookup skipped: ${err.message}`);
       }
+
+      const activeOutbreak = await Outbreak.findActiveByLocation({
+        district: district || (clusterReports[0] && clusterReports[0].district),
+        block: block || (clusterReports[0] && clusterReports[0].block),
+        disease_id: resolvedDiseaseId
+      });
 
       let outbreakRecord;
       if (activeOutbreak) {

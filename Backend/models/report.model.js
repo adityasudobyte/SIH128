@@ -43,13 +43,13 @@ const Report = {
     if (!animal_type) {
       throw new Error('animal_type is required');
     }
-    if (!symptoms || (Array.isArray(symptoms) && symptoms.length === 0)) {
-      throw new Error('symptoms array cannot be empty');
-    }
-
     const symptomsArray = Array.isArray(symptoms) 
       ? symptoms 
-      : Object.keys(symptoms).filter(k => symptoms[k]);
+      : (symptoms && typeof symptoms === 'object') ? Object.keys(symptoms).filter(k => symptoms[k]) : [];
+
+    if (symptomsArray.length === 0 && !photo_url) {
+      throw new Error('At least symptoms or a photo must be provided');
+    }
 
     const cleanVaccination = ALLOWED_VACCINATION.includes(vaccination_status)
       ? vaccination_status

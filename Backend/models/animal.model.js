@@ -1,8 +1,20 @@
 const db = require('../config/db');
+const { validateInaphTag } = require('../utils/tagValidator');
 
 const Animal = {
   // Create a new animal record
   async create({ herd_id, tag_id, species, age_years, date_of_birth }) {
+    let cleanTag = null;
+    if (tag_id !== undefined && tag_id !== null && String(tag_id).trim() !== '') {
+      const validation = validateInaphTag(tag_id);
+      if (!validation.isValid) {
+        const err = new Error(validation.reason);
+        err.statusCode = 400;
+        throw err;
+      }
+      cleanTag = String(tag_id).trim().replace(/[\s-]/g, '');
+    }
+
     const queryText = `
       INSERT INTO animals (herd_id, tag_id, species, age_years, date_of_birth)
       VALUES ($1, $2, $3, $4, $5)
@@ -10,7 +22,7 @@ const Animal = {
     `;
     const params = [
       herd_id || null,
-      tag_id || null,
+      cleanTag,
       species,
       age_years || null,
       date_of_birth || null
@@ -102,6 +114,17 @@ const Animal = {
 
   // Update animal details
   async update(id, { herd_id, tag_id, species, age_years, date_of_birth }) {
+    let cleanTag = tag_id;
+    if (tag_id !== undefined && tag_id !== null && String(tag_id).trim() !== '') {
+      const validation = validateInaphTag(tag_id);
+      if (!validation.isValid) {
+        const err = new Error(validation.reason);
+        err.statusCode = 400;
+        throw err;
+      }
+      cleanTag = String(tag_id).trim().replace(/[\s-]/g, '');
+    }
+
     const queryText = `
       UPDATE animals
       SET herd_id = COALESCE($2, herd_id),
@@ -112,7 +135,7 @@ const Animal = {
       WHERE id = $1
       RETURNING id, herd_id, tag_id, species, age_years, date_of_birth, created_at;
     `;
-    const params = [id, herd_id, tag_id, species, age_years, date_of_birth];
+    const params = [id, herd_id, cleanTag, species, age_years, date_of_birth];
     const { rows } = await db.query(queryText, params);
     return rows[0] || null;
   },

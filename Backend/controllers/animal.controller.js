@@ -59,7 +59,7 @@ exports.createAnimal = async (req, res, next) => {
 
     const animal = await Animal.create({
       herd_id,
-      tag_id: tag_id || `MH-12-${Math.floor(1000 + Math.random() * 9000)}`,
+      tag_id: (tag_id && String(tag_id).trim()) ? String(tag_id).trim() : null,
       species,
       age_years,
       date_of_birth

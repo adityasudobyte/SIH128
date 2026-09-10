@@ -283,9 +283,9 @@ DISEASE_SOPS = {
         "mr": "जनावराला उबदार, कोरड्या आणि हवेशीर जागी ठेवा. प्रवासाचा ताण टाळा. अँटीबायोटिक्ससाठी पशुवैद्यांचा सल्ला घ्या."
     },
     "unknown": {
-        "en": "Isolate the animal and provide clean water. Consult a local veterinarian immediately.",
-        "hi": "जानवर को अलग करें और साफ पानी दें। तुरंत स्थानीय पशु चिकित्सक से परामर्श लें।",
-        "mr": "जनावराला वेगळे करा आणि स्वच्छ पाणी द्या. त्वरित स्थानिक पशुवैद्यांचा सल्ला घ्या."
+        "en": "Clinical Review Needed: Diagnostic confidence is below automated threshold. Isolate animal, provide hydration, and arrange an on-site clinical examination by a registered veterinarian.",
+        "hi": "नैदानिक समीक्षा आवश्यक: स्वचालित नैदानिक सीमा अपर्याप्त है। पशु को अलग रखें, स्वच्छ पानी दें और पंजीकृत पशु चिकित्सक से प्रत्यक्ष जांच करवाएं।",
+        "mr": "वैद्यकीय तपासणी आवश्यक: अचूक निदानासाठी पशुवैद्यकीय अधिकाऱ्यांमार्फत प्रत्यक्ष तपासणी आवश्यक आहे. जनावराला वेगळे ठेवा आणि स्वच्छ पाणी द्या."
     }
 }
 

@@ -44,33 +44,11 @@ exports.createReport = async (req, res, next) => {
       });
     }
 
-    // Extract symptoms from explicit field or top-level boolean properties
-    let rawSymptoms = symptoms;
-    if (!rawSymptoms || (Array.isArray(rawSymptoms) && rawSymptoms.length === 0) || (typeof rawSymptoms === 'object' && Object.keys(rawSymptoms).length === 0)) {
-      // Check top-level boolean fields using strict isTruthy evaluation
-      const topLevelSymptoms = {};
-      mlService.ALL_ML_SYMPTOMS.forEach(s => {
-        if (req.body[s] !== undefined && mlService.isTruthy(req.body[s])) {
-          topLevelSymptoms[s] = true;
-        }
-      });
-      if (Object.keys(topLevelSymptoms).length > 0) {
-        rawSymptoms = topLevelSymptoms;
-      }
-    }
-
-    if (!rawSymptoms || (Array.isArray(rawSymptoms) && rawSymptoms.length === 0)) {
-      return res.status(400).json({ error: 'symptoms are required (either as an array, object, or boolean flags)' });
-    }
-
-    const reportLat = latitude !== undefined ? latitude : lat;
-    const reportLng = longitude !== undefined ? longitude : lng;
-    const reportBlock = block || taluka;
-
-    // Step 1: Optional Computer Vision inference & Cloudinary upload if photo is provided
+    // Step 1: Check if photo is attached (via photo_base64 or photo_url)
     let visionPrediction = null;
     let visionResult = null;
     let finalPhotoUrl = photo_url || null;
+    const hasPhotoInput = Boolean(photo_base64 || photo_url);
 
     if (photo_base64) {
       try {
@@ -102,16 +80,73 @@ exports.createReport = async (req, res, next) => {
       }
     }
 
-    // Convert symptoms into clean array of keys for DB storage and ML analysis
-    const dbSymptoms = Array.isArray(rawSymptoms)
-      ? rawSymptoms.filter(s => typeof s === 'string' && s.trim().length > 0)
-      : Object.keys(rawSymptoms).filter(k => mlService.isTruthy(rawSymptoms[k]));
-
-    if (dbSymptoms.length === 0) {
-      return res.status(400).json({ error: 'At least one symptom must be observed and reported as present.' });
+    // Step 2: Extract symptoms from explicit field or top-level boolean properties
+    let rawSymptoms = symptoms;
+    if (!rawSymptoms || (Array.isArray(rawSymptoms) && rawSymptoms.length === 0) || (typeof rawSymptoms === 'object' && Object.keys(rawSymptoms).length === 0)) {
+      // Check top-level boolean fields using strict isTruthy evaluation
+      const topLevelSymptoms = {};
+      mlService.ALL_ML_SYMPTOMS.forEach(s => {
+        if (req.body[s] !== undefined && mlService.isTruthy(req.body[s])) {
+          topLevelSymptoms[s] = true;
+        }
+      });
+      if (Object.keys(topLevelSymptoms).length > 0) {
+        rawSymptoms = topLevelSymptoms;
+      }
     }
 
-    // Step 2: Symptom + Urgency + Advisory analysis via mlService
+    // Convert symptoms into clean array of keys for DB storage and ML analysis
+    const dbSymptoms = rawSymptoms
+      ? (Array.isArray(rawSymptoms)
+          ? rawSymptoms.filter(s => typeof s === 'string' && s.trim().length > 0)
+          : Object.keys(rawSymptoms).filter(k => mlService.isTruthy(rawSymptoms[k])))
+      : [];
+
+    // Validation: Require either at least one symptom OR an animal photograph
+    if (dbSymptoms.length === 0 && !hasPhotoInput && !finalPhotoUrl) {
+      return res.status(400).json({ 
+        error: 'Please provide either observed clinical symptoms or upload an animal photograph for diagnostic assessment.' 
+      });
+    }
+
+    let reportLat = latitude !== undefined ? latitude : lat;
+    let reportLng = longitude !== undefined ? longitude : lng;
+    let reportVillage = village;
+    let reportBlock = block || taluka;
+    let reportDistrict = district;
+
+    // Inherit location from authenticated user profile if not provided in payload
+    if (req.user) {
+      if (!reportVillage && req.user.village) reportVillage = req.user.village;
+      if (!reportBlock && req.user.block) reportBlock = req.user.block;
+      if (!reportDistrict && req.user.district) reportDistrict = req.user.district;
+    }
+
+    // Default geographic centroid for known blocks/villages if no GPS provided
+    if ((reportLat === undefined || reportLat === null) && (reportLng === undefined || reportLng === null)) {
+      const locKey = `${reportVillage || ''} ${reportBlock || ''} ${reportDistrict || ''}`.toLowerCase();
+      if (locKey.includes('khadakwasla') || locKey.includes('haveli')) {
+        reportLat = 18.4350;
+        reportLng = 73.7650;
+      } else if (locKey.includes('bally')) {
+        reportLat = 22.6500;
+        reportLng = 88.3400;
+      } else if (locKey.includes('howrah')) {
+        reportLat = 22.5958;
+        reportLng = 88.2636;
+      } else if (locKey.includes('baramati')) {
+        reportLat = 18.1519;
+        reportLng = 74.5778;
+      } else if (locKey.includes('daund')) {
+        reportLat = 18.4650;
+        reportLng = 74.5820;
+      } else if (locKey.includes('shirur')) {
+        reportLat = 18.8256;
+        reportLng = 74.3789;
+      }
+    }
+
+    // Step 3: Multimodal Symptom + Vision + Urgency + Advisory analysis via mlService
     const mlAnalysis = await mlService.analyzeSymptoms({
       species: chosenAnimalType,
       age_years,
@@ -121,9 +156,9 @@ exports.createReport = async (req, res, next) => {
       vision_prediction: visionPrediction,
       lat: reportLat,
       lng: reportLng,
-      village,
+      village: reportVillage,
       taluka: reportBlock,
-      district
+      district: reportDistrict
     });
 
     // Step 3: Persist health report in PostgreSQL with authenticated reporter_id
@@ -144,9 +179,9 @@ exports.createReport = async (req, res, next) => {
       onset_date: onset_date || null,
       latitude: reportLat,
       longitude: reportLng,
-      village,
+      village: reportVillage,
       block: reportBlock,
-      district,
+      district: reportDistrict,
       photo_url: finalPhotoUrl,
       predicted_disease: mlAnalysis.predicted_disease,
       disease_confidence: mlAnalysis.disease_confidence,
@@ -172,6 +207,7 @@ exports.createReport = async (req, res, next) => {
       data: newReport,
       ml_analysis: {
         predicted_disease: mlAnalysis.predicted_disease,
+        display_disease: mlAnalysis.predicted_disease === 'unknown' ? 'Clinical Review Needed' : mlAnalysis.predicted_disease,
         disease_confidence: mlAnalysis.disease_confidence,
         predicted_urgency: mlAnalysis.predicted_urgency,
         urgency_source: mlAnalysis.urgency_source,
@@ -274,6 +310,14 @@ exports.claimReport = async (req, res, next) => {
       return res.status(404).json({ error: `Report with ID ${id} not found` });
     }
 
+    // Check if case is already resolved
+    const currentStatus = (currentReport.status || '').toLowerCase();
+    if (currentStatus === 'resolved' || currentStatus === 'treated') {
+      return res.status(400).json({
+        error: 'This case is already resolved and closed. It cannot be claimed.'
+      });
+    }
+
     // Check if already claimed by someone else
     if (currentReport.assigned_vet_id && currentReport.assigned_vet_id !== req.user?.id) {
       if (req.user?.role !== 'admin') {
@@ -301,6 +345,15 @@ async function verifyVetAuthority(cleanId, req, res) {
   const currentReport = await Report.findById(cleanId);
   if (!currentReport) {
     res.status(404).json({ error: `Report with ID ${cleanId} not found` });
+    return null;
+  }
+
+  // Guard against modifying closed/resolved cases
+  const reportStatus = (currentReport.status || '').toLowerCase();
+  if ((reportStatus === 'resolved' || reportStatus === 'treated') && req.user?.role !== 'admin') {
+    res.status(400).json({
+      error: 'Forbidden: This case has already been resolved and closed. Clinical records cannot be modified.'
+    });
     return null;
   }
 
