@@ -56,9 +56,6 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
 
-# ---------------------------------------------------------------------------
-# PATHS / CONSTANTS
-# ---------------------------------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -76,32 +73,21 @@ EXPORT_PATH = BASE_DIR / "geo_risk_model.pkl"
 
 RANDOM_STATE = 42
 
-# Final geographic test set.
 FINAL_TEST_SIZE = 0.20
 
-# Validation portion inside development districts.
 VALIDATION_SIZE = 0.25
 
-# Repeated grouped validation used to select the classifier.
 N_SELECTION_SPLITS = 7
 
-# Do not accept a split in which the holdout has too few positive examples.
 MIN_POSITIVES_PER_SPLIT = 5
 
-# Outbreak surveillance is sensitivity-oriented.
 MIN_REQUIRED_RECALL = 0.80
 
-# False-negative cost is intentionally higher than false-positive cost.
 FALSE_NEGATIVE_COST = 5.0
 FALSE_POSITIVE_COST = 1.0
 
 
-# ---------------------------------------------------------------------------
-# DISEASE NORMALIZATION
-# ---------------------------------------------------------------------------
 
-# These are the disease labels appearing in the NADRES sample.
-# Keep haemorrhagic septicaemia separate from pneumonia.
 DISEASE_NORMALIZATION = {
     "African Swine Fever": "african_swine_fever",
     "Anthrax": "anthrax",
@@ -121,18 +107,7 @@ DISEASE_NORMALIZATION = {
 }
 
 
-# ---------------------------------------------------------------------------
-# COLUMNS THAT MUST NOT BE PREDICTORS
-# ---------------------------------------------------------------------------
 
-# These columns are either:
-# 1. the target,
-# 2. identifiers,
-# 3. administrative metadata,
-# 4. month information unavailable at current API inference, or
-# 5. score/rating fields that can encode the target/risk construction.
-#
-# They are still allowed to exist in the CSV. They simply do not enter X.
 EXCLUDED_COLUMNS = {
     "out",
     "rating",
@@ -146,13 +121,7 @@ EXCLUDED_COLUMNS = {
 }
 
 
-# ---------------------------------------------------------------------------
-# ENVIRONMENTAL / RISK-FACTOR AUDIT GROUPS
-# ---------------------------------------------------------------------------
 
-# These are NOT used in the current deployable model.
-# They are retained here so the training script explicitly documents what
-# environmental information is present in the sample.
 ENVIRONMENTAL_COLUMN_HINTS = (
     "temp",
     "humidity",
@@ -175,9 +144,6 @@ ENVIRONMENTAL_COLUMN_HINTS = (
 )
 
 
-# ---------------------------------------------------------------------------
-# DATA LOADING / VALIDATION
-# ---------------------------------------------------------------------------
 
 def load_dataset() -> pd.DataFrame:
     """Load and validate the supplied NADRES sample."""
@@ -207,7 +173,6 @@ def load_dataset() -> pd.DataFrame:
 
     df = df.copy()
 
-    # Normalize disease names once, before any split.
     df["disease_name"] = (
         df["disease_name"]
         .astype(str)
@@ -251,9 +216,6 @@ def load_dataset() -> pd.DataFrame:
     return df
 
 
-# ---------------------------------------------------------------------------
-# DATA AUDIT
-# ---------------------------------------------------------------------------
 
 def audit_dataset(df: pd.DataFrame) -> None:
     """Print a concise audit before training."""
@@ -324,8 +286,6 @@ def audit_dataset(df: pd.DataFrame) -> None:
     )
     print(f"Lag-style candidates  : {len(lag_candidates)}")
 
-    # The most important diagnostic: how many records exist per
-    # district-disease pair?
     pair_counts = (
         df.groupby(
             ["district_name", "disease_name"]
@@ -346,9 +306,6 @@ def audit_dataset(df: pd.DataFrame) -> None:
     )
 
 
-# ---------------------------------------------------------------------------
-# PIPELINE
-# ---------------------------------------------------------------------------
 
 def make_pipeline(estimator) -> Pipeline:
     """
@@ -435,9 +392,6 @@ def candidate_models() -> Dict[str, object]:
     }
 
 
-# ---------------------------------------------------------------------------
-# GROUPED SPLITTING
-# ---------------------------------------------------------------------------
 
 def grouped_split(
     df: pd.DataFrame,
@@ -482,9 +436,6 @@ def grouped_split(
     )
 
 
-# ---------------------------------------------------------------------------
-# METRICS
-# ---------------------------------------------------------------------------
 
 def ranking_metrics(
     model: Pipeline,
@@ -570,9 +521,6 @@ def evaluate_at_threshold(
     }
 
 
-# ---------------------------------------------------------------------------
-# REPEATED MODEL SELECTION
-# ---------------------------------------------------------------------------
 
 def select_classifier(
     development_df: pd.DataFrame,
@@ -696,9 +644,6 @@ def select_classifier(
     return winner, summary
 
 
-# ---------------------------------------------------------------------------
-# THRESHOLD SELECTION
-# ---------------------------------------------------------------------------
 
 def select_operating_threshold(
     model: Pipeline,
@@ -731,8 +676,6 @@ def select_operating_threshold(
 
     truth = y_validation.to_numpy()
 
-    # Use actual observed validation probability values. This avoids the old
-    # issue where an arbitrary coarse grid could skip the useful threshold.
     candidates = sorted(
         set(
             [
@@ -852,22 +795,12 @@ def select_operating_threshold(
     )
 
 
-# ---------------------------------------------------------------------------
-# MAIN TRAINING WORKFLOW
-# ---------------------------------------------------------------------------
 
 def main() -> None:
     df = load_dataset()
 
     audit_dataset(df)
 
-    # -----------------------------------------------------------------------
-    # FINAL GEOGRAPHIC HOLDOUT
-    # -----------------------------------------------------------------------
-    #
-    # This is locked before model selection.
-    # The test districts are not used while deciding which classifier wins.
-    # -----------------------------------------------------------------------
 
     development_idx, test_idx, test_seed = grouped_split(
         df,
@@ -917,9 +850,6 @@ def main() -> None:
             f"{sorted(development_test_overlap)}"
         )
 
-    # -----------------------------------------------------------------------
-    # MODEL SELECTION
-    # -----------------------------------------------------------------------
 
     selected_classifier, model_summary = (
         select_classifier(
@@ -927,9 +857,6 @@ def main() -> None:
         )
     )
 
-    # -----------------------------------------------------------------------
-    # SEPARATE THRESHOLD VALIDATION SPLIT
-    # -----------------------------------------------------------------------
 
     train_idx, validation_idx, threshold_seed = grouped_split(
         development_df,
@@ -1016,13 +943,6 @@ def main() -> None:
         f"{threshold_info['coverage'] * 100:.2f}%"
     )
 
-    # -----------------------------------------------------------------------
-    # FINAL DEPLOYMENT FIT
-    # -----------------------------------------------------------------------
-    #
-    # Refit the selected classifier on ALL development districts.
-    # The locked test districts remain untouched until this final evaluation.
-    # -----------------------------------------------------------------------
 
     deployment_model = make_pipeline(
         candidate_models()[
@@ -1093,23 +1013,16 @@ def main() -> None:
         f"{test_metrics['confusion_matrix']}"
     )
 
-    # -----------------------------------------------------------------------
-    # BUILD DEPLOYMENT ARTIFACT
-    # -----------------------------------------------------------------------
 
     artifact = {
-        # Actual fitted sklearn Pipeline.
         "risk_model": deployment_model,
 
-        # Exact threshold chosen using validation districts.
         "risk_threshold": float(threshold),
 
-        # Threshold-selection cost, useful for auditing.
         "risk_threshold_cost": float(
             threshold_info["risk_cost"]
         ),
 
-        # EXACT runtime schema expected by main.py.
         "features": [
             "disease_name",
             "district_name",
@@ -1128,7 +1041,6 @@ def main() -> None:
 
         "target": "out",
 
-        # Backend uses this mapping when translating disease names.
         "disease_aliases": DISEASE_NORMALIZATION,
 
         "selection_basis": {
@@ -1247,9 +1159,6 @@ def main() -> None:
         EXPORT_PATH,
     )
 
-    # -----------------------------------------------------------------------
-    # FINAL ARTIFACT SANITY CHECK
-    # -----------------------------------------------------------------------
 
     if not EXPORT_PATH.exists():
         raise RuntimeError(
@@ -1273,7 +1182,6 @@ def main() -> None:
             "Exported artifact has an unexpected runtime feature schema."
         )
 
-    # Confirm predict_proba works after serialization.
     probe = pd.DataFrame(
         [
             {

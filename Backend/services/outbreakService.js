@@ -1,15 +1,8 @@
 const db = require('../config/db');
 const Outbreak = require('../models/outbreak.model');
 
-/**
- * outbreakService.js — Node-authoritative PostGIS Outbreak Detection
- * Rule: If 3+ reports of the same predicted disease occur within ~10km and ~14 days,
- * flag it as an active outbreak cluster.
- */
 const OutbreakService = {
-  /**
-   * Evaluates spatial cluster for a new report and creates/updates an outbreak record if threshold (>=3) is met.
-   */
+  
   async checkAndTriggerOutbreak(report) {
     const { predicted_disease, latitude, longitude, district, block, village } = report;
 
@@ -20,7 +13,6 @@ const OutbreakService = {
     let caseCount = 0;
     let clusterReports = [];
 
-    // Spatial clustering via PostGIS if coordinates are available
     if (latitude !== undefined && longitude !== undefined && latitude !== null && longitude !== null) {
       const spatialQuery = `
         SELECT id, animal_type, predicted_disease, district, block, village, created_at,
@@ -36,7 +28,7 @@ const OutbreakService = {
       clusterReports = rows;
       caseCount = rows.length;
     } else if (district) {
-      // Fallback cluster by district/block if no GPS fix
+      
       const fallbackQuery = `
         SELECT id, animal_type, predicted_disease, district, block, village, created_at
         FROM reports
@@ -52,9 +44,8 @@ const OutbreakService = {
       caseCount = rows.length;
     }
 
-    // Cluster threshold check (3+ cases)
     if (caseCount >= 3) {
-      // Resolve disease_id from diseases table if seeded
+      
       let resolvedDiseaseId = null;
       try {
         const dRes = await db.query('SELECT id FROM diseases WHERE name = $1 LIMIT 1', [predicted_disease]);
@@ -104,18 +95,12 @@ const OutbreakService = {
     };
   },
 
-  /**
-   * Recalculates active outbreak status when a case is resolved or ruled negative.
-   * If remaining active cases in the spatial cluster/district drop below 3,
-   * automatically marks the outbreak as 'resolved' (outbreak disappears from active surveillance).
-   */
   async recalculateOutbreakOnCaseResolution(report) {
     if (!report) return null;
     const disease = report.confirmed_disease || report.predicted_disease;
     const district = report.district;
     if (!disease || !district) return null;
 
-    // Count remaining active (unresolved, non-negative) cases
     const countQuery = `
       SELECT COUNT(1)::int AS active_count
       FROM reports
@@ -127,7 +112,6 @@ const OutbreakService = {
     const { rows } = await db.query(countQuery, [district, disease]);
     const remainingActive = rows[0]?.active_count || 0;
 
-    // If remaining active cases < 3, resolve any active outbreak records for this cluster
     if (remainingActive < 3) {
       const updateQuery = `
         UPDATE outbreaks
@@ -142,7 +126,7 @@ const OutbreakService = {
         return { resolved: true, remainingActive, outbreaksResolved: resOut.rows };
       }
     } else {
-      // Update case_count on active outbreak
+      
       await db.query(`
         UPDATE outbreaks
         SET case_count = $1

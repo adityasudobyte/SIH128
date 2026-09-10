@@ -3,7 +3,6 @@ const router = express.Router();
 const animalController = require('../controllers/animal.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 
-// All animal routes require authentication
 router.use(authenticateToken);
 
 router.post('/', animalController.createAnimal);

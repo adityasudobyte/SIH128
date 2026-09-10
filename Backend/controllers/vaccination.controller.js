@@ -2,7 +2,6 @@ const Vaccination = require('../models/vaccination.model');
 const Animal = require('../models/animal.model');
 const db = require('../config/db');
 
-// Record a new vaccination (Issue P2-18 fix)
 exports.createVaccination = async (req, res, next) => {
   try {
     const { animal_id, tag_id, vaccine_name, date_given, next_due_date, administered_by } = req.body;
@@ -13,7 +12,6 @@ exports.createVaccination = async (req, res, next) => {
 
     let targetAnimalId = animal_id ? parseInt(animal_id, 10) : null;
 
-    // If caller provided tag_id or animal_id is missing, look up animal_id dynamically
     if ((!targetAnimalId || isNaN(targetAnimalId)) && tag_id) {
       const animalRes = await db.query('SELECT id FROM animals WHERE tag_id = $1 LIMIT 1', [tag_id]);
       if (animalRes.rows.length > 0) {
@@ -25,13 +23,11 @@ exports.createVaccination = async (req, res, next) => {
       return res.status(400).json({ error: 'A valid animal_id or registered tag_id is required to record a vaccination.' });
     }
 
-    // Verify animal actually exists in registry
     const animal = await Animal.findById(targetAnimalId);
     if (!animal) {
       return res.status(404).json({ error: `Animal with ID ${targetAnimalId} not found in livestock registry.` });
     }
 
-    // Determine who receives clinical attribution / credit
     const effectiveAdministeredBy = administered_by || (
       req.user ? (
         req.user.role === 'vet' ? req.user.name : `${req.user.name} (Livestock Owner)`
@@ -55,7 +51,6 @@ exports.createVaccination = async (req, res, next) => {
   }
 };
 
-// Get all vaccinations (optional query filter: animal_id)
 exports.getVaccinations = async (req, res, next) => {
   try {
     const { animal_id } = req.query;
@@ -77,7 +72,6 @@ exports.getVaccinations = async (req, res, next) => {
   }
 };
 
-// Get single vaccination by ID
 exports.getVaccinationById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -98,7 +92,6 @@ exports.getVaccinationById = async (req, res, next) => {
   }
 };
 
-// Update vaccination
 exports.updateVaccination = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -130,7 +123,6 @@ exports.updateVaccination = async (req, res, next) => {
   }
 };
 
-// Delete vaccination
 exports.deleteVaccination = async (req, res, next) => {
   try {
     const { id } = req.params;

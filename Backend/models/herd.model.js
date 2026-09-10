@@ -1,7 +1,7 @@
 const db = require('../config/db');
 
 const Herd = {
-  // Create a new herd record
+  
   async create({ owner_id, animal_type, animal_count, village, block, district, latitude, longitude }) {
     let queryText;
     let params;
@@ -27,7 +27,6 @@ const Herd = {
     return rows[0];
   },
 
-  // Get all herds, optionally filtered by owner_id, district, or search query (q)
   async findAll({ owner_id, district, q } = {}) {
     let queryText = `
       SELECT h.id, h.owner_id, h.animal_type, h.animal_count, h.village, h.block, h.district,
@@ -71,7 +70,6 @@ const Herd = {
     return rows;
   },
 
-  // Get a single herd by ID
   async findById(id) {
     const queryText = `
       SELECT id, owner_id, animal_type, animal_count, village, block, district,
@@ -83,7 +81,6 @@ const Herd = {
     return rows[0] || null;
   },
 
-  // Update a herd
   async update(id, { animal_type, animal_count, village, block, district, latitude, longitude }) {
     let queryText;
     let params;
@@ -121,7 +118,6 @@ const Herd = {
     return rows[0] || null;
   },
 
-  // Delete a herd
   async delete(id) {
     const queryText = `DELETE FROM herds WHERE id = $1 RETURNING id;`;
     const { rows } = await db.query(queryText, [id]);

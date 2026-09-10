@@ -3,7 +3,6 @@ const router = express.Router();
 const vaccinationController = require('../controllers/vaccination.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 
-// All vaccination routes require authentication
 router.use(authenticateToken);
 
 router.post('/', vaccinationController.createVaccination);

@@ -3,7 +3,6 @@ const mlService = require('../services/mlService');
 const outbreakService = require('../services/outbreakService');
 const cloudinaryService = require('../services/cloudinaryService');
 
-// Submit a new health report (Farmer-facing core endpoint)
 exports.createReport = async (req, res, next) => {
   try {
     const {
@@ -44,7 +43,6 @@ exports.createReport = async (req, res, next) => {
       });
     }
 
-    // Step 1: Check if photo is attached (via photo_base64 or photo_url)
     let visionPrediction = null;
     let visionResult = null;
     let finalPhotoUrl = photo_url || null;
@@ -55,7 +53,6 @@ exports.createReport = async (req, res, next) => {
         const cleanBase64 = photo_base64.replace(/^data:image\/\w+;base64,/, '');
         const imageBuffer = Buffer.from(cleanBase64, 'base64');
 
-        // Run Cloudinary permanent upload and ML vision prediction in parallel
         const [cloudSecureUrl, vResult] = await Promise.all([
           cloudinaryService.uploadImage(photo_base64).catch(uploadErr => {
             console.warn(`[Report Controller] Cloudinary upload failed (failing gracefully): ${uploadErr.message}`);
@@ -80,10 +77,9 @@ exports.createReport = async (req, res, next) => {
       }
     }
 
-    // Step 2: Extract symptoms from explicit field or top-level boolean properties
     let rawSymptoms = symptoms;
     if (!rawSymptoms || (Array.isArray(rawSymptoms) && rawSymptoms.length === 0) || (typeof rawSymptoms === 'object' && Object.keys(rawSymptoms).length === 0)) {
-      // Check top-level boolean fields using strict isTruthy evaluation
+      
       const topLevelSymptoms = {};
       mlService.ALL_ML_SYMPTOMS.forEach(s => {
         if (req.body[s] !== undefined && mlService.isTruthy(req.body[s])) {
@@ -95,14 +91,12 @@ exports.createReport = async (req, res, next) => {
       }
     }
 
-    // Convert symptoms into clean array of keys for DB storage and ML analysis
     const dbSymptoms = rawSymptoms
       ? (Array.isArray(rawSymptoms)
           ? rawSymptoms.filter(s => typeof s === 'string' && s.trim().length > 0)
           : Object.keys(rawSymptoms).filter(k => mlService.isTruthy(rawSymptoms[k])))
       : [];
 
-    // Validation: Require either at least one symptom OR an animal photograph
     if (dbSymptoms.length === 0 && !hasPhotoInput && !finalPhotoUrl) {
       return res.status(400).json({ 
         error: 'Please provide either observed clinical symptoms or upload an animal photograph for diagnostic assessment.' 
@@ -115,14 +109,12 @@ exports.createReport = async (req, res, next) => {
     let reportBlock = block || taluka;
     let reportDistrict = district;
 
-    // Inherit location from authenticated user profile if not provided in payload
     if (req.user) {
       if (!reportVillage && req.user.village) reportVillage = req.user.village;
       if (!reportBlock && req.user.block) reportBlock = req.user.block;
       if (!reportDistrict && req.user.district) reportDistrict = req.user.district;
     }
 
-    // Default geographic centroid for known blocks/villages if no GPS provided
     if ((reportLat === undefined || reportLat === null) && (reportLng === undefined || reportLng === null)) {
       const locKey = `${reportVillage || ''} ${reportBlock || ''} ${reportDistrict || ''}`.toLowerCase();
       if (locKey.includes('khadakwasla') || locKey.includes('haveli')) {
@@ -146,7 +138,6 @@ exports.createReport = async (req, res, next) => {
       }
     }
 
-    // Step 3: Multimodal Symptom + Vision + Urgency + Advisory analysis via mlService
     const mlAnalysis = await mlService.analyzeSymptoms({
       species: chosenAnimalType,
       age_years,
@@ -161,7 +152,6 @@ exports.createReport = async (req, res, next) => {
       district: reportDistrict
     });
 
-    // Step 3: Persist health report in PostgreSQL with authenticated reporter_id
     const effectiveReporterId = req.user ? req.user.id : null;
     const cleanAgeYears = (age_years !== undefined && age_years !== null && !isNaN(Number(age_years)))
       ? Number(age_years)
@@ -185,7 +175,7 @@ exports.createReport = async (req, res, next) => {
       photo_url: finalPhotoUrl,
       predicted_disease: mlAnalysis.predicted_disease,
       disease_confidence: mlAnalysis.disease_confidence,
-      predicted_urgency: mlAnalysis.predicted_urgency, // Node authoritative urgency
+      predicted_urgency: mlAnalysis.predicted_urgency, 
       status: 'pending'
     });
 
@@ -194,7 +184,6 @@ exports.createReport = async (req, res, next) => {
       newReport.farmer_phone = req.user.phone;
     }
 
-    // Step 4: Spatial Outbreak Cluster Check
     let outbreakTrigger = null;
     try {
       outbreakTrigger = await outbreakService.checkAndTriggerOutbreak(newReport);
@@ -222,7 +211,6 @@ exports.createReport = async (req, res, next) => {
   }
 };
 
-// Get all reports with role-based filtering
 exports.getReports = async (req, res, next) => {
   try {
     const { reporter_id, herd_id, animal_id, status, district, disease, limit, offset } = req.query;
@@ -236,16 +224,15 @@ exports.getReports = async (req, res, next) => {
     let effectiveReporterId = reporter_id;
     let effectiveDistrict = district;
 
-    // Sector / Role-based data access rules (Strict District Jurisdiction)
     if (req.user) {
       if (req.user.role === 'farmer') {
-        // Farmers only see their own reports
+        
         effectiveReporterId = req.user.id;
       } else if (req.user.role === 'vet') {
-        // Vets are strictly scoped to their assigned district sector
+        
         effectiveDistrict = req.user.district || district || null;
       } else if (req.user.role === 'admin') {
-        // State admins can view all sectors or filter by district
+        
         effectiveDistrict = district || null;
       }
     }
@@ -270,7 +257,6 @@ exports.getReports = async (req, res, next) => {
   }
 };
 
-// Get a single report by ID with ownership verification
 exports.getReportById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -285,7 +271,6 @@ exports.getReportById = async (req, res, next) => {
       return res.status(404).json({ error: `Report with ID ${id} not found` });
     }
 
-    // Role access guard for single report
     if (req.user && req.user.role === 'farmer' && report.reporter_id !== req.user.id) {
       return res.status(403).json({ error: 'Forbidden: You do not have permission to view this report.' });
     }
@@ -296,7 +281,6 @@ exports.getReportById = async (req, res, next) => {
   }
 };
 
-// Claim primary case authority by on-duty veterinarian (Model A First-to-Claim)
 exports.claimReport = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -310,7 +294,6 @@ exports.claimReport = async (req, res, next) => {
       return res.status(404).json({ error: `Report with ID ${id} not found` });
     }
 
-    // Check if case is already resolved
     const currentStatus = (currentReport.status || '').toLowerCase();
     if (currentStatus === 'resolved' || currentStatus === 'treated') {
       return res.status(400).json({
@@ -318,7 +301,6 @@ exports.claimReport = async (req, res, next) => {
       });
     }
 
-    // Check if already claimed by someone else
     if (currentReport.assigned_vet_id && currentReport.assigned_vet_id !== req.user?.id) {
       if (req.user?.role !== 'admin') {
         return res.status(409).json({
@@ -340,7 +322,6 @@ exports.claimReport = async (req, res, next) => {
   }
 };
 
-// Helper to verify vet authority and auto-claim unassigned cases
 async function verifyVetAuthority(cleanId, req, res) {
   const currentReport = await Report.findById(cleanId);
   if (!currentReport) {
@@ -348,7 +329,6 @@ async function verifyVetAuthority(cleanId, req, res) {
     return null;
   }
 
-  // Guard against modifying closed/resolved cases
   const reportStatus = (currentReport.status || '').toLowerCase();
   if ((reportStatus === 'resolved' || reportStatus === 'treated') && req.user?.role !== 'admin') {
     res.status(400).json({
@@ -360,7 +340,6 @@ async function verifyVetAuthority(cleanId, req, res) {
   const actingUserId = req.user?.id ? Number(req.user.id) : null;
   const assignedVetId = currentReport.assigned_vet_id ? Number(currentReport.assigned_vet_id) : null;
 
-  // Authority Guard: Only the assigned vet or an admin can modify case records
   if (assignedVetId && req.user && req.user.role !== 'admin') {
     if (assignedVetId !== actingUserId) {
       res.status(403).json({
@@ -372,7 +351,6 @@ async function verifyVetAuthority(cleanId, req, res) {
     }
   }
 
-  // If unassigned, automatically assign the acting vet as the primary attending doctor
   if (!assignedVetId && req.user && req.user.role === 'vet') {
     await Report.claim(cleanId, actingUserId, req.user.name);
     currentReport.assigned_vet_id = actingUserId;
@@ -382,7 +360,6 @@ async function verifyVetAuthority(cleanId, req, res) {
   return currentReport;
 }
 
-// Update report status (Vet workflow pipeline with Authority Guard)
 exports.updateReportStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -409,7 +386,6 @@ exports.updateReportStatus = async (req, res, next) => {
       actor_id: req.user?.id
     });
 
-    // If case is resolved, automatically check if cluster active cases drop below 3 (outbreak disappearance rule)
     if (status === 'resolved' || status === 'escalated') {
       try {
         await outbreakService.recalculateOutbreakOnCaseResolution(updated);
@@ -427,7 +403,6 @@ exports.updateReportStatus = async (req, res, next) => {
   }
 };
 
-// Record Clinical Laboratory Sample Collection
 exports.recordLabSample = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -458,7 +433,6 @@ exports.recordLabSample = async (req, res, next) => {
   }
 };
 
-// Record Laboratory Referral
 exports.recordLabReferral = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -493,7 +467,6 @@ exports.recordLabReferral = async (req, res, next) => {
   }
 };
 
-// Record Official Laboratory Diagnosis Result
 exports.recordLabResult = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -510,7 +483,6 @@ exports.recordLabResult = async (req, res, next) => {
       return res.status(400).json({ error: "lab_result is required ('positive', 'negative', or 'inconclusive')" });
     }
 
-    // Maintain consistent attending officer attribution
     const effEnteredBy = currentReport.assigned_vet_id || req.user?.id;
 
     const updated = await Report.recordLabResult(cleanId, {
@@ -539,7 +511,6 @@ exports.recordLabResult = async (req, res, next) => {
   }
 };
 
-// Get Audit Trail Events for a Case
 exports.getCaseEvents = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -555,7 +526,6 @@ exports.getCaseEvents = async (req, res, next) => {
   }
 };
 
-// Delete a report
 exports.deleteReport = async (req, res, next) => {
   try {
     const { id } = req.params;

@@ -3,9 +3,6 @@ const User = require('../models/user.model');
 const otpService = require('../services/otpService');
 const { generateToken } = require('../middleware/auth.middleware');
 
-/**
- * Step 1: Send OTP to Phone Number (Farmer or Vet)
- */
 exports.sendOtp = async (req, res, next) => {
   try {
     const { phone, role_intent } = req.body;
@@ -16,7 +13,6 @@ exports.sendOtp = async (req, res, next) => {
 
     const cleanPhone = String(phone).replace(/[\s\-]/g, '').trim();
 
-    // Phase 5 Decision 4 & 5: If user claims to be a Vet Official, verify pre-provisioning
     if (role_intent === 'vet') {
       const existingVet = await User.findByPhone(cleanPhone);
       if (!existingVet || (existingVet.role !== 'vet' && existingVet.role !== 'admin')) {
@@ -38,9 +34,6 @@ exports.sendOtp = async (req, res, next) => {
   }
 };
 
-/**
- * Step 2: Verify OTP and Issue JWT Token
- */
 exports.verifyOtp = async (req, res, next) => {
   try {
     const { phone, otp, name, village, block, district } = req.body;
@@ -52,17 +45,15 @@ exports.verifyOtp = async (req, res, next) => {
     const cleanPhone = String(phone).replace(/[\s\-]/g, '').trim();
     const cleanOtp = String(otp).trim();
 
-    // 1. Verify OTP
     const verification = otpService.verifyOtp(cleanPhone, cleanOtp);
     if (!verification.valid) {
       return res.status(400).json({ error: verification.message });
     }
 
-    // 2. Lookup or Provision User
     let user = await User.findByPhone(cleanPhone);
 
     if (!user) {
-      // Auto-register as Farmer (Safe default)
+      
       user = await User.createFarmer({
         name,
         phone: cleanPhone,
@@ -75,7 +66,6 @@ exports.verifyOtp = async (req, res, next) => {
       console.log(`[Auth Controller] Existing user logged in: ${user.name} (Role: ${user.role})`);
     }
 
-    // 3. Generate JWT Token
     const token = generateToken(user);
 
     res.status(200).json({
@@ -97,9 +87,6 @@ exports.verifyOtp = async (req, res, next) => {
   }
 };
 
-/**
- * Google OAuth Callback handler for Vet Officials
- */
 exports.googleCallback = (req, res, next) => {
   try {
     const user = req.user;
@@ -109,7 +96,6 @@ exports.googleCallback = (req, res, next) => {
 
     const token = generateToken(user);
 
-    // If client requested JSON response or via API tester
     if (req.headers.accept && req.headers.accept.includes('application/json')) {
       return res.status(200).json({
         message: 'Google authentication successful',
@@ -125,7 +111,6 @@ exports.googleCallback = (req, res, next) => {
       });
     }
 
-    // Otherwise render clean success HTML returning token & script to notify parent window / redirect
     res.send(`
       <!DOCTYPE html>
       <html>
@@ -141,7 +126,6 @@ exports.googleCallback = (req, res, next) => {
               token: "${token}",
               user: ${JSON.stringify(user)}
             };
-            // Set all standard local storage auth keys
             localStorage.setItem('pashu_token', authPayload.token);
             localStorage.setItem('token', authPayload.token);
             localStorage.setItem('pashu_user', JSON.stringify(authPayload.user));
@@ -161,9 +145,6 @@ exports.googleCallback = (req, res, next) => {
   }
 };
 
-/**
- * Get current logged in user profile
- */
 exports.getCurrentUser = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id);
@@ -192,9 +173,6 @@ exports.getCurrentUser = async (req, res, next) => {
   }
 };
 
-/**
- * Dev / Demo session token generator for seamless testing
- */
 exports.getDevToken = async (req, res, next) => {
   try {
     const { role = 'vet', district = null, phone = null } = req.body;
@@ -267,9 +245,6 @@ exports.getDevToken = async (req, res, next) => {
   }
 };
 
-/**
- * Dynamic directory of demo profiles & districts strictly from the database
- */
 exports.getDemoProfiles = async (req, res, next) => {
   try {
     const vets = await db.query(

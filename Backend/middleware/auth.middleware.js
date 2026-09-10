@@ -2,9 +2,6 @@ const jwt = require('jsonwebtoken');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'pashuraksha_super_secret_jwt_key_2026_sih';
 
-/**
- * Generates a signed JWT token for an authenticated user.
- */
 function generateToken(user) {
   const payload = {
     id: user.id,
@@ -18,14 +15,11 @@ function generateToken(user) {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '30d' });
 }
 
-/**
- * Middleware: Verifies the JWT from Authorization: Bearer <token> header.
- */
 function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
   const token = authHeader && authHeader.startsWith('Bearer ')
     ? authHeader.split(' ')[1]
-    : req.query.token; // Also support query param for testing / OAuth redirect flows
+    : req.query.token; 
 
   if (!token) {
     return res.status(401).json({ error: 'Access denied. No authentication token provided.' });
@@ -40,10 +34,6 @@ function authenticateToken(req, res, next) {
   }
 }
 
-/**
- * Middleware: Restricts route access to specified roles.
- * Example: requireRole('vet', 'admin')
- */
 function requireRole(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user) {

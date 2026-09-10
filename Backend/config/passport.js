@@ -28,7 +28,6 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
 
           console.log(`[Google OAuth] Authenticating Google account: ${email}`);
 
-          // Phase 5 Decision 5: Pre-provisioned ONLY for Vet Officials
           const existingVet = await User.findByEmail(email);
 
           if (!existingVet) {
@@ -58,7 +57,6 @@ if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
   console.warn('[Passport Warning] GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is missing. Google OAuth disabled.');
 }
 
-// Passport serialization for session-less API
 passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser(async (id, done) => {
   try {

@@ -1,14 +1,12 @@
 const Outbreak = require('../models/outbreak.model');
 const { calculateOutbreakRisk } = require('../services/mlService');
 
-// Get all outbreaks with optional filtering and ML risk enrichment
 exports.getOutbreaks = async (req, res, next) => {
   try {
     const { status, district, disease_id } = req.query;
     const effectiveDistrict = district || (req.user?.role === 'vet' ? req.user.district : undefined);
     const outbreaks = await Outbreak.findAll({ status, district: effectiveDistrict, disease_id });
 
-    // Enrich each outbreak with real-time ML risk & Open-Meteo weather
     const enrichedOutbreaks = await Promise.all(
       outbreaks.map(async (ob) => {
         try {
@@ -55,7 +53,6 @@ exports.getOutbreaks = async (req, res, next) => {
   }
 };
 
-// Get single outbreak by ID with ML enrichment
 exports.getOutbreakById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -97,7 +94,6 @@ exports.getOutbreakById = async (req, res, next) => {
   }
 };
 
-// Update outbreak status (active -> contained -> resolved)
 exports.updateOutbreakStatus = async (req, res, next) => {
   try {
     const { id } = req.params;

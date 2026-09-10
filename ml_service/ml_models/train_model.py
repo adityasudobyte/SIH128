@@ -33,23 +33,15 @@ from sklearn.metrics import (
 from sklearn.model_selection import train_test_split
 
 
-# ============================================================
-# CONFIGURATION
-# ============================================================
 
 SEED = 42
 TRAIN_SIZE = 0.60
 VALIDATION_SIZE = 0.20
 TEST_SIZE = 0.20
 
-# Synthetic/domain-informed augmentation:
-# It is intentionally applied only to training rows.
 ANCHOR_FRACTION = 0.85
 AUGMENT_MISSING_RATE = 0.15
 
-# Operational gate:
-# A prediction below the selected threshold becomes "unknown" in main.py.
-# Costs are deliberately explicit rather than hiding the assumption.
 FALSE_POSITIVE_COST = 20.0
 MANUAL_REVIEW_COST = 1.0
 
@@ -58,9 +50,6 @@ DATA_PATH = os.path.join(BASE_DIR, "animal_disease_dataset.csv")
 EXPORT_PATH = os.path.join(BASE_DIR, "live_models_calibrated.pkl")
 
 
-# ============================================================
-# DISPLAY HELPERS
-# ============================================================
 
 def print_section(title: str) -> None:
     print("\n" + "=" * 72)
@@ -77,9 +66,6 @@ def print_table(title: str, frame: pd.DataFrame) -> None:
     print(frame.to_string(index=False))
 
 
-# ============================================================
-# FEATURE EXTRACTION
-# ============================================================
 
 FEATURE_COLUMNS = [
     "temperature",
@@ -210,9 +196,6 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     return X[FEATURE_COLUMNS].astype(float)
 
 
-# ============================================================
-# TRAINING-ONLY DOMAIN AUGMENTATION
-# ============================================================
 
 def apply_clinical_anchor_augmentation(
     X_train: pd.DataFrame,
@@ -235,8 +218,6 @@ def apply_clinical_anchor_augmentation(
     X_anchor = X_train.loc[selected].copy()
     y_anchor = y_train.loc[selected].copy()
 
-    # The source dataset has weak/noisy clinical co-occurrence.
-    # These anchors encode broad textbook-like patterns for training only.
     X_anchor["reduced_feed"] = 1
     X_anchor["lethargy"] = 1
     X_anchor["milk_drop"] = 1
@@ -290,8 +271,6 @@ def apply_clinical_anchor_augmentation(
         masks["pneumonia"], ["skin_nodules", "swelling", "lameness"]
     ] = 0
 
-    # Simulate incomplete user reporting ONLY inside the synthetic
-    # augmentation. Original training observations remain unchanged.
     safe_to_drop = [
         "reduced_feed",
         "lethargy",
@@ -324,9 +303,6 @@ def apply_clinical_anchor_augmentation(
     return X_out, y_out, info
 
 
-# ============================================================
-# CALIBRATION
-# ============================================================
 
 def calibrate_prefit_classifier(
     base_classifier,
@@ -355,9 +331,6 @@ def calibrate_prefit_classifier(
     return calibrator
 
 
-# ============================================================
-# THRESHOLD SELECTION
-# ============================================================
 
 def threshold_sweep(
     model,
@@ -405,9 +378,6 @@ def threshold_sweep(
     return pd.DataFrame(rows)
 
 
-# ============================================================
-# FINAL EVALUATION
-# ============================================================
 
 def evaluate_final_model(
     model,
@@ -507,9 +477,6 @@ def evaluate_final_model(
     return metric_table, confusion_table
 
 
-# ============================================================
-# MAIN TRAINING PROCEDURE
-# ============================================================
 
 def main() -> None:
     np.random.seed(SEED)
@@ -586,10 +553,6 @@ def main() -> None:
 
     print_table("DISEASE DISTRIBUTION", disease_counts)
 
-    # --------------------------------------------------------
-    # Split FIRST. Nothing below this line modifies validation
-    # or test observations.
-    # --------------------------------------------------------
 
     X_train, X_temp, y_train, y_temp = train_test_split(
         X,
@@ -621,9 +584,6 @@ def main() -> None:
 
     print_table("DATA SPLIT", split_table)
 
-    # --------------------------------------------------------
-    # Training-only augmentation
-    # --------------------------------------------------------
 
     X_train_final, y_train_final, augmentation_info = (
         apply_clinical_anchor_augmentation(
@@ -657,9 +617,6 @@ def main() -> None:
         ),
     )
 
-    # --------------------------------------------------------
-    # Base model
-    # --------------------------------------------------------
 
     base_clf = RandomForestClassifier(
         n_estimators=300,
@@ -676,9 +633,6 @@ def main() -> None:
     base_clf.fit(X_train_final, y_train_final)
     training_seconds = time.perf_counter() - start
 
-    # --------------------------------------------------------
-    # Calibration on VALIDATION ONLY
-    # --------------------------------------------------------
 
     print("Calibrating probabilities on validation set...")
     calibrated_clf = calibrate_prefit_classifier(
@@ -687,9 +641,6 @@ def main() -> None:
         y_val,
     )
 
-    # --------------------------------------------------------
-    # Threshold selection on VALIDATION ONLY
-    # --------------------------------------------------------
 
     validation_sweep = threshold_sweep(
         calibrated_clf,
@@ -716,9 +667,6 @@ def main() -> None:
         f"(validation risk cost: {best_row['Risk cost']:.4f})"
     )
 
-    # --------------------------------------------------------
-    # FINAL TEST — untouched until now
-    # --------------------------------------------------------
 
     print("\nEvaluating on untouched test set...")
     final_metrics, confusion = evaluate_final_model(
@@ -734,7 +682,6 @@ def main() -> None:
         confusion.reset_index(names="Actual / Predicted"),
     )
 
-    # Per-class report
     test_probabilities = calibrated_clf.predict_proba(X_test)
     test_predictions = calibrated_clf.classes_[test_probabilities.argmax(axis=1)]
 
@@ -763,9 +710,6 @@ def main() -> None:
         pd.DataFrame(per_class_rows),
     )
 
-    # --------------------------------------------------------
-    # Feature importance
-    # --------------------------------------------------------
 
     importance = pd.DataFrame(
         {
@@ -783,9 +727,6 @@ def main() -> None:
         importance[["Feature", "Importance (%)"]].head(10),
     )
 
-    # --------------------------------------------------------
-    # Save complete inference artifact
-    # --------------------------------------------------------
 
     model_artifact = {
         "disease_model": calibrated_clf,

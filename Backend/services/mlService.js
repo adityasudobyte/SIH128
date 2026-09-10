@@ -1,18 +1,9 @@
-/**
- * mlService.js — Integration with Livestock ML Service
- * Handles:
- *  1. Optional Image Classification via POST /predict-image (Roboflow gateway)
- *  2. Primary Symptom Analysis via POST /analyze-symptoms (Random Forest + Urgency + Advisory)
- *  3. Symptom naming translation between DB schema and ML boolean flags
- *  4. Independent Node-authoritative Rule-Based Urgency Calculation
- */
 
 const ML_SERVICE_URL = process.env.ML_SERVICE_URL;
 if (!ML_SERVICE_URL) {
   console.warn('[Config Warning] ML_SERVICE_URL is not defined in environment variables (.env). ML inference calls will fail over to offline mode.');
 }
 
-// Symptom dictionary mapping aliases to the 15 standard ML boolean keys
 const SYMPTOM_MAP = {
   fever: 'fever',
   high_fever: 'fever',
@@ -60,9 +51,6 @@ const ALL_ML_SYMPTOMS = [
   'reduced_feed', 'lethargy', 'milk_drop'
 ];
 
-/**
- * Strict truthiness evaluation (prevents "false" or "0" string bug in JS)
- */
 function isTruthy(val) {
   if (val === true || val === 1) return true;
   if (typeof val === 'string') {
@@ -72,9 +60,6 @@ function isTruthy(val) {
   return false;
 }
 
-/**
- * Normalizes input symptoms (array of strings or object of booleans) into ML boolean flags
- */
 function normalizeSymptoms(symptomsInput) {
   const flags = {};
   ALL_ML_SYMPTOMS.forEach(key => { flags[key] = false; });
@@ -100,9 +85,6 @@ function normalizeSymptoms(symptomsInput) {
   return flags;
 }
 
-/**
- * Normalizes species name to standard capitalized format (Cattle, Buffalo, Goat, Sheep)
- */
 function normalizeSpecies(species) {
   if (!species) return 'Cattle';
   const s = String(species).trim().toLowerCase();
@@ -113,10 +95,6 @@ function normalizeSpecies(species) {
   return species.charAt(0).toUpperCase() + species.slice(1);
 }
 
-/**
- * Normalizes vaccination status for DB check constraint ('yes', 'no', 'unsure')
- * and ML service ('Vaccinated', 'Unvaccinated', 'unsure')
- */
 function normalizeVaccination(status) {
   if (!status) return { dbValue: 'unsure', mlValue: 'Unvaccinated' };
   const s = String(status).trim().toLowerCase();
@@ -129,46 +107,36 @@ function normalizeVaccination(status) {
   return { dbValue: 'unsure', mlValue: 'Unvaccinated' };
 }
 
-/**
- * Node's Independent Authoritative Rule-Based Urgency Engine
- * (Per Phase 4 Architecture Decision 1)
- */
 function calculateNodeUrgency({ symptomsFlags, daysSinceOnset, vaccinationStatus, ageYears }) {
   let score = 0;
 
-  // Severe symptoms
   if (symptomsFlags.breathing_issues) score += 35;
   if (symptomsFlags.diarrhea) score += 25;
   if (symptomsFlags.mouth_blisters || symptomsFlags.hoof_blisters) score += 25;
   if (symptomsFlags.skin_nodules) score += 25;
 
-  // Moderate symptoms
   if (symptomsFlags.fever) score += 15;
   if (symptomsFlags.coughing) score += 15;
   if (symptomsFlags.swelling) score += 15;
   if (symptomsFlags.lameness) score += 15;
 
-  // General symptoms
   if (symptomsFlags.lethargy) score += 10;
   if (symptomsFlags.reduced_feed) score += 10;
   if (symptomsFlags.nasal_discharge || symptomsFlags.eye_discharge) score += 10;
   if (symptomsFlags.milk_drop) score += 10;
 
-  // Days since onset modifier
   const days = Number(daysSinceOnset) || 0;
-  if (days <= 2 && days > 0) score += 15; // Acute sudden onset
-  else if (days >= 5) score += 10;        // Prolonged deteriorating illness
+  if (days <= 2 && days > 0) score += 15; 
+  else if (days >= 5) score += 10;        
 
-  // Vaccination modifier
   if (vaccinationStatus === 'no' || vaccinationStatus === 'unsure') {
     score += 10;
   }
 
-  // Age modifier
   const age = Number(ageYears) || 0;
-  if (age > 0 && age < 1) score += 20;    // Young calf / lamb / kid
+  if (age > 0 && age < 1) score += 20;    
   else if (age >= 1 && age <= 2) score += 10;
-  else if (age > 9) score += 10;          // Elderly animal
+  else if (age > 9) score += 10;          
 
   if (score >= 70) return 'critical';
   if (score >= 45) return 'high';
@@ -184,10 +152,6 @@ function normalizeUrgency(urgency) {
   return 'medium';
 }
 
-/**
- * Predict image disease via POST /predict-image
- * Fails silently if unavailable or on error, returning null.
- */
 async function predictImage(imageBuffer, filename = 'image.png', mimetype = 'image/png') {
   if (!imageBuffer) return null;
 
@@ -197,7 +161,7 @@ async function predictImage(imageBuffer, filename = 'image.png', mimetype = 'ima
     formData.append('file', blob, filename);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000); // 25-second timeout
+    const timeoutId = setTimeout(() => controller.abort(), 25000); 
 
     const response = await fetch(`${ML_SERVICE_URL}/predict-image`, {
       method: 'POST',
@@ -214,17 +178,11 @@ async function predictImage(imageBuffer, filename = 'image.png', mimetype = 'ima
     const data = await response.json();
     return data;
   } catch (error) {
-    console.warn(`[ML Service] /predict-image error (failing silently as per Phase 4 Decision 5): ${error.message}`);
+    console.warn(`[ML Service] /predict-image error (failing gracefully): ${error.message}`);
     return null;
   }
 }
 
-/**
- * Analyze symptoms via POST /analyze-symptoms
- * Urgency Policy (Updated Decision):
- *  - Primary: ML Service's urgency_assessment.level (normalized to lowercase).
- *  - Fallback: Node's rule-based calculateNodeUrgency if ML call fails/offline.
- */
 async function analyzeSymptoms({
   species,
   age_years,
@@ -261,7 +219,7 @@ async function analyzeSymptoms({
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000); // 25-second timeout
+    const timeoutId = setTimeout(() => controller.abort(), 25000); 
 
     const response = await fetch(`${ML_SERVICE_URL}/analyze-symptoms`, {
       method: 'POST',
@@ -280,7 +238,6 @@ async function analyzeSymptoms({
     console.warn(`[ML Service] /analyze-symptoms failed: ${error.message}. Using clinical rule fallback.`);
   }
 
-  // Extract ML predictions or fallback to syndromic clinical rules
   let predictedDisease = 'unknown';
   let diseaseConfidence = 0.40;
   let predictedUrgency = 'medium';
@@ -298,7 +255,6 @@ async function analyzeSymptoms({
       ? mlResponse.prediction.confidence_score 
       : 0.50;
     
-    // PRIMARY: Use ML Service urgency_assessment.level (normalized to lowercase)
     if (mlResponse.urgency_assessment && mlResponse.urgency_assessment.level) {
       predictedUrgency = normalizeUrgency(mlResponse.urgency_assessment.level);
       urgencySource = 'ml_service';
@@ -327,7 +283,7 @@ async function analyzeSymptoms({
 
     geospatialTriggerRequired = Boolean(mlResponse.geospatial_trigger_required);
   } else {
-    // FALLBACK: When remote ML service is unreachable/sleeping
+    
     const s = symptomFlags;
     if (vision_prediction && vision_prediction !== 'unknown') {
       predictedDisease = vision_prediction;
@@ -396,9 +352,6 @@ async function analyzeSymptoms({
     urgencySource = 'syndromic_rule_engine';
   }
 
-/**
- * Generates pathognomonic clinical evidence explanations based on symptoms
- */
 function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, predictedDisease }) {
   const evidence = [];
   const s = symptomsFlags || {};
@@ -441,8 +394,8 @@ function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, p
   return {
     predicted_disease: predictedDisease,
     disease_confidence: typeof diseaseConfidence === 'number' ? Number(diseaseConfidence.toFixed(2)) : null,
-    predicted_urgency: predictedUrgency, // Normalized lowercase ('low', 'medium', 'high', 'critical')
-    urgency_source: urgencySource,       // 'ml_service' vs 'node_fallback'
+    predicted_urgency: predictedUrgency, 
+    urgency_source: urgencySource,       
     advisory,
     evidence: clinicalEvidence,
     geospatial_trigger_required: geospatialTriggerRequired,
@@ -451,10 +404,6 @@ function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, p
   };
 }
 
-/**
- * Calls the ML Microservice's POST /outbreak-risk endpoint.
- * Evaluates live weather (Open-Meteo) + Random Forest Environmental model + Surveillance density.
- */
 async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases_reported = 1 }) {
   const normalizedDisease = (disease || 'foot_and_mouth').toLowerCase().replace(/\s+/g, '_');
   const lat = Number(latitude) || (normalizedDisease.includes('howrah') ? 22.5958 : 18.5204);
@@ -493,7 +442,7 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
           metrics: {
             final_risk_score: data.metrics?.final_risk_score || 50,
             risk_zone: data.metrics?.risk_zone || 'Orange',
-            containment_radius_km: 10 // Standardized to 10 km
+            containment_radius_km: 10 
           },
           advisory: data.advisory || 'Initiate ring vaccination and active sector containment.'
         };
@@ -503,7 +452,6 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
     }
   }
 
-  // Deterministic local engine fallback
   const surveillanceScore = Math.min(100, Math.round((cases / 15) * 100));
   const environmentalScore = 32;
   const finalScore = Math.round((surveillanceScore * 0.6) + (environmentalScore * 0.4));

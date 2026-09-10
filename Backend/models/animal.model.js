@@ -2,7 +2,7 @@ const db = require('../config/db');
 const { validateInaphTag } = require('../utils/tagValidator');
 
 const Animal = {
-  // Create a new animal record
+  
   async create({ herd_id, tag_id, species, age_years, date_of_birth }) {
     let cleanTag = null;
     if (tag_id !== undefined && tag_id !== null && String(tag_id).trim() !== '') {
@@ -31,7 +31,6 @@ const Animal = {
     return rows[0];
   },
 
-  // Get all animals with aggregated vaccination pedigree, optionally filtered
   async findAll({ herd_id, species, owner_id, district } = {}) {
     let queryText = `
       SELECT a.id, a.herd_id, a.tag_id, a.species, a.age_years, a.date_of_birth, a.created_at,
@@ -86,7 +85,6 @@ const Animal = {
     return rows;
   },
 
-  // Get an animal by ID (with vaccination history included)
   async findById(id) {
     const queryText = `
       SELECT a.id, a.herd_id, a.tag_id, a.species, a.age_years, a.date_of_birth, a.created_at,
@@ -112,7 +110,6 @@ const Animal = {
     return rows[0] || null;
   },
 
-  // Update animal details
   async update(id, { herd_id, tag_id, species, age_years, date_of_birth }) {
     let cleanTag = tag_id;
     if (tag_id !== undefined && tag_id !== null && String(tag_id).trim() !== '') {
@@ -140,7 +137,6 @@ const Animal = {
     return rows[0] || null;
   },
 
-  // Delete animal (with safe cascade)
   async delete(id) {
     await db.query('UPDATE reports SET animal_id = NULL WHERE animal_id = $1;', [id]);
     await db.query('DELETE FROM vaccinations WHERE animal_id = $1;', [id]);

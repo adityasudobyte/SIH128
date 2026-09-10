@@ -13,19 +13,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional, Tuple
 
-# 1. Block TF from claiming excess CPU memory threads
 os.environ["TF_NUM_INTEROP_THREADS"] = "1"
 os.environ["TF_NUM_INTRAOP_THREADS"] = "1"
 
-# 2. Import only the lightweight inference engine
 try:
-    # 1. Render will use this (Linux, lightweight, prevents OOM)
     import tflite_runtime.interpreter as tflite  # pyright: ignore[reportMissingImports]
 except ImportError:
-    # 2. Your local Windows PC will fallback to this if tflite-runtime isn't installed
     from tensorflow import lite as tflite
 
-# Explicitly load .env from the parent directory
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 app = FastAPI(title="LiveStock ML Microservice")
@@ -37,11 +32,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Load Core Symptom Model
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "live_models_calibrated.pkl")
 model_artifact = joblib.load(MODEL_PATH) if os.path.exists(MODEL_PATH) else None
 
-# Load NADRES Historical Geospatial Risk Model
 GEO_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "ml_models", "geo_risk_model.pkl")
 geo_model_artifact = joblib.load(GEO_MODEL_PATH) if os.path.exists(GEO_MODEL_PATH) else None
 
@@ -82,25 +75,19 @@ geo_model_valid, geo_model_validation_reason = _validate_geo_artifact(
     geo_model_artifact
 )
 
-# Load Vision Model (TFLite)
 VISION_MODEL_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ml_models", "vision_model_v2.tflite"))
 vision_interpreter = None
 
 if os.path.exists(VISION_MODEL_PATH):
-    # The file is now uncorrupted, so we can safely use the native memory-mapped path reader
     vision_interpreter = tflite.Interpreter(model_path=VISION_MODEL_PATH)
     vision_interpreter.allocate_tensors()
 
     VISION_INPUT_DETAILS = vision_interpreter.get_input_details()
     VISION_OUTPUT_DETAILS = vision_interpreter.get_output_details()
 
-# Roboflow Configuration (Fallback)
 ROBOFLOW_MODEL_ID = "bovine-disease-detection-combined/1"
 
 
-# -----------------
-# Pydantic Schemas
-# -----------------
 class SymptomReport(BaseModel):
     species: str
     temperature: float = 102.0
@@ -136,8 +123,6 @@ class RiskRequest(BaseModel):
     longitude: float
     disease: str
     local_cases_reported: int = Field(default=0, ge=0)
-    # Preferred: send the district selected/known by the frontend.
-    # If omitted, /outbreak-risk attempts coordinate-based district resolution.
     district: Optional[str] = None
 
 class AdvisoryRequest(BaseModel):
@@ -150,9 +135,6 @@ class AdvisoryResponse(BaseModel):
     advisories: dict
 
 
-# -----------------
-# Geospatial helpers
-# -----------------
 
 def _normalise_lookup_text(value: Optional[str]) -> str:
     """Normalize district/disease strings for case-insensitive matching."""
@@ -184,7 +166,6 @@ def _canonical_district_name(candidate: Optional[str]) -> Optional[str]:
     if normalized in exact:
         return exact[normalized]
 
-    # Common naming variants returned by geocoders/frontend forms.
     aliases = {
         "mysuru": "Mysore",
         "belagavi": "Belgaum",
@@ -200,7 +181,6 @@ def _canonical_district_name(candidate: Optional[str]) -> Optional[str]:
     if alias_target and _normalise_lookup_text(alias_target) in exact:
         return exact[_normalise_lookup_text(alias_target)]
 
-    # Conservative containment matching for labels such as "Mysore district".
     for district in supported:
         district_norm = _normalise_lookup_text(district)
         if district_norm and (district_norm in normalized or normalized in district_norm):
@@ -253,9 +233,6 @@ def _resolve_district_from_coordinates(latitude: float, longitude: float) -> Tup
     return None, "unresolved"
 
 
-# -----------------
-# SOP / Knowledge Base
-# -----------------
 DISEASE_SOPS = {
     "foot_and_mouth": {
         "en": "Isolate the animal immediately. Wash blisters with 1% potassium permanganate solution. Do not consume raw milk.",
@@ -290,19 +267,14 @@ DISEASE_SOPS = {
 }
 
 
-# -----------------
-# API Endpoints
-# -----------------
 @app.get("/system-status")
 def system_status():
     """
     Live RAM monitor to ensure the ML service stays under Render's 512MB limit.
     """
-    # 1. Get the RAM consumed specifically by this FastAPI/TFLite Python process
     process = psutil.Process(os.getpid())
     process_ram_mb = process.memory_info().rss / (1024 * 1024)
     
-    # 2. Get the total RAM usage of the entire Render container
     system_memory = psutil.virtual_memory()
     total_system_ram_mb = system_memory.total / (1024 * 1024)
     used_system_ram_mb = system_memory.used / (1024 * 1024)
@@ -312,7 +284,7 @@ def system_status():
         "process_ram_mb": round(process_ram_mb, 2),
         "container_used_ram_mb": round(used_system_ram_mb, 2),
         "container_total_ram_mb": round(total_system_ram_mb, 2),
-        "approaching_oom_limit": process_ram_mb > 400  # Flags true if nearing 512MB
+        "approaching_oom_limit": process_ram_mb > 400
     }
 
 @app.get("/health")
@@ -377,47 +349,6 @@ async def analyze_symptoms(report: FarmerReport):
     fusion_status = "symptom_only"
     vision_pred = (report.vision_prediction or "").strip().lower()
 
-    # ---------------------------------------------------------
-    # MULTIMODAL FUSION
-    # ---------------------------------------------------------
-    # The two models have different capabilities, so they are
-    # intentionally NOT treated as equally reliable for every class.
-    #
-    # Vision model classes:
-    #   - foot_and_mouth
-    #   - lumpy_virus
-    #   - healthy
-    #
-    # Clinical RF classes:
-    #   - foot_and_mouth
-    #   - lumpy_virus
-    #   - anthrax
-    #   - blackleg
-    #   - pneumonia
-    #
-    # Fusion policy:
-    #
-    # 1. If both models agree:
-    #       -> use the shared prediction
-    #       -> add +0.10 confidence, capped at 0.99
-    #
-    # 2. If vision predicts FMD or LSD:
-    #       -> vision has priority
-    #       -> this is the preferred modality for these diseases
-    #
-    # 3. If vision predicts HEALTHY:
-    #       -> RF has priority ONLY when it predicts Anthrax,
-    #          Blackleg, or Pneumonia with confidence >= threshold
-    #       -> otherwise retain Healthy from vision
-    #       -> an RF FMD/LSD prediction does NOT override Healthy
-    #          because vision is the preferred modality for FMD/LSD
-    #
-    # 4. If vision is unavailable:
-    #       -> use RF when confidence >= threshold
-    #       -> otherwise return Unknown
-    #
-    # 5. Model disagreement is conflicting evidence, not proof
-    #    of co-infection.
 
     secondary_suspected_condition = None
     fusion_status = "symptom_only"
@@ -438,22 +369,12 @@ async def analyze_symptoms(report: FarmerReport):
 
     if vision_pred and vision_pred != "unknown":
 
-        # -----------------------------------------------------
-        # CASE 1: Both models agree
-        # -----------------------------------------------------
         if vision_pred == symptom_pred:
             predicted_class = vision_pred
             fusion_status = "models_agree"
 
-            # This is an operational confidence adjustment,
-            # not a mathematically recalculated probability.
             max_prob = min(0.99, max_prob + 0.10)
 
-        # -----------------------------------------------------
-        # CASE 2: Vision predicts FMD or LSD
-        #
-        # Vision is the preferred modality for these diseases.
-        # -----------------------------------------------------
         elif vision_pred in VISION_PRIORITY_DISEASES:
             predicted_class = vision_pred
 
@@ -466,13 +387,8 @@ async def analyze_symptoms(report: FarmerReport):
             else:
                 fusion_status = "vision_priority_conflict"
 
-        # -----------------------------------------------------
-        # CASE 3: Vision predicts Healthy
-        # -----------------------------------------------------
         elif vision_pred == "healthy":
 
-            # RF is preferred for Anthrax, Blackleg and Pneumonia
-            # when it is sufficiently confident.
             if (
                 symptom_pred in RF_PRIORITY_DISEASES
                 and max_prob >= confidence_threshold
@@ -480,7 +396,6 @@ async def analyze_symptoms(report: FarmerReport):
                 predicted_class = symptom_pred
                 fusion_status = "rf_priority_over_vision_healthy"
 
-            # RF FMD/LSD does not override a Healthy vision result.
             elif symptom_pred in VISION_PRIORITY_DISEASES:
                 predicted_class = "healthy"
 
@@ -489,21 +404,14 @@ async def analyze_symptoms(report: FarmerReport):
                 else:
                     fusion_status = "vision_healthy_rf_fmd_lsd_low_confidence"
 
-            # Low-confidence RF disease -> trust Vision Healthy.
             elif max_prob < confidence_threshold:
                 predicted_class = "healthy"
                 fusion_status = "vision_healthy_rf_low_confidence"
 
-            # Future-proofing for an unexpected RF class.
             else:
                 predicted_class = "healthy"
                 fusion_status = "vision_healthy_conflicting_evidence"
 
-        # -----------------------------------------------------
-        # CASE 4: Future/non-standard vision class.
-        #
-        # Give a high-confidence RF priority disease precedence.
-        # -----------------------------------------------------
         elif (
             symptom_pred in RF_PRIORITY_DISEASES
             and max_prob >= confidence_threshold
@@ -511,25 +419,16 @@ async def analyze_symptoms(report: FarmerReport):
             predicted_class = symptom_pred
             fusion_status = "rf_priority_conflict"
 
-        # -----------------------------------------------------
-        # CASE 5: Generic disagreement + low RF confidence
-        # -----------------------------------------------------
         elif max_prob < confidence_threshold:
             predicted_class = vision_pred
             fusion_status = "vision_primary_symptom_low_confidence"
             max_prob = max(max_prob, 0.70)
 
-        # -----------------------------------------------------
-        # CASE 6: Generic disagreement + high RF confidence
-        # -----------------------------------------------------
         else:
             predicted_class = symptom_pred
             secondary_suspected_condition = vision_pred
             fusion_status = "rf_primary_conflicting_vision"
 
-    # ---------------------------------------------------------
-    # CASE 7: No vision prediction
-    # ---------------------------------------------------------
     elif max_prob < confidence_threshold:
         predicted_class = "unknown"
         fusion_status = "below_symptom_threshold"
@@ -572,8 +471,6 @@ async def analyze_symptoms(report: FarmerReport):
         "prediction": {
             "disease": predicted_class,
             "secondary_suspected_condition": secondary_suspected_condition,
-            # Kept as a backwards-compatible alias for the existing frontend.
-            # It is no longer treated as proof of co-infection.
             "secondary_complication": secondary_suspected_condition,
             "confidence_score": round(max_prob, 2),
             "acceptance_threshold": round(confidence_threshold, 2),
@@ -603,23 +500,18 @@ async def predict_image(file: UploadFile = File(...)):
         if len(image_bytes) == 0:
             raise HTTPException(status_code=400, detail="Empty image file uploaded.")
         
-        # 1. Reject large uploads to prevent memory spikes
-        if len(image_bytes) > 10 * 1024 * 1024:  # 10 MB limit
+        if len(image_bytes) > 10 * 1024 * 1024:
             raise HTTPException(status_code=413, detail="Image exceeds 10MB limit.")
 
-        # 2. Decode and resize inside context manager
         with Image.open(io.BytesIO(image_bytes)) as im:
             img = im.convert('RGB').resize((224, 224))
         
-        # Free raw bytes before converting to float array
         del image_bytes
 
-        # 3. Convert to float32 NumPy array
         img_array = np.asarray(img, dtype=np.float32)
         del img
         input_data = np.expand_dims(img_array, axis=0)
 
-        # 4. Invoke local model
         vision_interpreter.set_tensor(VISION_INPUT_DETAILS[0]['index'], input_data)
         vision_interpreter.invoke()
         predictions = vision_interpreter.get_tensor(VISION_OUTPUT_DETAILS[0]['index'])[0]
@@ -653,7 +545,6 @@ async def predict_image(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=f"Image processing failed: {str(e)}")
 
     finally:
-        # Crucial: Releases temp files on Render's disk
         await file.close()
 
 @app.post("/outbreak-risk")
@@ -732,8 +623,6 @@ async def calculate_outbreak_risk(payload: RiskRequest):
         incoming_disease = str(payload.disease).strip()
         incoming_key = _normalise_lookup_text(incoming_disease)
 
-        # Application -> NADRES disease names. Never map haemorrhagic
-        # septicaemia to pneumonia; they are separate diseases.
         app_to_nadres = {
             "foot and mouth": "foot_and_mouth",
             "foot_and_mouth": "foot_and_mouth",
@@ -761,8 +650,6 @@ async def calculate_outbreak_risk(payload: RiskRequest):
 
         disease_supported = disease_name in supported_diseases
 
-        # Prefer an explicit frontend district. If absent, resolve it from
-        # coordinates. Never invent a default district.
         district_source = "request"
         district_name = _canonical_district_name(payload.district)
 
@@ -830,7 +717,6 @@ async def calculate_outbreak_risk(payload: RiskRequest):
                     f"NADRES ML inference unavailable: {str(model_error)}"
                 )
 
-        # Operational heuristic. This is not an ML probability.
         surveillance_score = min(int(round((payload.local_cases_reported / 20.0) * 100)), 100)
 
         if ml_score is not None:

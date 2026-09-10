@@ -2,14 +2,10 @@ const notificationService = require('../services/notificationService');
 const { Report } = require('../models/report.model');
 const Outbreak = require('../models/outbreak.model');
 
-/**
- * Send Emergency Advisory SMS to a specific farmer (Vet-only)
- */
 exports.sendFarmerSms = async (req, res, next) => {
   try {
     const { report_id, phone, disease, advisory, farmer_name } = req.body;
 
-    // Fetch report details if report_id provided
     let recipientPhone = phone;
     let diseaseName = disease;
     let advisoryText = advisory;
@@ -36,9 +32,6 @@ exports.sendFarmerSms = async (req, res, next) => {
   }
 };
 
-/**
- * Broadcast Outbreak Containment SMS to all farmers in containment zone (Vet/Admin only)
- */
 exports.broadcastOutbreakSms = async (req, res, next) => {
   try {
     const { outbreak_id, disease, district, block, radius_km } = req.body;

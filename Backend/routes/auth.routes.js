@@ -4,13 +4,11 @@ const passport = require('../config/passport');
 const authController = require('../controllers/auth.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 
-// Phone + OTP routes (Farmer & Vet)
 router.post('/otp/send', authController.sendOtp);
 router.post('/send-otp', authController.sendOtp);
 router.post('/otp/verify', authController.verifyOtp);
 router.post('/verify-otp', authController.verifyOtp);
 
-// Google OAuth routes (Vet Officials only)
 router.get(
   '/google',
   passport.authenticate('google', {
@@ -56,11 +54,9 @@ router.get('/google/failure', (req, res) => {
   `);
 });
 
-// Dev token route for seamless UI testing
 router.post('/dev-token', authController.getDevToken);
 router.get('/demo-profiles', authController.getDemoProfiles);
 
-// Current User Profile (Protected)
 router.get('/me', authenticateToken, authController.getCurrentUser);
 
 module.exports = router;

@@ -16,7 +16,7 @@ const ALLOWED_LAB_RESULTS = ['pending', 'positive', 'negative', 'inconclusive'];
 const ALLOWED_VACCINATION = ['yes', 'no', 'unsure'];
 
 const Report = {
-  // Create a new health report record
+  
   async create({
     reporter_id,
     herd_id,
@@ -39,7 +39,7 @@ const Report = {
     status = 'pending',
     vet_notes = null
   }) {
-    // Validate required fields
+    
     if (!animal_type) {
       throw new Error('animal_type is required');
     }
@@ -154,7 +154,6 @@ const Report = {
     return rows[0];
   },
 
-  // Get all reports with filtering
   async findAll({ reporter_id, herd_id, animal_id, status, district, disease, limit = 50, offset = 0 } = {}) {
     let queryText = `
       SELECT r.id, r.reporter_id, r.herd_id, r.animal_id, r.animal_type, r.symptoms,
@@ -218,7 +217,6 @@ const Report = {
     return rows;
   },
 
-  // Get single report by ID with full laboratory telemetry & audit history
   async findById(id) {
     const queryText = `
       SELECT r.id, r.reporter_id, r.herd_id, r.animal_id, r.animal_type, r.symptoms,
@@ -252,7 +250,6 @@ const Report = {
     const report = rows[0] || null;
     if (!report) return null;
 
-    // Fetch case events audit trail
     const eventsResult = await db.query(`
       SELECT ce.id, ce.report_id, ce.actor_id, ce.event_type, ce.from_status,
              ce.to_status, ce.notes, ce.payload, ce.created_at,
@@ -267,12 +264,10 @@ const Report = {
     return report;
   },
 
-  // Claim case authority by on-duty veterinarian
   async claim(id, vetId, actorName = null) {
     const report = await this.findById(id);
     if (!report) throw new Error(`Report with ID ${id} not found`);
 
-    // Advance status to 'reviewed' if currently 'pending'
     const newStatus = report.status === 'pending' ? 'reviewed' : report.status;
 
     await db.query(`
@@ -283,7 +278,6 @@ const Report = {
       WHERE id = $3;
     `, [vetId, newStatus, id]);
 
-    // Record in case_events audit log
     await db.query(`
       INSERT INTO case_events (report_id, actor_id, event_type, from_status, to_status, notes)
       VALUES ($1, $2, 'case_claimed', $3, $4, $5);
@@ -298,7 +292,6 @@ const Report = {
     return this.findById(id);
   },
 
-  // Release case authority (reassign back to pool)
   async release(id, actorId, reason = 'Released back to open triage pool') {
     const report = await this.findById(id);
     if (!report) throw new Error(`Report with ID ${id} not found`);
@@ -324,7 +317,6 @@ const Report = {
     return this.findById(id);
   },
 
-  // Update status and/or vet_notes with case_events audit logging
   async updateStatus(id, statusOrOptions, optionalVetNotes, optionalActorId = null) {
     let status = null;
     let vetNotes = null;
@@ -370,7 +362,6 @@ const Report = {
       `;
       await db.query(queryText, params);
 
-      // Audit status transition in case_events
       await db.query(`
         INSERT INTO case_events (report_id, actor_id, event_type, from_status, to_status, notes)
         VALUES ($1, $2, 'status_change', $3, $4, $5);
@@ -386,7 +377,6 @@ const Report = {
     return this.findById(id);
   },
 
-  // 1. Record Clinical Sample Collection
   async recordLabSample(id, {
     sample_id,
     sample_type = 'blood',
@@ -421,7 +411,6 @@ const Report = {
       id
     ]);
 
-    // Record Case Event Audit
     await db.query(`
       INSERT INTO case_events (report_id, actor_id, event_type, from_status, to_status, notes, payload)
       VALUES ($1, $2, 'sample_collected', $3, 'sample_collected', $4, $5);
@@ -436,7 +425,6 @@ const Report = {
     return this.findById(id);
   },
 
-  // 2. Record Lab Referral
   async recordLabReferral(id, {
     lab_name,
     referral_number,
@@ -473,7 +461,6 @@ const Report = {
       id
     ]);
 
-    // Record Case Event Audit
     await db.query(`
       INSERT INTO case_events (report_id, actor_id, event_type, from_status, to_status, notes, payload)
       VALUES ($1, $2, 'lab_referred', $3, 'awaiting_lab_report', $4, $5);
@@ -488,7 +475,6 @@ const Report = {
     return this.findById(id);
   },
 
-  // 3. Record Lab Result
   async recordLabResult(id, {
     lab_result,
     confirmed_disease = null,
@@ -512,7 +498,6 @@ const Report = {
     const effDate = result_date ? new Date(result_date) : new Date();
     const effEnteredBy = entered_by_id || actor_id || null;
 
-    // If case is already resolved or escalated, do not revert status backwards
     const targetStatus = (report.status === 'resolved' || report.status === 'escalated')
       ? report.status
       : 'lab_report_received';
@@ -537,7 +522,6 @@ const Report = {
       id
     ]);
 
-    // Record Case Event Audit
     await db.query(`
       INSERT INTO case_events (report_id, actor_id, event_type, from_status, to_status, notes, payload)
       VALUES ($1, $2, 'lab_result_entered', $3, $4, $5, $6);
@@ -553,7 +537,6 @@ const Report = {
     return this.findById(id);
   },
 
-  // Get Case Events for Audit Trail
   async getCaseEvents(report_id) {
     const { rows } = await db.query(`
       SELECT ce.id, ce.report_id, ce.actor_id, ce.event_type, ce.from_status,
@@ -567,7 +550,6 @@ const Report = {
     return rows;
   },
 
-  // Delete a report
   async delete(id) {
     const queryText = `DELETE FROM reports WHERE id = $1 RETURNING id;`;
     const { rows } = await db.query(queryText, [id]);

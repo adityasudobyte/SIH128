@@ -1,9 +1,3 @@
-/**
- * notificationService.js — Isolated SMS & Advisory Notification Delivery
- * 
- * Provides mock delivery and console logging for hackathon/prototype demo.
- * Easily swapped for real SMS gateways (Twilio, MSG91, Fast2SMS) in production.
- */
 
 async function sendFarmerAdvisorySms({ phone, reportId, disease, advisory, farmerName }) {
   const cleanPhone = phone || '+91 98000 00000';

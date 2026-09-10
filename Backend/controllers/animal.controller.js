@@ -3,7 +3,6 @@ const Herd = require('../models/herd.model');
 const Vaccination = require('../models/vaccination.model');
 const db = require('../config/db');
 
-// Create a new animal (with auto-provisioning herd & optional initial vaccine)
 exports.createAnimal = async (req, res, next) => {
   try {
     let { herd_id, tag_id, species, age_years, date_of_birth, initial_vaccine, vaccine_name, vaccine_date } = req.body;
@@ -22,7 +21,6 @@ exports.createAnimal = async (req, res, next) => {
       });
     }
 
-    // Auto-resolve or create herd for farmer
     if (!herd_id && req.user) {
       const existingHerd = await db.query('SELECT id FROM herds WHERE owner_id = $1 LIMIT 1', [req.user.id]);
       if (existingHerd.rows.length > 0) {
@@ -40,7 +38,6 @@ exports.createAnimal = async (req, res, next) => {
       }
     }
 
-    // If still no herd_id (guest farmer fallback), associate with first available or default herd
     if (!herd_id) {
       const fallbackHerd = await db.query('SELECT id FROM herds LIMIT 1');
       if (fallbackHerd.rows.length > 0) {
@@ -65,7 +62,6 @@ exports.createAnimal = async (req, res, next) => {
       date_of_birth
     });
 
-    // Optional Initial Vaccine attachment
     const vacName = initial_vaccine || vaccine_name;
     if (vacName && vacName.trim()) {
       try {
@@ -90,7 +86,6 @@ exports.createAnimal = async (req, res, next) => {
   }
 };
 
-// Get all animals (role-based: farmer sees only own animals, vet sees animals in district)
 exports.getAnimals = async (req, res, next) => {
   try {
     const { herd_id, species, owner_id, district } = req.query;
@@ -122,7 +117,6 @@ exports.getAnimals = async (req, res, next) => {
   }
 };
 
-// Get a single animal by ID with vaccination history
 exports.getAnimalById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -143,7 +137,6 @@ exports.getAnimalById = async (req, res, next) => {
   }
 };
 
-// Update animal
 exports.updateAnimal = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -175,7 +168,6 @@ exports.updateAnimal = async (req, res, next) => {
   }
 };
 
-// Delete animal
 exports.deleteAnimal = async (req, res, next) => {
   try {
     const { id } = req.params;

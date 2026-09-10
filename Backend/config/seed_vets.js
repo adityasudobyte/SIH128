@@ -1,16 +1,13 @@
 const db = require('./db');
 
 async function seedVets() {
-  console.log('Running Phase 5 prep migration: adding email column and seeding vet accounts...');
+  console.log('Verifying schema and seeding vet accounts...');
 
-  // 1. Add email column to users table if not exists
   await db.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(255) UNIQUE;`);
   console.log('Added (or verified) email column in users table.');
 
-  // 2. Clean up old placeholder vet if present
   await db.query(`DELETE FROM users WHERE email = 'abc@gmail.com';`);
 
-  // 3. Provision real Veterinary Officers across sectors
   const vets = [
     { name: 'Akash Jalui', phone: '+919874470985', email: 'akashjalui05@gmail.com', block: 'Bally', district: 'Howrah' },
     { name: 'Rajrup Mukherjee', phone: '+917980670988', email: 'rajrupmukherjee2005@gmail.com', block: 'Baramati', district: 'Pune' },
@@ -44,7 +41,6 @@ async function seedVets() {
     }
   }
 
-  // 4. Verify all registered vets
   const { rows } = await db.query(`SELECT id, name, phone, email, role, block, district FROM users WHERE role = 'vet' ORDER BY id ASC;`);
   console.log('\n--- ACTIVE VETERINARY OFFICERS IN PASHURAKSHA ---');
   console.table(rows);

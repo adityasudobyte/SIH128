@@ -1,6 +1,5 @@
 const Herd = require('../models/herd.model');
 
-// Create a new herd
 exports.createHerd = async (req, res, next) => {
   try {
     const { owner_id, animal_type, animal_count, village, block, district, latitude, longitude } = req.body;
@@ -31,7 +30,6 @@ exports.createHerd = async (req, res, next) => {
   }
 };
 
-// Get all herds (role-based: farmer sees only own herds, vet sees herds in district, supports ?q= search)
 exports.getHerds = async (req, res, next) => {
   try {
     const { owner_id, district, q, searchQuery } = req.query;
@@ -64,7 +62,6 @@ exports.getHerds = async (req, res, next) => {
   }
 };
 
-// Get a single herd by ID
 exports.getHerdById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -89,7 +86,6 @@ exports.getHerdById = async (req, res, next) => {
   }
 };
 
-// Update a herd
 exports.updateHerd = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -123,7 +119,6 @@ exports.updateHerd = async (req, res, next) => {
   }
 };
 
-// Delete a herd
 exports.deleteHerd = async (req, res, next) => {
   try {
     const { id } = req.params;

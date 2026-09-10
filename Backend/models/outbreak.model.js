@@ -1,7 +1,7 @@
 const db = require('../config/db');
 
 const Outbreak = {
-  // Create a new outbreak record
+  
   async create({ disease_id, district, block, case_count, first_reported_at, status = 'active' }) {
     const queryText = `
       INSERT INTO outbreaks (disease_id, district, block, case_count, first_reported_at, status, created_at)
@@ -13,7 +13,6 @@ const Outbreak = {
     return rows[0];
   },
 
-  // Get all outbreaks with optional filters, real cluster centroids, and 10 km radius
   async findAll({ status, district, disease_id } = {}) {
     let queryText = `
       SELECT o.id, o.disease_id, d.name AS disease_name, o.district, o.block, 
@@ -70,7 +69,6 @@ const Outbreak = {
     return rows;
   },
 
-  // Get single outbreak by ID with centroid and radius
   async findById(id) {
     const queryText = `
       SELECT o.id, o.disease_id, d.name AS disease_name, o.district, o.block, 
@@ -102,7 +100,6 @@ const Outbreak = {
     return rows[0] || null;
   },
 
-  // Find existing active outbreak for same district/block
   async findActiveByLocation({ district, block, disease_id }) {
     let queryText = `
       SELECT id, disease_id, district, block, case_count, first_reported_at, status, created_at
@@ -137,7 +134,6 @@ const Outbreak = {
     return rows[0] || null;
   },
 
-  // Update case count or status
   async update(id, { case_count, status }) {
     const queryText = `
       UPDATE outbreaks
@@ -150,7 +146,6 @@ const Outbreak = {
     return rows[0] || null;
   },
 
-  // Update status only
   async updateStatus(id, status) {
     const queryText = `
       UPDATE outbreaks

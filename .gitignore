@@ -4,6 +4,7 @@ venv/
 env/
 ENV/
 backend/venv/
+Backend/venv/
 ml_service/venv/
 
 # Python Bytecode & Caches
@@ -20,42 +21,56 @@ ml_service/ml_models/*.csv
 node_modules/
 **/node_modules/
 dist/
+**/dist/
 build/
 *.log
 
 # Secrets & Local Configs
 .env
 .env.local
-.env.*
-*.env
+.env.production
 backend/.env
 Backend/.env
-backend/core/.env
+frontend/.env
+frontend/.env.local
+*.env
+!*.env.example
+!**/.env.example
 
-# Scratch & Temporary Backend Tests
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.vercel
+frontend/.vercel/
+
+# Local temporary test and inspection scripts
+Backend/scripts/check_*.js
+Backend/scripts/inspect_*.js
+Backend/scripts/test_*.js
+Backend/scripts/run_tag_tests.js
+Backend/scripts/verify_tag_api.js
 Backend/tests/
-backend/tests/
-**/brain.md
 scratch/
 test_*.js
 inspect_*.js
 *.tmp
 *.bak
 
-# Local Frontend (kept local)
-frontend/
-
-# Local Uploads & Databases
-backend/uploads/
-uploads/
-*.db
-*.sqlite3
-
-# OS & Editor Files
-.DS_Store
-Thumbs.db
-.vscode/*
-!.vscode/settings.json
-.idea/
-.vercel
-.env*
+# Internal Documentation, Reports & Generated PDFs
+*.pdf
+PASHURAKSHA_*.html
+Backend/*.html
+generate_pdf.js
+Brain.md
+**/Brain.md
+**/brain.md
+PASHURAKSHA_*.md
+PashuRaksha*.md
+PROJECT_CHANGES_AND_FEATURES.md
+bug_report*.md
+lab_spec*.md
+pashuraksha_audit.md
+Backend/DATABASE_AND_BACKEND_MASTER_GUIDE.md
+pashuapp-main (1)/

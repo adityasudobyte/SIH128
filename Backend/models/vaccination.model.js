@@ -1,7 +1,7 @@
 const db = require('../config/db');
 
 const Vaccination = {
-  // Record a vaccination
+  
   async create({ animal_id, vaccine_name, date_given, next_due_date, administered_by }) {
     const queryText = `
       INSERT INTO vaccinations (animal_id, vaccine_name, date_given, next_due_date, administered_by)
@@ -19,7 +19,6 @@ const Vaccination = {
     return rows[0];
   },
 
-  // Get all vaccinations, optionally filtered by animal_id
   async findAll({ animal_id } = {}) {
     let queryText = `
       SELECT id, animal_id, vaccine_name, date_given, next_due_date, administered_by, created_at
@@ -38,7 +37,6 @@ const Vaccination = {
     return rows;
   },
 
-  // Get single vaccination by ID
   async findById(id) {
     const queryText = `
       SELECT id, animal_id, vaccine_name, date_given, next_due_date, administered_by, created_at
@@ -49,7 +47,6 @@ const Vaccination = {
     return rows[0] || null;
   },
 
-  // Update vaccination
   async update(id, { animal_id, vaccine_name, date_given, next_due_date, administered_by }) {
     const queryText = `
       UPDATE vaccinations
@@ -66,7 +63,6 @@ const Vaccination = {
     return rows[0] || null;
   },
 
-  // Delete vaccination
   async delete(id) {
     const queryText = `DELETE FROM vaccinations WHERE id = $1 RETURNING id;`;
     const { rows } = await db.query(queryText, [id]);

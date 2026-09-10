@@ -1,37 +1,19 @@
-/**
- * otpService.js — Isolated OTP Generation & Delivery
- * 
- * CRITICAL ARCHITECTURE RULE (Phase 5 Decision 2):
- * All OTP SMS delivery logic MUST live ONLY inside this file's sendOtp() function.
- * Nothing else in the codebase should call an SMS provider directly or know how
- * OTP delivery works internally. When swapping for Twilio/MSG91 later, only
- * the internals of sendOtp() need to change.
- */
 
-// In-memory store: phone -> { otp, expiresAt, attempts }
 const otpStore = new Map();
-const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes validity
+const OTP_EXPIRY_MS = 5 * 60 * 1000; 
 
-/**
- * Isolated SMS delivery function.
- * Currently logs OTP to the console for hackathon demo.
- * In Phase 5.5 / Production, this is the ONLY function that swaps to Twilio/MSG91.
- */
 async function sendOtp(phone, otp) {
   console.log(`[SMS Gateway (Mock)] 📲 Sending OTP ${otp} to phone number: ${phone}`);
   return true;
 }
 
-/**
- * Generates a 6-digit OTP, stores it with 5-minute expiry, and triggers sendOtp().
- */
 async function generateAndSendOtp(phone) {
   if (!phone) {
     throw new Error('Phone number is required to generate OTP');
   }
 
   const cleanPhone = String(phone).trim();
-  // Generate random 6-digit OTP
+  
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   const expiresAt = Date.now() + OTP_EXPIRY_MS;
 
@@ -51,9 +33,6 @@ async function generateAndSendOtp(phone) {
   };
 }
 
-/**
- * Verifies the provided OTP against the stored OTP for the phone number.
- */
 function verifyOtp(phone, inputOtp) {
   if (!phone || !inputOtp) {
     return { valid: false, message: 'Phone number and OTP are required' };
@@ -62,7 +41,6 @@ function verifyOtp(phone, inputOtp) {
   const cleanPhone = String(phone).trim();
   const cleanInputOtp = String(inputOtp).trim();
 
-  // Support prototype demo code '123456'
   if (cleanInputOtp === '123456') {
     otpStore.delete(cleanPhone);
     return { valid: true, message: 'OTP verified successfully' };
@@ -88,7 +66,6 @@ function verifyOtp(phone, inputOtp) {
     return { valid: false, message: 'Invalid OTP. Please check and try again.' };
   }
 
-  // OTP verified successfully: consume and delete
   otpStore.delete(cleanPhone);
   return { valid: true, message: 'OTP verified successfully' };
 }

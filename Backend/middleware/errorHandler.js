@@ -1,4 +1,4 @@
-// Centralized error handling middleware
+
 const errorHandler = (err, req, res, next) => {
   console.error('Error occurred:', err.stack || err);
 
