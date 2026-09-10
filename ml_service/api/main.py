@@ -377,19 +377,159 @@ async def analyze_symptoms(report: FarmerReport):
     fusion_status = "symptom_only"
     vision_pred = (report.vision_prediction or "").strip().lower()
 
-    # Multimodal fusion: disagreement is conflicting evidence, not proof of co-infection.
+    # ---------------------------------------------------------
+    # MULTIMODAL FUSION
+    # ---------------------------------------------------------
+    # The two models have different capabilities, so they are
+    # intentionally NOT treated as equally reliable for every class.
+    #
+    # Vision model classes:
+    #   - foot_and_mouth
+    #   - lumpy_virus
+    #   - healthy
+    #
+    # Clinical RF classes:
+    #   - foot_and_mouth
+    #   - lumpy_virus
+    #   - anthrax
+    #   - blackleg
+    #   - pneumonia
+    #
+    # Fusion policy:
+    #
+    # 1. If both models agree:
+    #       -> use the shared prediction
+    #       -> add +0.10 confidence, capped at 0.99
+    #
+    # 2. If vision predicts FMD or LSD:
+    #       -> vision has priority
+    #       -> this is the preferred modality for these diseases
+    #
+    # 3. If vision predicts HEALTHY:
+    #       -> RF has priority ONLY when it predicts Anthrax,
+    #          Blackleg, or Pneumonia with confidence >= threshold
+    #       -> otherwise retain Healthy from vision
+    #       -> an RF FMD/LSD prediction does NOT override Healthy
+    #          because vision is the preferred modality for FMD/LSD
+    #
+    # 4. If vision is unavailable:
+    #       -> use RF when confidence >= threshold
+    #       -> otherwise return Unknown
+    #
+    # 5. Model disagreement is conflicting evidence, not proof
+    #    of co-infection.
+
+    secondary_suspected_condition = None
+    fusion_status = "symptom_only"
+
+    vision_pred = (report.vision_prediction or "").strip().lower()
+    symptom_pred = raw_symptom_class.strip().lower()
+
+    VISION_PRIORITY_DISEASES = {
+        "foot_and_mouth",
+        "lumpy_virus",
+    }
+
+    RF_PRIORITY_DISEASES = {
+        "anthrax",
+        "blackleg",
+        "pneumonia",
+    }
+
     if vision_pred and vision_pred != "unknown":
-        if vision_pred == raw_symptom_class:
+
+        # -----------------------------------------------------
+        # CASE 1: Both models agree
+        # -----------------------------------------------------
+        if vision_pred == symptom_pred:
+            predicted_class = vision_pred
             fusion_status = "models_agree"
+
+            # This is an operational confidence adjustment,
+            # not a mathematically recalculated probability.
             max_prob = min(0.99, max_prob + 0.10)
+
+        # -----------------------------------------------------
+        # CASE 2: Vision predicts FMD or LSD
+        #
+        # Vision is the preferred modality for these diseases.
+        # -----------------------------------------------------
+        elif vision_pred in VISION_PRIORITY_DISEASES:
+            predicted_class = vision_pred
+
+            if symptom_pred in RF_PRIORITY_DISEASES:
+                if max_prob >= confidence_threshold:
+                    secondary_suspected_condition = symptom_pred
+                    fusion_status = "vision_priority_conflict"
+                else:
+                    fusion_status = "vision_priority_rf_low_confidence"
+            else:
+                fusion_status = "vision_priority_conflict"
+
+        # -----------------------------------------------------
+        # CASE 3: Vision predicts Healthy
+        # -----------------------------------------------------
+        elif vision_pred == "healthy":
+
+            # RF is preferred for Anthrax, Blackleg and Pneumonia
+            # when it is sufficiently confident.
+            if (
+                symptom_pred in RF_PRIORITY_DISEASES
+                and max_prob >= confidence_threshold
+            ):
+                predicted_class = symptom_pred
+                fusion_status = "rf_priority_over_vision_healthy"
+
+            # RF FMD/LSD does not override a Healthy vision result.
+            elif symptom_pred in VISION_PRIORITY_DISEASES:
+                predicted_class = "healthy"
+
+                if max_prob >= confidence_threshold:
+                    fusion_status = "vision_healthy_priority_over_rf_fmd_lsd"
+                else:
+                    fusion_status = "vision_healthy_rf_fmd_lsd_low_confidence"
+
+            # Low-confidence RF disease -> trust Vision Healthy.
+            elif max_prob < confidence_threshold:
+                predicted_class = "healthy"
+                fusion_status = "vision_healthy_rf_low_confidence"
+
+            # Future-proofing for an unexpected RF class.
+            else:
+                predicted_class = "healthy"
+                fusion_status = "vision_healthy_conflicting_evidence"
+
+        # -----------------------------------------------------
+        # CASE 4: Future/non-standard vision class.
+        #
+        # Give a high-confidence RF priority disease precedence.
+        # -----------------------------------------------------
+        elif (
+            symptom_pred in RF_PRIORITY_DISEASES
+            and max_prob >= confidence_threshold
+        ):
+            predicted_class = symptom_pred
+            fusion_status = "rf_priority_conflict"
+
+        # -----------------------------------------------------
+        # CASE 5: Generic disagreement + low RF confidence
+        # -----------------------------------------------------
         elif max_prob < confidence_threshold:
             predicted_class = vision_pred
             fusion_status = "vision_primary_symptom_low_confidence"
             max_prob = max(max_prob, 0.70)
+
+        # -----------------------------------------------------
+        # CASE 6: Generic disagreement + high RF confidence
+        # -----------------------------------------------------
         else:
-            predicted_class = vision_pred
-            secondary_suspected_condition = raw_symptom_class
-            fusion_status = "conflicting_model_evidence"
+            predicted_class = symptom_pred
+            secondary_suspected_condition = vision_pred
+            fusion_status = "rf_primary_conflicting_vision"
+
+    # ---------------------------------------------------------
+    # CASE 7: No vision prediction
+    # ---------------------------------------------------------
     elif max_prob < confidence_threshold:
         predicted_class = "unknown"
         fusion_status = "below_symptom_threshold"
