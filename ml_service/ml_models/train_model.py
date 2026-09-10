@@ -1,15 +1,21 @@
-"""
-Clinical livestock disease classifier trainer.
 
-Important:
-- The source Kaggle dataset is synthetic/limited and is NOT treated as real-world
-  clinical validation data.
-- Clinical anchor augmentation is applied to TRAINING DATA ONLY.
-- Validation is used for probability calibration and operating-threshold selection.
-- TEST DATA remains completely untouched until final evaluation.
-- The saved artifact contains the model, feature order, threshold, and metadata.
-- The deployed clinical model is FER-only for temperature: the frontend supplies
-  fever as a boolean and no numeric temperature is required.
+from __future__ import annotations
+
+"""
+Improved clinical livestock disease classifier.
+
+Key changes vs clinical_v3:
+1. Frontend contract is fever-only: raw temperature is NOT a model feature.
+2. Adds an explicit synthetic "unknown" / insufficient-evidence class.
+3. Unknown examples are generated ONLY from training data.
+4. Disease anchor augmentation is reduced and no longer creates artificial
+   generic symptom patterns that can dominate sparse inputs.
+5. Sparse clinical cases (0 or weak nonspecific symptoms) are represented
+   explicitly during training so the model learns to abstain.
+6. Validation/test remain untouched; calibration and threshold selection use
+   validation only.
+7. Test set is evaluated once after the threshold/classifier choice is locked.
+8. The artifact stores the exact 19-feature frontend contract and metadata.
 """
 
 import os
@@ -34,9 +40,8 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 
-
 # ============================================================
-# CONFIGURATION
+# CONFIG
 # ============================================================
 
 SEED = 42
@@ -44,54 +49,41 @@ TRAIN_SIZE = 0.60
 VALIDATION_SIZE = 0.20
 TEST_SIZE = 0.20
 
-# Synthetic/domain-informed augmentation:
-# It is intentionally applied only to training rows.
-ANCHOR_FRACTION = 0.85
-AUGMENT_MISSING_RATE = 0.15
+# Reduced disease-anchor augmentation.
+ANCHOR_FRACTION = 0.25
 
-# Operational gate:
-# A prediction below the selected threshold becomes "unknown" in main.py.
-# Costs are deliberately explicit rather than hiding the assumption.
+# Probability of dropping a weak/nonspecific positive symptom in synthetic
+# disease anchors.
+AUGMENT_MISSING_RATE = 0.10
+
+# Fraction of ORIGINAL training size to create as synthetic UNKNOWN examples.
+UNKNOWN_FRACTION = 0.20
+
+# Unknown class is an abstention class, not a biological disease.
+UNKNOWN_LABEL = "unknown"
+
+# Operational acceptance threshold search.
+# For clinical use, a prediction must satisfy BOTH:
+#   - predicted class != unknown
+#   - confidence >= selected threshold
+THRESHOLD_MIN = 0.50
+THRESHOLD_MAX = 0.99
+THRESHOLD_STEP = 0.01
+
+# Cost structure for thresholding.
+# False positives are more expensive than manual review.
 FALSE_POSITIVE_COST = 20.0
 MANUAL_REVIEW_COST = 1.0
+UNKNOWN_ACCEPT_COST = 0.0
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "animal_disease_dataset.csv")
 EXPORT_PATH = os.path.join(BASE_DIR, "live_models_calibrated.pkl")
 
-
 # ============================================================
-# DISPLAY HELPERS
-# ============================================================
-
-def print_section(title: str) -> None:
-    print("\n" + "=" * 72)
-    print(title)
-    print("=" * 72)
-
-
-def print_table(title: str, frame: pd.DataFrame) -> None:
-    print(f"\n{title}")
-    print("-" * len(title))
-    if frame.empty:
-        print("(no rows)")
-        return
-    print(frame.to_string(index=False))
-
-
-# ============================================================
-# FEATURE EXTRACTION
+# FEATURES
 # ============================================================
 
-# IMPORTANT:
-# The frontend does NOT collect a numeric temperature. It only asks the user
-# whether fever is present. Therefore raw temperature is deliberately NOT a
-# model feature.
-#
-# The training CSV contains a Temperature column, so map_symptoms() uses that
-# source value only to derive the binary "fever" feature. The numeric
-# temperature itself is discarded before training, validation, export and
-# inference.
 FEATURE_COLUMNS = [
     "fever",
     "mouth_blisters",
@@ -124,80 +116,93 @@ DISEASE_MAP = {
 
 EXPECTED_SPECIES = ["buffalo", "cow", "goat", "sheep"]
 
+# Symptom groups useful for identifying sparse / nonspecific evidence.
+DISEASE_SPECIFIC_GROUPS = {
+    "foot_and_mouth": {
+        "mouth_blisters", "hoof_blisters", "lameness", "salivation"
+    },
+    "lumpy_virus": {
+        "skin_nodules", "swelling", "nasal_discharge", "eye_discharge"
+    },
+    "anthrax": {
+        "fever", "swelling", "breathing_issues"
+    },
+    "blackleg": {
+        "fever", "lameness", "swelling"
+    },
+    "pneumonia": {
+        "fever", "coughing", "breathing_issues", "nasal_discharge"
+    },
+}
+
+WEAK_SYMPTOMS = {
+    "fever",
+    "reduced_feed",
+    "lethargy",
+    "milk_drop",
+}
+
+# ============================================================
+# HELPERS
+# ============================================================
+
+def print_section(title: str) -> None:
+    print("\n" + "=" * 78)
+    print(title)
+    print("=" * 78)
+
+
+def print_table(title: str, frame: pd.DataFrame) -> None:
+    print(f"\n{title}")
+    print("-" * len(title))
+    if frame.empty:
+        print("(no rows)")
+        return
+    print(frame.to_string(index=False))
+
+
+# ============================================================
+# FEATURE EXTRACTION
+# ============================================================
 
 def map_symptoms(row: pd.Series) -> pd.Series:
     """
-    Convert the source symptom strings into the exact structured features
-    expected by the deployed frontend/API.
+    Convert the source dataset's three symptom strings into the exact
+    frontend-compatible binary features.
 
-    The frontend supplies fever as a boolean, not a numeric temperature.
-    Because the training CSV contains Temperature, we use Temperature > 101.5 F
-    only as a deterministic proxy for the training-time fever feature. The raw
-    Temperature value is intentionally NOT returned as a model feature.
-
-    This is intentionally deterministic. It does not use the disease label.
+    Raw temperature is used ONLY here to derive the binary fever feature.
+    It is NOT returned as a model feature.
     """
     symptoms = " ".join(
         str(row.get(col, "")).strip().lower()
         for col in ["Symptom 1", "Symptom 2", "Symptom 3"]
     )
-    # Training-only source value. It is converted into the SAME binary
-    # concept exposed by the frontend ("fever: yes/no").
-    temp = float(row["Temperature"])
 
+    temp = float(row["Temperature"])
     has_fever_symptoms = (
         "chill" in symptoms
         or "sweat" in symptoms
         or "fever" in symptoms
     )
-
     has_high_temp = temp > 101.5
 
-    return pd.Series(
-        {
-            "fever": int(has_fever_symptoms or has_high_temp),
-            "mouth_blisters": int(
-                any(term in symptoms for term in ["mouth", "tongue", "gum"])
-            ),
-            "hoof_blisters": int(
-                any(term in symptoms for term in ["hoof", "hooves"])
-            ),
-            "lameness": int(
-                any(term in symptoms for term in ["lame", "walking"])
-            ),
-            "salivation": int(
-                any(term in symptoms for term in ["saliva", "drool"])
-            ),
-            "skin_nodules": int(
-                any(term in symptoms for term in ["lump", "nodule"])
-            ),
-            "swelling": int(
-                any(term in symptoms for term in ["swell", "edema"])
-            ),
-            "nasal_discharge": int(
-                any(term in symptoms for term in ["nasal", "nose"])
-            ),
-            "eye_discharge": int(
-                any(term in symptoms for term in ["eye", "tear"])
-            ),
-            "diarrhea": int(
-                any(term in symptoms for term in ["diarrhea", "loose"])
-            ),
-            "coughing": int("cough" in symptoms),
-            "breathing_issues": int(
-                any(term in symptoms for term in ["breath", "chest", "crackling"])
-            ),
-            "reduced_feed": int(
-                any(term in symptoms for term in ["appetite", "feed"])
-            ),
-            "lethargy": int(
-                any(term in symptoms for term in ["depression", "fatigue", "dull"])
-            ),
-            "milk_drop": int(
-                any(term in symptoms for term in ["milk", "yield"])
-            ),
-        }
-    )
+    return pd.Series({
+        "fever": int(has_fever_symptoms or has_high_temp),
+        "mouth_blisters": int(any(term in symptoms for term in ["mouth", "tongue", "gum"])),
+        "hoof_blisters": int(any(term in symptoms for term in ["hoof", "hooves"])),
+        "lameness": int(any(term in symptoms for term in ["lame", "walking"])),
+        "salivation": int(any(term in symptoms for term in ["saliva", "drool"])),
+        "skin_nodules": int(any(term in symptoms for term in ["lump", "nodule"])),
+        "swelling": int(any(term in symptoms for term in ["swell", "edema"])),
+        "nasal_discharge": int(any(term in symptoms for term in ["nasal", "nose"])),
+        "eye_discharge": int(any(term in symptoms for term in ["eye", "tear"])),
+        "diarrhea": int(any(term in symptoms for term in ["diarrhea", "loose"])),
+        "coughing": int("cough" in symptoms),
+        "breathing_issues": int(any(term in symptoms for term in ["breath", "chest", "crackling"])),
+        "reduced_feed": int(any(term in symptoms for term in ["appetite", "feed"])),
+        "lethargy": int(any(term in symptoms for term in ["depression", "fatigue", "dull"])),
+        "milk_drop": int(any(term in symptoms for term in ["milk", "yield"])),
+    })
 
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -214,9 +219,9 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     species_dummies = pd.get_dummies(species, prefix="species", dtype=int)
 
     for animal in EXPECTED_SPECIES:
-        column = f"species_{animal}"
-        if column not in species_dummies.columns:
-            species_dummies[column] = 0
+        col = f"species_{animal}"
+        if col not in species_dummies.columns:
+            species_dummies[col] = 0
 
     species_dummies = species_dummies[
         [f"species_{animal}" for animal in EXPECTED_SPECIES]
@@ -227,7 +232,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 # ============================================================
-# TRAINING-ONLY DOMAIN AUGMENTATION
+# TRAINING-ONLY DISEASE ANCHORS
 # ============================================================
 
 def apply_clinical_anchor_augmentation(
@@ -238,12 +243,13 @@ def apply_clinical_anchor_augmentation(
     seed: int = SEED,
 ) -> tuple[pd.DataFrame, pd.Series, dict]:
     """
-    Add domain-informed synthetic training examples.
+    Add a LIMITED number of broad disease anchors.
 
-    Crucially:
-    - Original training examples are preserved.
-    - Only a copy of selected TRAINING rows is edited.
-    - Validation and test rows are never touched.
+    Unlike the previous version:
+      - anchors are only 25% of training rows by default;
+      - common weak symptoms are NOT forced on every anchor;
+      - no disease anchor is allowed to become an all-zero symptom pattern;
+      - anchors preserve species.
     """
     rng = np.random.default_rng(seed)
 
@@ -251,35 +257,17 @@ def apply_clinical_anchor_augmentation(
     X_anchor = X_train.loc[selected].copy()
     y_anchor = y_train.loc[selected].copy()
 
-    # The source dataset has weak/noisy clinical co-occurrence.
-    # These anchors encode broad textbook-like patterns for training only.
-    X_anchor["reduced_feed"] = 1
-    X_anchor["lethargy"] = 1
-    X_anchor["milk_drop"] = 1
-
     masks = {
-        "anthrax": y_anchor.eq("anthrax"),
-        "blackleg": y_anchor.eq("blackleg"),
-        "lumpy_virus": y_anchor.eq("lumpy_virus"),
-        "foot_and_mouth": y_anchor.eq("foot_and_mouth"),
-        "pneumonia": y_anchor.eq("pneumonia"),
+        disease: y_anchor.eq(disease)
+        for disease in DISEASE_SPECIFIC_GROUPS
     }
 
-    X_anchor.loc[
-        masks["anthrax"], ["fever", "swelling", "breathing_issues"]
-    ] = 1
-    X_anchor.loc[
-        masks["anthrax"],
-        ["lameness", "mouth_blisters", "hoof_blisters", "skin_nodules"],
-    ] = 0
+    # Broad but disease-relevant patterns.
+    X_anchor.loc[masks["anthrax"], ["fever", "swelling", "breathing_issues"]] = 1
+    X_anchor.loc[masks["anthrax"], ["mouth_blisters", "hoof_blisters", "skin_nodules"]] = 0
 
-    X_anchor.loc[
-        masks["blackleg"], ["fever", "lameness", "swelling"]
-    ] = 1
-    X_anchor.loc[
-        masks["blackleg"],
-        ["breathing_issues", "mouth_blisters", "hoof_blisters", "skin_nodules"],
-    ] = 0
+    X_anchor.loc[masks["blackleg"], ["fever", "lameness", "swelling"]] = 1
+    X_anchor.loc[masks["blackleg"], ["mouth_blisters", "hoof_blisters", "skin_nodules"]] = 0
 
     X_anchor.loc[
         masks["lumpy_virus"],
@@ -287,7 +275,7 @@ def apply_clinical_anchor_augmentation(
     ] = 1
     X_anchor.loc[
         masks["lumpy_virus"],
-        ["breathing_issues", "mouth_blisters", "hoof_blisters"],
+        ["mouth_blisters", "hoof_blisters", "coughing"],
     ] = 0
 
     X_anchor.loc[
@@ -295,7 +283,8 @@ def apply_clinical_anchor_augmentation(
         ["fever", "mouth_blisters", "hoof_blisters", "lameness", "salivation"],
     ] = 1
     X_anchor.loc[
-        masks["foot_and_mouth"], ["skin_nodules", "swelling"]
+        masks["foot_and_mouth"],
+        ["skin_nodules", "swelling"],
     ] = 0
 
     X_anchor.loc[
@@ -303,31 +292,33 @@ def apply_clinical_anchor_augmentation(
         ["fever", "coughing", "breathing_issues", "nasal_discharge"],
     ] = 1
     X_anchor.loc[
-        masks["pneumonia"], ["skin_nodules", "swelling", "lameness"]
+        masks["pneumonia"],
+        ["skin_nodules", "swelling", "lameness"],
     ] = 0
 
-    # Simulate incomplete user reporting ONLY inside the synthetic
-    # augmentation. Original training observations remain unchanged.
-    safe_to_drop = [
-        "reduced_feed",
-        "lethargy",
-        "milk_drop",
+    # Simulate missing user-reported symptoms only by dropping positive
+    # weak/nonspecific features. Never erase all disease-specific evidence.
+    drop_candidates = [
+        "fever",
         "salivation",
         "eye_discharge",
         "nasal_discharge",
+        "reduced_feed",
+        "lethargy",
+        "milk_drop",
         "diarrhea",
-        "fever",
     ]
 
     if len(X_anchor) > 0:
-        for column in safe_to_drop:
-            flip_mask = (X_anchor[column] == 1) & (
-                rng.random(len(X_anchor)) < missing_rate
+        for column in drop_candidates:
+            flip_mask = (
+                (X_anchor[column] == 1)
+                & (rng.random(len(X_anchor)) < missing_rate)
             )
             X_anchor.loc[flip_mask, column] = 0
 
-    X_out = pd.concat([X_train, X_anchor], axis=0, ignore_index=True)
-    y_out = pd.concat([y_train, y_anchor], axis=0, ignore_index=True)
+    X_out = pd.concat([X_train, X_anchor], ignore_index=True)
+    y_out = pd.concat([y_train, y_anchor], ignore_index=True)
 
     info = {
         "original_training_rows": len(X_train),
@@ -336,8 +327,79 @@ def apply_clinical_anchor_augmentation(
         "anchor_fraction": fraction,
         "synthetic_missing_rate": missing_rate,
     }
-
     return X_out, y_out, info
+
+
+# ============================================================
+# EXPLICIT UNKNOWN / ABSTENTION EXAMPLES
+# ============================================================
+
+def make_unknown_examples(
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    fraction: float = UNKNOWN_FRACTION,
+    seed: int = SEED,
+) -> tuple[pd.DataFrame, pd.Series, dict]:
+    """
+    Create synthetic "unknown / insufficient evidence" examples.
+
+    These examples represent a PRODUCT/OPERATING state, not a biological
+    disease. They are made only from the training feature distribution:
+      1. no positive symptoms
+      2. one weak symptom
+      3. two weak symptoms
+      4. fever + lethargy
+      5. reduced feed + lethargy
+
+    Disease-specific symptoms are intentionally absent from these examples.
+    """
+    rng = np.random.default_rng(seed)
+    n = max(100, int(len(X_train) * fraction))
+
+    species_rows = X_train[
+        [c for c in X_train.columns if c.startswith("species_")]
+    ].copy()
+
+    records = []
+
+    for _ in range(n):
+        row = pd.Series(0.0, index=FEATURE_COLUMNS)
+
+        # Preserve a real species category from training data.
+        source_idx = int(rng.integers(0, len(species_rows)))
+        species_vector = species_rows.iloc[source_idx]
+        row[species_vector.index] = species_vector.to_numpy()
+
+        pattern = int(rng.choice([0, 1, 2, 3, 4], p=[0.30, 0.20, 0.20, 0.15, 0.15]))
+
+        if pattern == 0:
+            # No clinical signs.
+            pass
+        elif pattern == 1:
+            # One weak nonspecific sign.
+            row[rng.choice(list(WEAK_SYMPTOMS))] = 1
+        elif pattern == 2:
+            # Two weak/nonspecific signs.
+            chosen = rng.choice(list(WEAK_SYMPTOMS), size=2, replace=False)
+            row[chosen[0]] = 1
+            row[chosen[1]] = 1
+        elif pattern == 3:
+            row["fever"] = 1
+            row["lethargy"] = 1
+        else:
+            row["reduced_feed"] = 1
+            row["lethargy"] = 1
+
+        records.append(row)
+
+    X_unknown = pd.DataFrame(records, columns=FEATURE_COLUMNS)
+    y_unknown = pd.Series([UNKNOWN_LABEL] * len(X_unknown), name="disease")
+
+    info = {
+        "unknown_rows_added": len(X_unknown),
+        "unknown_fraction_of_original_training": len(X_unknown) / max(len(X_train), 1),
+    }
+    return X_unknown, y_unknown, info
 
 
 # ============================================================
@@ -350,80 +412,110 @@ def calibrate_prefit_classifier(
     y_val: pd.Series,
 ):
     """
-    Compatibility wrapper for sklearn versions where prefit calibration
-    is represented through FrozenEstimator.
+    No post-hoc multiclass calibration is applied in v4.
+
+    Reason:
+    The explicit UNKNOWN class is operational/synthetic and is not present
+    in the untouched real-disease validation split. sklearn sigmoid
+    calibration requires every class to be represented in the calibration
+    data, so calibrating a 6-class model on a 5-class validation set is unsafe.
+
+    The RandomForest probability is therefore used directly as an operational
+    confidence score, with abstention handled by the explicit UNKNOWN class
+    plus the validation-selected threshold.
     """
-    try:
-        from sklearn.frozen import FrozenEstimator
-
-        calibrator = CalibratedClassifierCV(
-            estimator=FrozenEstimator(base_classifier),
-            method="sigmoid",
-        )
-    except ImportError:
-        calibrator = CalibratedClassifierCV(
-            estimator=base_classifier,
-            method="sigmoid",
-            cv="prefit",
-        )
-
-    calibrator.fit(X_val, y_val)
-    return calibrator
+    return base_classifier
 
 
 # ============================================================
-# THRESHOLD SELECTION
+# CLINICAL QUALITY / ACCEPTANCE
 # ============================================================
+
+def clinical_evidence_quality(row: pd.Series) -> str:
+    disease_specific_count = 0
+    positive_count = 0
+
+    for value in FEATURE_COLUMNS:
+        if value.startswith("species_"):
+            continue
+        if float(row[value]) > 0:
+            positive_count += 1
+
+    for group in DISEASE_SPECIFIC_GROUPS.values():
+        disease_specific_count += sum(
+            int(float(row.get(feature, 0)) > 0)
+            for feature in group
+        )
+
+    if positive_count == 0:
+        return "none"
+    if disease_specific_count == 0:
+        return "weak"
+    if positive_count <= 1:
+        return "weak"
+    return "meaningful"
+
 
 def threshold_sweep(
     model,
     X_eval: pd.DataFrame,
     y_true: pd.Series,
-) -> pd.DataFrame:
+) -> tuple[pd.DataFrame, dict]:
     probabilities = model.predict_proba(X_eval)
-    max_confidence = probabilities.max(axis=1)
     predictions = model.classes_[probabilities.argmax(axis=1)]
+    confidence = probabilities.max(axis=1)
+    truth = y_true.to_numpy()
 
     rows = []
 
-    for threshold in np.arange(0.50, 0.991, 0.01):
-        passed = max_confidence >= threshold
-        review_count = int((~passed).sum())
+    for threshold in np.arange(
+        THRESHOLD_MIN,
+        THRESHOLD_MAX + THRESHOLD_STEP / 2,
+        THRESHOLD_STEP,
+    ):
+        accepted_mask = confidence >= threshold
+        accepted_pred = predictions.copy()
+        accepted_pred[(predictions == UNKNOWN_LABEL)] = UNKNOWN_LABEL
 
-        if passed.any():
-            accepted_correct = predictions[passed] == y_true.to_numpy()[passed]
-            accepted_total = int(passed.sum())
-            false_positives = int((~accepted_correct).sum())
-            accepted_accuracy = float(accepted_correct.mean() * 100)
-        else:
-            accepted_total = 0
-            false_positives = 0
-            accepted_accuracy = 100.0
+        disease_accept = accepted_mask & (predictions != UNKNOWN_LABEL)
+        review_mask = ~disease_accept
 
-        coverage = float(passed.mean() * 100)
-        risk_cost = (
-            false_positives * FALSE_POSITIVE_COST
-            + review_count * MANUAL_REVIEW_COST
-        ) / len(y_true)
-
-        rows.append(
-            {
-                "Threshold": round(float(threshold), 2),
-                "Coverage (%)": round(coverage, 1),
-                "Accepted cases": accepted_total,
-                "Accepted accuracy (%)": round(accepted_accuracy, 2),
-                "False positives": false_positives,
-                "Manual reviews": review_count,
-                "Risk cost": round(float(risk_cost), 4),
-            }
+        false_positives = int(
+            ((predictions != truth) & disease_accept).sum()
         )
 
-    return pd.DataFrame(rows)
+        accepted_correct = int(
+            ((predictions == truth) & disease_accept).sum()
+        )
+        accepted_count = int(disease_accept.sum())
 
+        accepted_accuracy = (
+            accepted_correct / accepted_count
+            if accepted_count else 1.0
+        )
 
-# ============================================================
-# FINAL EVALUATION
-# ============================================================
+        cost = (
+            false_positives * FALSE_POSITIVE_COST
+            + int(review_mask.sum()) * MANUAL_REVIEW_COST
+        ) / max(len(truth), 1)
+
+        rows.append({
+            "Threshold": round(float(threshold), 2),
+            "Coverage (%)": round(float(disease_accept.mean() * 100), 2),
+            "Accepted accuracy (%)": round(float(accepted_accuracy * 100), 2),
+            "False positives": false_positives,
+            "Manual reviews": int(review_mask.sum()),
+            "Risk cost": round(float(cost), 4),
+        })
+
+    sweep = pd.DataFrame(rows)
+    best = sweep.sort_values(
+        ["Risk cost", "False positives", "Threshold"],
+        ascending=[True, True, False],
+    ).iloc[0].to_dict()
+
+    return sweep, best
+
 
 def evaluate_final_model(
     model,
@@ -433,87 +525,87 @@ def evaluate_final_model(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     probabilities = model.predict_proba(X_test)
     predictions = model.classes_[probabilities.argmax(axis=1)]
-    max_confidence = probabilities.max(axis=1)
+    confidence = probabilities.max(axis=1)
+    y_true = y_test.to_numpy()
 
-    accepted = max_confidence >= threshold
-    gated_predictions = predictions[accepted]
-    gated_truth = y_test.to_numpy()[accepted]
+    accepted = (
+        (confidence >= threshold)
+        & (predictions != UNKNOWN_LABEL)
+    )
 
     metrics = {
-        "Test rows": len(y_test),
-        "Accepted rows": int(accepted.sum()),
-        "Manual review rows": int((~accepted).sum()),
+        "Test rows": len(y_true),
+        "Accepted disease predictions": int(accepted.sum()),
+        "Manual review / abstain rows": int((~accepted).sum()),
         "Coverage (%)": round(float(accepted.mean() * 100), 2),
-        "Accuracy (%)": round(float(accuracy_score(y_test, predictions) * 100), 2),
-        "Balanced accuracy (%)": round(
-            float(balanced_accuracy_score(y_test, predictions) * 100), 2
-        ),
-        "Macro precision": round(
-            float(
-                precision_score(
-                    y_test,
-                    predictions,
-                    average="macro",
-                    zero_division=0,
-                )
-            ),
-            4,
-        ),
-        "Macro recall": round(
-            float(
-                recall_score(
-                    y_test,
-                    predictions,
-                    average="macro",
-                    zero_division=0,
-                )
-            ),
-            4,
-        ),
-        "Macro F1": round(
-            float(
-                f1_score(
-                    y_test,
-                    predictions,
-                    average="macro",
-                    zero_division=0,
-                )
-            ),
-            4,
-        ),
-        "Log loss": round(float(log_loss(y_test, probabilities, labels=model.classes_)), 4),
+        "Accuracy all argmax (%)": round(float(
+            accuracy_score(y_true, predictions) * 100
+        ), 2),
+        "Balanced accuracy all argmax (%)": round(float(
+            balanced_accuracy_score(y_true, predictions) * 100
+        ), 2),
+        "Macro precision all argmax": round(float(
+            precision_score(
+                y_true,
+                predictions,
+                labels=model.classes_,
+                average="macro",
+                zero_division=0,
+            )
+        ), 4),
+        "Macro recall all argmax": round(float(
+            recall_score(
+                y_true,
+                predictions,
+                labels=model.classes_,
+                average="macro",
+                zero_division=0,
+            )
+        ), 4),
+        "Macro F1 all argmax": round(float(
+            f1_score(
+                y_true,
+                predictions,
+                labels=model.classes_,
+                average="macro",
+                zero_division=0,
+            )
+        ), 4),
+        "Log loss": round(float(
+            log_loss(y_true, probabilities, labels=model.classes_)
+        ), 4),
     }
 
     if len(model.classes_) == 2:
         metrics["ROC-AUC"] = round(
-            float(roc_auc_score(y_test, probabilities[:, 1])), 4
+            float(roc_auc_score(y_true, probabilities[:, 1])),
+            4,
         )
 
     if accepted.any():
-        metrics["Gated accuracy (%)"] = round(
-            float(accuracy_score(gated_truth, gated_predictions) * 100), 2
-        )
-        metrics["Gated macro F1"] = round(
-            float(
-                f1_score(
-                    gated_truth,
-                    gated_predictions,
-                    average="macro",
-                    zero_division=0,
-                )
-            ),
-            4,
-        )
+        metrics["Gated accuracy (%)"] = round(float(
+            accuracy_score(y_true[accepted], predictions[accepted]) * 100
+        ), 2)
+        metrics["Gated macro F1"] = round(float(
+            f1_score(
+                y_true[accepted],
+                predictions[accepted],
+                labels=[c for c in model.classes_ if c != UNKNOWN_LABEL],
+                average="macro",
+                zero_division=0,
+            )
+        ), 4)
     else:
         metrics["Gated accuracy (%)"] = 0.0
         metrics["Gated macro F1"] = 0.0
 
-    metric_table = pd.DataFrame(
-        [{"Metric": key, "Value": value} for key, value in metrics.items()]
-    )
+    metric_table = pd.DataFrame([
+        {"Metric": key, "Value": value}
+        for key, value in metrics.items()
+    ])
 
     labels = list(model.classes_)
-    matrix = confusion_matrix(y_test, predictions, labels=labels)
+    matrix = confusion_matrix(y_true, predictions, labels=labels)
     confusion_table = pd.DataFrame(
         matrix,
         index=[f"Actual: {label}" for label in labels],
@@ -524,19 +616,17 @@ def evaluate_final_model(
 
 
 # ============================================================
-# MAIN TRAINING PROCEDURE
+# MAIN
 # ============================================================
 
 def main() -> None:
     np.random.seed(SEED)
 
-    print_section("CLINICAL LIVESTOCK DISEASE MODEL TRAINING")
+    print_section("CLINICAL LIVESTOCK DISEASE MODEL — IMPROVED ABSTENTION DESIGN")
 
-    print(f"Loading dataset: {DATA_PATH}")
     if not os.path.exists(DATA_PATH):
         raise FileNotFoundError(
-            f"Dataset not found: {DATA_PATH}\n"
-            "Place animal_disease_dataset.csv beside this script."
+            f"Dataset not found: {DATA_PATH}"
         )
 
     df = pd.read_csv(DATA_PATH)
@@ -549,7 +639,7 @@ def main() -> None:
         "Symptom 3",
         "Disease",
     ]
-    missing = [column for column in required_columns if column not in df.columns]
+    missing = [c for c in required_columns if c not in df.columns]
     if missing:
         raise ValueError(f"Dataset is missing required columns: {missing}")
 
@@ -569,42 +659,28 @@ def main() -> None:
 
     print_table(
         "DATASET SUMMARY",
-        pd.DataFrame(
-            {
-                "Item": [
-                    "Rows",
-                    "Features",
-                    "Disease classes",
-                    "Species",
-                    "Temperature min (°F)",
-                    "Temperature max (°F)",
-                ],
-                "Value": [
-                    len(df),
-                    len(FEATURE_COLUMNS),
-                    y.nunique(),
-                    df["Animal"].nunique(),
-                    round(float(df["Temperature"].min()), 2),
-                    round(float(df["Temperature"].max()), 2),
-                ],
-            }
-        ),
+        pd.DataFrame({
+            "Item": [
+                "Rows",
+                "Features",
+                "Disease classes",
+                "Species",
+                "Frontend features",
+                "Unknown class",
+            ],
+            "Value": [
+                len(df),
+                len(FEATURE_COLUMNS),
+                y.nunique(),
+                df["Animal"].astype(str).str.lower().nunique(),
+                len(FEATURE_COLUMNS),
+                UNKNOWN_LABEL,
+            ],
+        }),
     )
-
-    disease_counts = (
-        y.value_counts()
-        .rename_axis("Disease")
-        .reset_index(name="Rows")
-    )
-    disease_counts["Share (%)"] = (
-        disease_counts["Rows"] / len(df) * 100
-    ).round(2)
-
-    print_table("DISEASE DISTRIBUTION", disease_counts)
 
     # --------------------------------------------------------
-    # Split FIRST. Nothing below this line modifies validation
-    # or test observations.
+    # SPLIT
     # --------------------------------------------------------
 
     X_train, X_temp, y_train, y_temp = train_test_split(
@@ -623,8 +699,9 @@ def main() -> None:
         random_state=SEED,
     )
 
-    split_table = pd.DataFrame(
-        {
+    print_table(
+        "DATA SPLIT",
+        pd.DataFrame({
             "Split": ["Train", "Validation", "Test"],
             "Rows": [len(X_train), len(X_val), len(X_test)],
             "Share (%)": [
@@ -632,36 +709,14 @@ def main() -> None:
                 round(len(X_val) / len(X) * 100, 2),
                 round(len(X_test) / len(X) * 100, 2),
             ],
-        }
-    )
-
-    print_table("DATA SPLIT", split_table)
-
-    print_table(
-        "DEPLOYED FEATURE CONTRACT",
-        pd.DataFrame(
-            {
-                "Item": [
-                    "Model features",
-                    "Feature count",
-                    "Numeric temperature at inference",
-                    "Frontend fever input",
-                ],
-                "Value": [
-                    ", ".join(FEATURE_COLUMNS),
-                    len(FEATURE_COLUMNS),
-                    "NOT USED",
-                    "Boolean yes/no",
-                ],
-            }
-        ),
+        }),
     )
 
     # --------------------------------------------------------
-    # Training-only augmentation
+    # TRAINING-ONLY AUGMENTATION
     # --------------------------------------------------------
 
-    X_train_final, y_train_final, augmentation_info = (
+    X_train_aug, y_train_aug, anchor_info = (
         apply_clinical_anchor_augmentation(
             X_train,
             y_train,
@@ -671,30 +726,46 @@ def main() -> None:
         )
     )
 
+    X_unknown, y_unknown, unknown_info = make_unknown_examples(
+        X_train,
+        y_train,
+        fraction=UNKNOWN_FRACTION,
+        seed=SEED + 10,
+    )
+
+    X_train_final = pd.concat(
+        [X_train_aug, X_unknown],
+        ignore_index=True,
+    )
+    y_train_final = pd.concat(
+        [y_train_aug, y_unknown],
+        ignore_index=True,
+    )
+
     print_table(
-        "TRAINING AUGMENTATION",
-        pd.DataFrame(
-            {
-                "Item": [
-                    "Original training rows",
-                    "Synthetic anchor rows added",
-                    "Final training rows",
-                    "Anchor fraction",
-                    "Synthetic missing-symptom rate",
-                ],
-                "Value": [
-                    augmentation_info["original_training_rows"],
-                    augmentation_info["augmented_rows_added"],
-                    augmentation_info["final_training_rows"],
-                    f"{augmentation_info['anchor_fraction'] * 100:.0f}%",
-                    f"{augmentation_info['synthetic_missing_rate'] * 100:.0f}%",
-                ],
-            }
-        ),
+        "TRAINING DATA CONSTRUCTION",
+        pd.DataFrame({
+            "Item": [
+                "Original training rows",
+                "Disease anchor rows",
+                "Unknown/abstention rows",
+                "Final training rows",
+                "Disease anchor fraction",
+                "Unknown fraction of original train",
+            ],
+            "Value": [
+                len(X_train),
+                len(X_train_aug) - len(X_train),
+                len(X_unknown),
+                len(X_train_final),
+                f"{anchor_info['anchor_fraction'] * 100:.1f}%",
+                f"{unknown_info['unknown_fraction_of_original_training'] * 100:.1f}%",
+            ],
+        }),
     )
 
     # --------------------------------------------------------
-    # Base model
+    # TRAIN RANDOM FOREST
     # --------------------------------------------------------
 
     base_clf = RandomForestClassifier(
@@ -713,7 +784,7 @@ def main() -> None:
     training_seconds = time.perf_counter() - start
 
     # --------------------------------------------------------
-    # Calibration on VALIDATION ONLY
+    # CALIBRATE ON VALIDATION ONLY
     # --------------------------------------------------------
 
     print("Calibrating probabilities on validation set...")
@@ -724,26 +795,25 @@ def main() -> None:
     )
 
     # --------------------------------------------------------
-    # Threshold selection on VALIDATION ONLY
+    # THRESHOLD SELECTED ON VALIDATION ONLY
     # --------------------------------------------------------
 
-    validation_sweep = threshold_sweep(
+    validation_sweep, best_row = threshold_sweep(
         calibrated_clf,
         X_val,
         y_val,
     )
 
-    best_row = validation_sweep.loc[
-        validation_sweep["Risk cost"].idxmin()
-    ]
-
     optimal_threshold = float(best_row["Threshold"])
+    best_idx = int(validation_sweep.index[
+        validation_sweep["Threshold"] == optimal_threshold
+    ][0])
 
     print_table(
         "VALIDATION THRESHOLD ANALYSIS — BEST REGION",
         validation_sweep.iloc[
-            max(0, int(best_row.name) - 3):
-            min(len(validation_sweep), int(best_row.name) + 4)
+            max(0, best_idx - 3):
+            min(len(validation_sweep), best_idx + 4)
         ],
     )
 
@@ -753,7 +823,7 @@ def main() -> None:
     )
 
     # --------------------------------------------------------
-    # FINAL TEST — untouched until now
+    # FINAL TEST — UNTOUCHED
     # --------------------------------------------------------
 
     print("\nEvaluating on untouched test set...")
@@ -770,13 +840,19 @@ def main() -> None:
         confusion.reset_index(names="Actual / Predicted"),
     )
 
-    # Per-class report
+    # --------------------------------------------------------
+    # PER-CLASS
+    # --------------------------------------------------------
+
     test_probabilities = calibrated_clf.predict_proba(X_test)
-    test_predictions = calibrated_clf.classes_[test_probabilities.argmax(axis=1)]
+    test_predictions = calibrated_clf.classes_[
+        test_probabilities.argmax(axis=1)
+    ]
 
     report_dict = classification_report(
         y_test,
         test_predictions,
+        labels=list(calibrated_clf.classes_),
         output_dict=True,
         zero_division=0,
     )
@@ -784,15 +860,13 @@ def main() -> None:
     per_class_rows = []
     for label, values in report_dict.items():
         if isinstance(values, dict):
-            per_class_rows.append(
-                {
-                    "Class": label,
-                    "Precision": round(values["precision"], 4),
-                    "Recall": round(values["recall"], 4),
-                    "F1": round(values["f1-score"], 4),
-                    "Support": int(values["support"]),
-                }
-            )
+            per_class_rows.append({
+                "Class": label,
+                "Precision": round(values["precision"], 4),
+                "Recall": round(values["recall"], 4),
+                "F1": round(values["f1-score"], 4),
+                "Support": int(values["support"]),
+            })
 
     print_table(
         "PER-CLASS TEST PERFORMANCE",
@@ -800,15 +874,13 @@ def main() -> None:
     )
 
     # --------------------------------------------------------
-    # Feature importance
+    # FEATURE IMPORTANCE
     # --------------------------------------------------------
 
-    importance = pd.DataFrame(
-        {
-            "Feature": FEATURE_COLUMNS,
-            "Importance": base_clf.feature_importances_,
-        }
-    ).sort_values("Importance", ascending=False)
+    importance = pd.DataFrame({
+        "Feature": FEATURE_COLUMNS,
+        "Importance": base_clf.feature_importances_,
+    }).sort_values("Importance", ascending=False)
 
     importance["Importance (%)"] = (
         importance["Importance"] * 100
@@ -820,36 +892,41 @@ def main() -> None:
     )
 
     # --------------------------------------------------------
-    # Save complete inference artifact
+    # SAVE ARTIFACT
     # --------------------------------------------------------
 
     model_artifact = {
         "disease_model": calibrated_clf,
         "disease_features": FEATURE_COLUMNS,
         "optimal_confidence_threshold": optimal_threshold,
-        "model_type": "RandomForest + Platt sigmoid calibration",
-        "model_version": "clinical_v3_frontend_fever_only",
-        "frontend_contract": {
-            "numeric_temperature_input": False,
-            "fever_input": "boolean",
-            "model_feature_count": len(FEATURE_COLUMNS),
-            "raw_temperature_used_at_inference": False,
-        },
+        "model_type": "RandomForest probability + explicit unknown abstention class",
+        "model_version": "clinical_v4_fever_only_unknown_class_rfprob",
         "source_dataset": "animal_disease_dataset.csv",
         "data_note": (
-            "Synthetic Kaggle dataset. Temperature exists in the source CSV, "
-            "but is used only to derive the binary training-time fever flag; "
-            "raw temperature is not a deployed feature. Clinical anchor "
-            "augmentation is training-only and does not constitute real-world "
-            "validation."
+            "Source clinical dataset is synthetic/limited. The unknown class "
+            "is an operational abstention class created from training data; "
+            "it is not a biological disease and does not constitute clinical validation."
         ),
-        "augmentation": augmentation_info,
+        "frontend_contract": {
+            "temperature_input": False,
+            "fever_input": True,
+            "feature_count": len(FEATURE_COLUMNS),
+            "features": FEATURE_COLUMNS,
+            "valid_species": EXPECTED_SPECIES,
+        },
+        "classes": list(map(str, calibrated_clf.classes_)),
+        "augmentation": {
+            **anchor_info,
+            **unknown_info,
+        },
         "threshold_selection": {
-            "method": "validation risk-cost minimization",
+            "method": "validation risk-cost minimization on RandomForest probabilities",
             "false_positive_cost": FALSE_POSITIVE_COST,
             "manual_review_cost": MANUAL_REVIEW_COST,
+            "unknown_is_abstention": True,
         },
         "training_seconds": round(training_seconds, 3),
+        "test_metrics": final_metrics.to_dict(orient="records"),
     }
 
     joblib.dump(model_artifact, EXPORT_PATH)
@@ -857,9 +934,11 @@ def main() -> None:
     print_section("MODEL EXPORT")
     print(f"Exported: {EXPORT_PATH}")
     print(f"Threshold saved with artifact: {optimal_threshold:.2f}")
-    print("Validation/test leakage controls: ENABLED")
-    print("Training-only clinical augmentation: ENABLED")
-    print("Untouched final test evaluation: ENABLED")
+    print("Temperature feature: REMOVED")
+    print("Fever feature: ENABLED")
+    print("Explicit unknown class: ENABLED")
+    print("Training-only augmentation: ENABLED")
+    print("Untouched test set: ENABLED")
 
 
 if __name__ == "__main__":

@@ -452,6 +452,8 @@ async def analyze_symptoms(report: FarmerReport):
     - If no clinical symptom is selected but a valid image prediction exists,
       the service uses the image result without invoking the clinical RF.
     - If neither clinical nor image evidence exists, the service returns UNKNOWN.
+    - The updated clinical model contains an explicit UNKNOWN class for
+      insufficient-evidence cases.
     """
     if not model_artifact:
         raise HTTPException(status_code=503, detail="Symptom ML model artifact missing.")
@@ -475,7 +477,7 @@ async def analyze_symptoms(report: FarmerReport):
             status_code=503,
             detail=(
                 "Clinical model artifact is incompatible with the fever-only frontend "
-                "contract. Retrain using train_model_frontend_fever_only.py."
+                "contract. Retrain using train_model_v4c.py."
             ),
         )
 
@@ -607,18 +609,30 @@ async def analyze_symptoms(report: FarmerReport):
     best_index = int(np.argmax(probabilities))
     max_prob = float(probabilities[best_index])
     confidence_threshold = float(
-        model_artifact.get("optimal_confidence_threshold", 0.94)
+        model_artifact.get("optimal_confidence_threshold", 0.92)
     )
 
     classes = list(getattr(disease_clf, "classes_", []))
-    raw_symptom_class = str(classes[best_index]) if classes else "unknown"
-    predicted_class = raw_symptom_class.strip().lower()
-    secondary_suspected_condition = None
-    fusion_status = "symptom_only"
+    raw_symptom_class = (
+        str(classes[best_index]).strip().lower()
+        if classes
+        else "unknown"
+    )
 
-    # ---------------------------------------------------------
-    # MULTIMODAL FUSION
-    # ---------------------------------------------------------
+    # The new clinical model contains an explicit UNKNOWN class.
+    # Therefore:
+    #   - RF=unknown is an abstention, not a low-confidence disease.
+    #   - A valid vision result may still determine the final result.
+    #   - If RF predicts a disease, the saved threshold still gates acceptance.
+    rf_is_unknown = raw_symptom_class == "unknown"
+    rf_disease_accepted = (
+        not rf_is_unknown and max_prob >= confidence_threshold
+    )
+
+    predicted_class = "unknown"
+    secondary_suspected_condition = None
+    fusion_status = "clinical_only"
+
     VISION_PRIORITY_DISEASES = {
         "foot_and_mouth",
         "lumpy_virus",
@@ -630,29 +644,41 @@ async def analyze_symptoms(report: FarmerReport):
         "pneumonia",
     }
 
+    # ---------------------------------------------------------
+    # MULTIMODAL FUSION
+    # ---------------------------------------------------------
     if vision_pred and vision_pred != "unknown":
-        if vision_pred == predicted_class:
+        # RF explicitly abstained. A valid image result is allowed to stand.
+        if rf_is_unknown:
+            predicted_class = vision_pred
+            fusion_status = "vision_primary_rf_unknown"
+
+        # Both models agree on a disease/healthy class.
+        elif vision_pred == raw_symptom_class:
             predicted_class = vision_pred
             fusion_status = "models_agree"
-            # Operational confidence adjustment; not a new calibrated probability.
-            max_prob = min(0.99, max_prob + 0.10)
+            if rf_disease_accepted or vision_pred == "healthy":
+                # Operational confidence adjustment; not a recalibrated probability.
+                max_prob = min(0.99, max_prob + 0.10)
 
+        # Vision is the preferred modality for FMD/LSD.
         elif vision_pred in VISION_PRIORITY_DISEASES:
             predicted_class = vision_pred
 
-            if raw_symptom_class in RF_PRIORITY_DISEASES:
-                if max_prob >= confidence_threshold:
-                    secondary_suspected_condition = raw_symptom_class
-                    fusion_status = "vision_priority_conflict"
-                else:
-                    fusion_status = "vision_priority_rf_low_confidence"
+            if raw_symptom_class in RF_PRIORITY_DISEASES and rf_disease_accepted:
+                secondary_suspected_condition = raw_symptom_class
+                fusion_status = "vision_priority_conflict"
+            elif not rf_disease_accepted:
+                fusion_status = "vision_priority_rf_low_confidence"
             else:
                 fusion_status = "vision_priority_conflict"
 
+        # Vision says healthy: only high-confidence RF Anthrax/Blackleg/Pneumonia
+        # is allowed to override it.
         elif vision_pred == "healthy":
             if (
                 raw_symptom_class in RF_PRIORITY_DISEASES
-                and max_prob >= confidence_threshold
+                and rf_disease_accepted
             ):
                 predicted_class = raw_symptom_class
                 fusion_status = "rf_priority_over_vision_healthy"
@@ -660,35 +686,43 @@ async def analyze_symptoms(report: FarmerReport):
                 predicted_class = "healthy"
                 fusion_status = (
                     "vision_healthy_priority_over_rf_fmd_lsd"
-                    if max_prob >= confidence_threshold
+                    if rf_disease_accepted
                     else "vision_healthy_rf_fmd_lsd_low_confidence"
                 )
-            elif max_prob < confidence_threshold:
-                predicted_class = "healthy"
-                fusion_status = "vision_healthy_rf_low_confidence"
             else:
                 predicted_class = "healthy"
-                fusion_status = "vision_healthy_conflicting_evidence"
+                fusion_status = "vision_healthy_priority"
 
+        # Unexpected future vision class: only accept a high-confidence
+        # RF-priority disease.
         elif (
             raw_symptom_class in RF_PRIORITY_DISEASES
-            and max_prob >= confidence_threshold
+            and rf_disease_accepted
         ):
             predicted_class = raw_symptom_class
             fusion_status = "rf_priority_conflict"
 
-        elif max_prob < confidence_threshold:
+        # Generic disagreement: prefer vision if RF is not accepted.
+        elif not rf_disease_accepted:
             predicted_class = vision_pred
             fusion_status = "vision_primary_symptom_low_confidence"
-            max_prob = max(max_prob, 0.70)
+
         else:
             predicted_class = raw_symptom_class
             secondary_suspected_condition = vision_pred
             fusion_status = "rf_primary_conflicting_vision"
 
-    elif max_prob < confidence_threshold:
-        predicted_class = "unknown"
-        fusion_status = "below_symptom_threshold"
+    else:
+        # No valid vision result.
+        if rf_is_unknown:
+            predicted_class = "unknown"
+            fusion_status = "clinical_model_abstained"
+        elif rf_disease_accepted:
+            predicted_class = raw_symptom_class
+            fusion_status = "symptom_only"
+        else:
+            predicted_class = "unknown"
+            fusion_status = "below_symptom_threshold"
 
     urgency = "Medium"
     reasons = []
@@ -715,7 +749,14 @@ async def analyze_symptoms(report: FarmerReport):
         )
 
     if predicted_class == "unknown":
-        reasons.append("Model confidence is below the validated acceptance threshold.")
+        if rf_is_unknown:
+            reasons.append(
+                "Clinical model classified the case as insufficient evidence for a disease-level prediction."
+            )
+        else:
+            reasons.append(
+                "Clinical model confidence is below the validated acceptance threshold."
+            )
         if urgency != "Critical":
             urgency = "High"
 
@@ -745,6 +786,12 @@ async def analyze_symptoms(report: FarmerReport):
             "fusion_status": fusion_status,
             "clinical_input_quality": "sufficient",
             "positive_symptom_count": positive_symptoms,
+            "clinical_model_class": raw_symptom_class,
+            "clinical_model_confidence": round(max_prob, 2),
+            "confidence_source": (
+                "vision_model" if fusion_status.startswith("vision")
+                else "clinical_model"
+            ),
         },
         "urgency_assessment": {
             "level": urgency,
