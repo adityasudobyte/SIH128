@@ -493,15 +493,33 @@ async def analyze_symptoms(report: FarmerReport):
         vaccination_status = report.vaccination_status.strip().lower()
 
         if vision_pred and vision_pred != "unknown":
-            urgency = "High" if vaccination_status in {
-                "unvaccinated", "unsure", "unknown"
-            } else "Medium"
-
-            reasons = [
-                "No positive clinical symptoms were selected; the result is based on the image model only."
-            ]
-            if vision_pred == "healthy":
-                reasons.append("The vision model classified the uploaded image as healthy.")
+            # Image-only cases are triaged from the vision result. Healthy is
+            # routine/low urgency; visually suspected high-consequence
+            # diseases such as FMD/LSD are high urgency even when no clinical
+            # symptoms were entered, because prompt veterinary verification
+            # may be required. Unknown vaccination status alone never raises
+            # urgency.
+            if vision_pred in {"foot_and_mouth", "lumpy_virus", "anthrax"}:
+                urgency = "High"
+                reasons = [
+                    "No positive clinical symptoms were selected; the result is based on the image model only.",
+                    "The image model detected a disease-specific pattern associated with a high-consequence livestock disease; prompt veterinary verification is required."
+                ]
+            elif vision_pred == "healthy":
+                urgency = "Low"
+                reasons = [
+                    "No positive clinical symptoms were selected and the vision model classified the uploaded image as healthy."
+                ]
+                if vaccination_status in {"unvaccinated", "unsure", "unknown"}:
+                    reasons.append(
+                        "Vaccination status is unknown or incomplete; update vaccination records during routine follow-up."
+                    )
+            else:
+                urgency = "Medium"
+                reasons = [
+                    "No positive clinical symptoms were selected; the result is based on the image model only.",
+                    "A disease-specific image finding requires veterinary verification."
+                ]
 
             advisory_data = DISEASE_SOPS.get(vision_pred, DISEASE_SOPS["unknown"]).copy()
             if urgency in ["High", "Critical"]:
@@ -547,12 +565,15 @@ async def analyze_symptoms(report: FarmerReport):
             }
 
         # No clinical evidence and no usable image result -> UNKNOWN.
-        urgency = "High" if vaccination_status in {
-            "unvaccinated", "unsure", "unknown"
-        } else "Medium"
+        # Treat this as a routine information gap, not an emergency.
+        urgency = "Low"
         reasons = [
             "No positive clinical symptoms were selected and no valid image prediction was supplied."
         ]
+        if vaccination_status in {"unvaccinated", "unsure", "unknown"}:
+            reasons.append(
+                "Vaccination status is unknown or incomplete; update vaccination records during routine follow-up."
+            )
 
         advisory_data = DISEASE_SOPS["unknown"].copy()
         if urgency in ["High", "Critical"]:
@@ -724,41 +745,72 @@ async def analyze_symptoms(report: FarmerReport):
             predicted_class = "unknown"
             fusion_status = "below_symptom_threshold"
 
-    urgency = "Medium"
+    # ---------------------------------------------------------
+    # PROTOCOL-INFORMED APPLICATION TRIAGE
+    # ---------------------------------------------------------
+    # These are application-level triage rules informed by DAHD/WOAH
+    # principles: suspected important communicable diseases require prompt
+    # veterinary follow-up; severe clinical signs require urgent attention;
+    # administrative factors such as unknown vaccination status are risk
+    # modifiers, not emergencies by themselves.
+    urgency = "Low"
     reasons = []
 
+    severity_rank = {"Low": 0, "Medium": 1, "High": 2, "Critical": 3}
+
+    def raise_urgency(level: str) -> None:
+        nonlocal urgency
+        if severity_rank[level] > severity_rank[urgency]:
+            urgency = level
+
+    if predicted_class == "healthy" and positive_symptoms == 0:
+        reasons.append("No positive clinical symptoms were selected and the image model did not indicate a disease-specific pattern.")
+    elif predicted_class == "unknown":
+        reasons.append("There is insufficient evidence for a disease-level prediction; veterinary assessment is recommended if symptoms develop or persist.")
+        raise_urgency("Low")
+    else:
+        reasons.append("A disease-level finding requires veterinary verification rather than being treated as a confirmed diagnosis.")
+        raise_urgency("Medium")
+
+    # Model disagreement means conflicting evidence and should be reviewed.
     if secondary_suspected_condition:
-        urgency = "High"
+        raise_urgency("High")
         reasons.append(
             "Clinical and image models produced conflicting disease hypotheses; veterinary verification is required."
         )
 
-    vaccination_status = report.vaccination_status.strip().lower()
-    if vaccination_status in ["unvaccinated", "unsure", "unknown"]:
-        urgency = "High"
-        reasons.append("Animal is unvaccinated or vaccination status is unknown.")
+    # High-priority communicable diseases warrant prompt veterinary/public-
+    # health follow-up under disease-control principles.
+    if predicted_class in {"foot_and_mouth", "lumpy_virus", "anthrax"}:
+        raise_urgency("High")
+        reasons.append(
+            "The suspected disease requires prompt veterinary follow-up and surveillance/control assessment."
+        )
 
+    # Recent fever indicates an acute clinical presentation, but fever alone
+    # is not treated as a critical emergency.
     if report.days_since_onset <= 2 and report.fever:
-        urgency = "High"
-        reasons.append("Acute sudden onset.")
+        raise_urgency("Medium")
+        reasons.append("Acute fever with recent onset requires prompt clinical assessment.")
 
+    vaccination_status = report.vaccination_status.strip().lower()
+    vaccination_risk = vaccination_status in {"unvaccinated", "unsure", "unknown"}
+
+    # Vaccination status modifies the urgency only when a disease is suspected.
+    if vaccination_risk and predicted_class not in {"healthy", "unknown"}:
+        raise_urgency("High")
+        reasons.append("Vaccination status is unknown or the animal is unvaccinated.")
+    elif vaccination_risk and predicted_class == "healthy" and positive_symptoms == 0:
+        reasons.append(
+            "Vaccination status is unknown or incomplete; update vaccination records during routine follow-up."
+        )
+
+    # Severe systemic signs take precedence over other levels.
     if report.breathing_issues or report.diarrhea:
-        urgency = "Critical"
+        raise_urgency("Critical")
         reasons.append(
             "Severe systemic symptoms detected; prompt veterinary assessment is required."
         )
-
-    if predicted_class == "unknown":
-        if rf_is_unknown:
-            reasons.append(
-                "Clinical model classified the case as insufficient evidence for a disease-level prediction."
-            )
-        else:
-            reasons.append(
-                "Clinical model confidence is below the validated acceptance threshold."
-            )
-        if urgency != "Critical":
-            urgency = "High"
 
     advisory_data = DISEASE_SOPS.get(
         predicted_class,
