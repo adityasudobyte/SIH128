@@ -520,7 +520,7 @@ export default function ReportForm() {
                 )}
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#061A14]/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5 flex flex-col justify-between">
+              <div className="bg-slate-50 dark:bg-[#061A14]/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 flex flex-col justify-between">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                     {t('daysSinceOnset')}
@@ -530,19 +530,68 @@ export default function ReportForm() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {[1, 2, 3, 5, 7].map(d => (
+                {/* Free-will Stepper with + and - buttons & direct numeric typing */}
+                <div className="flex items-center justify-between gap-3 bg-white dark:bg-[#0B251D] p-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <button
+                    type="button"
+                    onClick={() => setDaysSinceOnset(prev => Math.max(1, (Number(prev) || 1) - 1))}
+                    className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-black text-xl flex items-center justify-center transition cursor-pointer active:scale-95 shadow-xs select-none"
+                    aria-label="Decrease days"
+                    title="Decrease 1 day (-)"
+                  >
+                    −
+                  </button>
+
+                  <div className="flex-1 flex flex-col items-center justify-center text-center">
+                    <div className="flex items-baseline justify-center gap-1.5">
+                      <input
+                        type="number"
+                        min="1"
+                        max="60"
+                        value={daysSinceOnset}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value, 10);
+                          setDaysSinceOnset(isNaN(val) ? '' : Math.max(1, Math.min(60, val)));
+                        }}
+                        onBlur={() => {
+                          if (!daysSinceOnset || Number(daysSinceOnset) < 1) setDaysSinceOnset(1);
+                        }}
+                        className="w-12 text-center font-black text-xl text-slate-900 dark:text-white bg-transparent border-b-2 border-emerald-500 focus:outline-none focus:border-emerald-400 p-0 font-mono"
+                      />
+                      <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
+                        {Number(daysSinceOnset) === 1 ? 'Day' : 'Days'}
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                      {Number(daysSinceOnset) === 1 ? 'Acute onset (Within 24h)' : `Symptomatic for ${daysSinceOnset} days`}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDaysSinceOnset(prev => Math.min(60, (Number(prev) || 1) + 1))}
+                    className="w-10 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xl flex items-center justify-center transition cursor-pointer active:scale-95 shadow-sm shadow-emerald-950/20 select-none"
+                    aria-label="Increase days"
+                    title="Increase 1 day (+)"
+                  >
+                    +
+                  </button>
+                </div>
+
+                {/* Quick Presets for Rapid 1-Click Selection */}
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  {[1, 2, 3, 5, 7, 10, 14].map(d => (
                     <button
                       key={d}
                       type="button"
                       onClick={() => setDaysSinceOnset(d)}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                        daysSinceOnset === d
-                          ? "bg-emerald-600 text-white border-emerald-500 shadow-md shadow-emerald-950/20"
-                          : "bg-white dark:bg-[#0B251D] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200"
+                      className={`flex-1 py-1 px-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                        Number(daysSinceOnset) === d
+                          ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/50 shadow-xs"
+                          : "bg-white/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200"
                       }`}
                     >
-                      {d === 7 ? '7d+' : `${d}d`}
+                      {d}d
                     </button>
                   ))}
                 </div>
