@@ -556,14 +556,16 @@ export default function ReportForm() {
                         onBlur={() => {
                           if (!daysSinceOnset || Number(daysSinceOnset) < 1) setDaysSinceOnset(1);
                         }}
-                        className="w-12 text-center font-black text-xl text-slate-900 dark:text-white bg-transparent border-b-2 border-emerald-500 focus:outline-none focus:border-emerald-400 p-0 font-mono"
+                        className="w-12 text-center font-black text-2xl text-slate-900 dark:text-white bg-transparent border-none focus:outline-none focus:ring-0 p-0 font-mono"
                       />
                       <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                        {Number(daysSinceOnset) === 1 ? 'Day' : 'Days'}
+                        {Number(daysSinceOnset) === 1 ? (t('daysUnitSingular') || 'Day') : (t('daysUnitPlural') || 'Days')}
                       </span>
                     </div>
                     <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                      {Number(daysSinceOnset) === 1 ? 'Acute onset (Within 24h)' : `Symptomatic for ${daysSinceOnset} days`}
+                      {Number(daysSinceOnset) === 1
+                        ? (t('acuteOnsetLabel') || 'Acute onset (Within 24h)')
+                        : (t('symptomDurationLabel')?.replace('{n}', daysSinceOnset) || `Symptomatic for ${daysSinceOnset} days`)}
                     </span>
                   </div>
 
@@ -591,7 +593,7 @@ export default function ReportForm() {
                           : "bg-white/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200"
                       }`}
                     >
-                      {d}d
+                      {d}{t('daysShort') || 'd'}
                     </button>
                   ))}
                 </div>
