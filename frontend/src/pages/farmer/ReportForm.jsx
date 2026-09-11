@@ -579,24 +579,6 @@ export default function ReportForm() {
                     +
                   </button>
                 </div>
-
-                {/* Quick Presets for Rapid 1-Click Selection */}
-                <div className="flex items-center gap-1.5 pt-0.5">
-                  {[1, 2, 3, 5, 7, 10, 14].map(d => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setDaysSinceOnset(d)}
-                      className={`flex-1 py-1 px-0.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-                        Number(daysSinceOnset) === d
-                          ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/50 shadow-xs"
-                          : "bg-white/60 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200"
-                      }`}
-                    >
-                      {d}{t('daysShort') || 'd'}
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
           </div>
