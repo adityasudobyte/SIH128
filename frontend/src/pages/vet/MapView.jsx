@@ -72,7 +72,7 @@ function ChangeView({ center, zoom }) {
   return null;
 }
 
-function CaseMarker({ pos, icon, isTarget, rep, confidencePercent }) {
+function CaseMarker({ pos, icon, isTarget, rep, confidencePercent, onResetFocus }) {
   const markerRef = useRef(null);
 
   useEffect(() => {
@@ -87,13 +87,46 @@ function CaseMarker({ pos, icon, isTarget, rep, confidencePercent }) {
   }, [isTarget]);
 
   return (
-    <Marker ref={markerRef} position={pos} icon={icon}>
-      <Popup>
+    <Marker
+      ref={markerRef}
+      position={pos}
+      icon={icon}
+      eventHandlers={{
+        popupclose: () => {
+          if (isTarget) {
+            onResetFocus?.();
+          }
+        },
+      }}
+    >
+      <Popup
+        eventHandlers={{
+          remove: () => {
+            if (isTarget) {
+              onResetFocus?.();
+            }
+          },
+        }}
+      >
         <div className="p-3 space-y-2.5 max-w-xs text-slate-100 bg-[#061A14] rounded-2xl border border-emerald-500/20 shadow-2xl">
           {isTarget && (
-            <div className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/40 rounded-lg text-[11px] font-extrabold text-emerald-300 flex items-center gap-1.5 animate-pulse">
-              <span>🎯</span>
-              <span>Target Case Located from Registry</span>
+            <div className="flex items-center justify-between gap-1.5 px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/40 rounded-lg text-[11px] font-extrabold text-emerald-300">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span>🎯</span>
+                <span className="truncate">Target Case Located from Registry</span>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  markerRef.current?.closePopup();
+                  onResetFocus?.();
+                }}
+                className="w-4 h-4 rounded text-[11px] font-bold text-emerald-300 hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+                title="Close and reset focus"
+              >
+                ✕
+              </button>
             </div>
           )}
           <div className="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
@@ -156,7 +189,7 @@ function CaseMarker({ pos, icon, isTarget, rep, confidencePercent }) {
 
 export default function MapView() {
   const { user } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const focusCaseId = searchParams.get('caseId');
   const focusLat = searchParams.get('lat');
   const focusLng = searchParams.get('lng');
@@ -306,6 +339,12 @@ export default function MapView() {
     setMapZoom(zoom);
   };
 
+  const handleResetFocus = () => {
+    setSearchParams({}, { replace: true });
+    setMapCenter(mySectorCoords);
+    setMapZoom(12);
+  };
+
   return (
     <div className="relative w-full h-[calc(100vh-4rem)] overflow-hidden bg-slate-950">
       
@@ -333,17 +372,29 @@ export default function MapView() {
           </div>
 
           {focusCaseId && (
-            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold animate-in fade-in duration-200">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
                 <span className="truncate">🎯 Focused Pin: <strong className="font-mono text-white">{focusCaseId}</strong></span>
               </div>
-              <Link
-                to="/map"
-                className="px-2 py-0.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-[10px] font-bold border border-emerald-500/30 transition shrink-0"
-              >
-                Reset Map
-              </Link>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleResetFocus}
+                  className="px-2 py-0.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-[10px] font-bold border border-emerald-500/30 transition cursor-pointer"
+                >
+                  Reset Map
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetFocus}
+                  className="w-5 h-5 rounded-lg bg-emerald-950/80 hover:bg-rose-950/80 text-emerald-300 hover:text-rose-200 text-xs font-bold border border-emerald-500/30 hover:border-rose-500/40 flex items-center justify-center transition cursor-pointer"
+                  title="Close focused view"
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
           )}
 
@@ -493,8 +544,8 @@ export default function MapView() {
           maxZoom={19}
         />
 
-        {/* ML Epizootic Containment & Quarantine Rings - hidden when focusing individual case pin */}
-        {showOutbreakRadius && !focusCaseId && (() => {
+        {/* ML Epizootic Containment & Quarantine Rings */}
+        {showOutbreakRadius && (() => {
           const renderedSectors = new Set();
           return outbreaks
             .filter((ob) => {
@@ -696,6 +747,7 @@ export default function MapView() {
                 isTarget={isTarget}
                 rep={rep}
                 confidencePercent={confidencePercent}
+                onResetFocus={handleResetFocus}
               />
             );
         });
