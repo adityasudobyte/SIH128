@@ -31,7 +31,7 @@ async function resetAndSeedPune() {
     const puneVets = [
       { name: 'Dr. Akash Jalui', phone: '+919874470985', email: 'akashjalui05@gmail.com', block: 'Haveli', district: 'Pune', is_demo: false },
       { name: 'Dr. Rajrup Mukherjee', phone: '+917980670988', email: 'rajrupmukherjee2005@gmail.com', block: 'Baramati', district: 'Pune', is_demo: false },
-      { name: 'Dr. Ishani', phone: '+918017954051', email: 'ishani25.c@gmail.com', block: 'Khed', district: 'Pune', is_demo: false },
+      { name: 'Dr. Ishani (Khed Dispensary • IVR)', phone: '+918017954051', email: 'ishani25.c@gmail.com', block: 'Khed', district: 'Pune', is_demo: true },
       { name: 'Dr. Mrigank', phone: '+916290683472', email: 'mriganksingh51@gmail.com', block: 'Shirur', district: 'Pune', is_demo: false },
       { name: 'Dr. Aditya', phone: '+918420158348', email: 'adityaboseai@gmail.com', block: 'Maval', district: 'Pune', is_demo: false },
       { name: 'Dr. Priyanshu', phone: '+917091902683', email: 'priyanshu.kumari06671@gmail.com', block: 'Mulshi', district: 'Pune', is_demo: false },
