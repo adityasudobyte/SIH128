@@ -169,15 +169,11 @@ export default function LoginPage() {
     }
   };
 
-  // Get current profiles and sort Pune accounts to the top
+  // Strictly display ONLY Pune demonstration profiles
   const rawProfiles = (role === 'vet' ? demoDirectory.vets : demoDirectory.farmers) || [];
-  const displayedProfiles = [...rawProfiles].sort((a, b) => {
-    const aPune = a.district?.toLowerCase() === 'pune';
-    const bPune = b.district?.toLowerCase() === 'pune';
-    if (aPune && !bPune) return -1;
-    if (!aPune && bPune) return 1;
-    return 0;
-  });
+  const displayedProfiles = rawProfiles.filter(
+    p => !p.district || p.district.toLowerCase() === 'pune'
+  );
 
   return (
     <div className="min-h-[calc(100vh-80px)] bg-[#EDF8F2] dark:bg-[#061A14] text-slate-900 dark:text-white py-10 px-4 sm:px-6 flex flex-col items-center justify-center transition-colors duration-200">
