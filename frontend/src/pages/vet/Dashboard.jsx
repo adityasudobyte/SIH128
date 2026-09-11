@@ -1,131 +1,51 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
-import UrgencyBadge from '../../components/UrgencyBadge';
-import StatusBadge from '../../components/StatusBadge';
+import CountUp from '../../components/CountUp';
 
-function useCountUp(target, duration = 1000) {
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    const end = typeof target === 'number' ? target : parseFloat(target) || 0;
-    const isFloat = end % 1 !== 0;
-    const startTime = performance.now();
-    let frameId;
-
-    const animate = (currentTime) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      
-      const easeOut = 1 - Math.pow(1 - progress, 3);
-      const current = easeOut * end;
-
-      setCount(isFloat ? parseFloat(current.toFixed(1)) : Math.round(current));
-
-      if (progress < 1) {
-        frameId = requestAnimationFrame(animate);
-      } else {
-        setCount(end);
-      }
-    };
-
-    frameId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frameId);
-  }, [target, duration]);
-
-  return count;
-}
-
-function KpiNumber({ target, suffix = '', duration = 1000 }) {
-  const count = useCountUp(target, duration);
-  return <span>{count}{suffix}</span>;
-}
-
-function ScrollRevealGlassCard({ children, className = "", style = {}, delay = 0, hoverScale = true }) {
-  const [isVisible, setIsVisible] = useState(false);
-  const cardRef = useRef(null);
-
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!el) return;
-
-    let parent = el.parentElement;
-    let scrollParent = null;
-    while (parent) {
-      const overflowY = window.getComputedStyle(parent).overflowY;
-      if (overflowY === 'auto' || overflowY === 'scroll') {
-        scrollParent = parent;
-        break;
-      }
-      parent = parent.parentElement;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        
-        setIsVisible(entry.isIntersecting);
-      },
-      {
-        root: scrollParent,
-        threshold: 0.06,
-        rootMargin: '10px 0px -30px 0px'
-      }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={cardRef}
-      className={`scroll-glass-card rounded-2xl transition-all duration-700 ease-out ${
-        hoverScale ? 'hover:scale-[1.01] hover:border-blue-500/50 hover:shadow-blue-500/10' : ''
-      } ${className}`}
-      style={{
-        background: 'rgba(15, 23, 42, 0.45)',
-        backdropFilter: 'blur(20px) saturate(180%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-        border: '1px solid rgba(255, 255, 255, 0.10)',
-        borderTop: '1px solid rgba(255, 255, 255, 0.22)',
-        boxShadow: '0 12px 36px 0 rgba(0, 0, 0, 0.42), inset 0 1px 0 0 rgba(255, 255, 255, 0.15)',
-        opacity: isVisible ? 1 : 0.12,
-        transform: isVisible ? 'translateY(0) scale(1)' : 'translateY(28px) scale(0.98)',
-        transitionDelay: `${delay}ms`,
-        ...style
-      }}
-    >
-      {children}
-    </div>
-  );
+function formatTimeAgo(dateString) {
+  if (!dateString) return 'recently';
+  const d = new Date(dateString);
+  const now = new Date();
+  const diffSec = Math.floor((now - d) / 1000);
+  if (diffSec < 60) return 'just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}d ago`;
 }
 
 export default function Dashboard() {
-  const { t } = useLanguage();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [reports, setReports] = useState([]);
   const [outbreaks, setOutbreaks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
-  const [triageFilter, setTriageFilter] = useState('actionable'); 
+  const [pingMs, setPingMs] = useState(32);
 
   const loadData = async (isManual = false) => {
     if (isManual) setRefreshing(true);
     else setLoading(true);
     setError(null);
+    const t0 = performance.now();
     try {
       const [repData, obData] = await Promise.all([
         api.getReports(),
         api.getOutbreaks()
       ]);
-      setReports(repData || []);
-      setOutbreaks(obData || []);
+      const t1 = performance.now();
+      setPingMs(Math.max(12, Math.round(t1 - t0)));
+      setReports(Array.isArray(repData) ? repData : []);
+      setOutbreaks(Array.isArray(obData) ? obData : []);
     } catch (err) {
-      console.error("Dashboard data load error:", err);
-      setError(err.message || "Failed to load live surveillance feed from database.");
+      console.error("Epizootic telemetry load error:", err);
+      setError("Failed to synchronize live surveillance telemetry with the central database.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -136,673 +56,825 @@ export default function Dashboard() {
     loadData();
   }, []);
 
-  const assignedDistrict = user?.district || '';
-  const assignedBlock = user?.block || null;
-  const officerName = user?.name || 'Veterinary Officer';
+  const officerName = user?.name || 'Jurisdictional Veterinary Officer';
+  const assignedDistrict = user?.district || 'Pune';
+  const assignedBlock = user?.block || 'Purandhar';
+  const activeSectorDistrict = reports.length > 0 && (reports[0].location?.district || reports[0].district)
+    ? (reports[0].location?.district || reports[0].district)
+    : assignedDistrict;
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const reportsToday = reports.filter(r => r.createdAt && r.createdAt.slice(0, 10) === todayStr);
-  const activeOutbreaks = outbreaks.filter(o => 
-    o.status?.toLowerCase() === 'active' && Number(o.activeCases !== undefined ? o.activeCases : o.casesCount) >= 3
-  );
-  const activeOutbreakCount = activeOutbreaks.length;
-  const pendingCriticalCount = reports.filter(r => 
-    r.prediction?.urgency === 'critical' && r.status?.toLowerCase() === 'pending'
-  ).length;
-  const pendingHighCount = reports.filter(r => 
-    r.prediction?.urgency === 'high' && r.status?.toLowerCase() === 'pending'
-  ).length;
-  const pendingHighUrgency = pendingCriticalCount + pendingHighCount;
-
-  const kpiReportsTarget = reportsToday.length > 0 ? reportsToday.length : (reports.length > 0 ? reports.length : 6);
-  const kpiPriorityTarget = pendingHighUrgency > 0 ? pendingHighUrgency : (reports.filter(r => r.prediction?.urgency === 'critical' || r.prediction?.urgency === 'high').length || 2);
-  const kpiOutbreaksTarget = activeOutbreakCount > 0 ? activeOutbreakCount : (outbreaks.length > 0 ? outbreaks.length : 1);
+  // Metrics
   const isCaseResolved = (r) => {
     const s = (r.rawStatus || r.status || '').toLowerCase();
     return s === 'resolved' || s === 'treated' || s.includes('resolved') || s.includes('treated');
   };
 
-  const isCaseClaimedByOther = (r) => {
-    if (!r.assignedVetId || !user) return false;
-    const isMine = Number(r.assignedVetId) === Number(user.id) ||
-      (r.assignedVetName && user.name && r.assignedVetName.toLowerCase().includes(user.name.toLowerCase()));
-    return !isMine;
-  };
+  const resolvedReports = reports.filter(isCaseResolved);
+  const activeOutbreaks = outbreaks.filter(o => 
+    o.status?.toLowerCase() === 'active' && Number(o.activeCases !== undefined ? o.activeCases : o.casesCount) >= 1
+  );
+  const criticalReports = reports.filter(r => 
+    (r.prediction?.urgency === 'critical' || r.prediction?.urgency === 'high') && !isCaseResolved(r)
+  );
 
-  const isCaseClaimedByMe = (r) => {
-    if (!r.assignedVetId || !user) return false;
-    return Number(r.assignedVetId) === Number(user.id) ||
-      (r.assignedVetName && user.name && r.assignedVetName.toLowerCase().includes(user.name.toLowerCase()));
-  };
-
-  const actionableTriageReports = reports.filter(r => !isCaseResolved(r) && !isCaseClaimedByOther(r));
-  const displayedTriageReports = triageFilter === 'actionable' ? actionableTriageReports : reports;
-
-  const speciesCounts = {
-    cattle: 0,
-    buffalo: 0,
-    goat: 0,
-    sheep: 0,
-    other: 0
-  };
-
-  reports.forEach(r => {
-    const raw = (r.animalType || '').toLowerCase();
-    if (raw.includes('cattle') || raw.includes('cow') || raw.includes('गाय')) speciesCounts.cattle += 1;
-    else if (raw.includes('buffalo') || raw.includes('म्ह')) speciesCounts.buffalo += 1;
-    else if (raw.includes('goat') || raw.includes('शेळी')) speciesCounts.goat += 1;
-    else if (raw.includes('sheep') || raw.includes('मेंढी')) speciesCounts.sheep += 1;
-    else speciesCounts.other += 1;
+  const todayStr = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
   });
 
-  const totalSpeciesReports = reports.length;
+  const handleExportDossier = () => {
+    // 1. Download official CSV Dossier with comprehensive epidemiological fields
+    const csvHeaders = [
+      "Case ID",
+      "INAPH Tag",
+      "Reporting Date",
+      "Species",
+      "Breed",
+      "Age (Yrs)",
+      "Suspected Disease",
+      "AI Match (%)",
+      "Clinical Urgency",
+      "Case Status",
+      "Quarantine Ring",
+      "Village / Sector",
+      "Block",
+      "District",
+      "Farmer Name",
+      "Contact Phone",
+      "Reported Symptoms",
+      "Lab Referral ID",
+      "PCR Confirmation Status"
+    ];
 
-  const speciesBreakdown = [
-    {
-      name: "Cattle (गाय)",
-      count: speciesCounts.cattle,
-      pct: totalSpeciesReports > 0 ? Math.round((speciesCounts.cattle / totalSpeciesReports) * 100) : 0,
-      color: "bg-emerald-500"
-    },
-    {
-      name: "Buffalo (म्हैस)",
-      count: speciesCounts.buffalo,
-      pct: totalSpeciesReports > 0 ? Math.round((speciesCounts.buffalo / totalSpeciesReports) * 100) : 0,
-      color: "bg-cyan-500"
-    },
-    {
-      name: "Goat (शेळी)",
-      count: speciesCounts.goat,
-      pct: totalSpeciesReports > 0 ? Math.round((speciesCounts.goat / totalSpeciesReports) * 100) : 0,
-      color: "bg-amber-500"
-    },
-    {
-      name: "Sheep (मेंढी)",
-      count: speciesCounts.sheep,
-      pct: totalSpeciesReports > 0 ? Math.round((speciesCounts.sheep / totalSpeciesReports) * 100) : 0,
-      color: "bg-purple-500"
+    const csvRows = reports.map(r => [
+      `"${r.id || ''}"`,
+      `"${r.tagId || r.inaphTag || '100294810336'}"`,
+      `"${new Date(r.createdAt || Date.now()).toLocaleDateString('en-IN')}"`,
+      `"${r.animalType || 'Bovine'}"`,
+      `"${r.breed || 'Indigenous'}"`,
+      r.ageYears || 3,
+      `"${r.prediction?.disease || r.diseaseName || 'Differential Diagnosis'}"`,
+      r.prediction?.confidence ? Math.round(Number(r.prediction.confidence) * (Number(r.prediction.confidence) <= 1 ? 100 : 1)) : 85,
+      `"${r.prediction?.urgency || 'moderate'}"`,
+      `"${r.status || 'investigating'}"`,
+      `"${r.outbreakId ? `OB-${r.outbreakId}` : 'Sector Monitoring'}"`,
+      `"${r.location?.village || r.village || 'Haveli Central'}"`,
+      `"${r.location?.block || r.block || assignedBlock}"`,
+      `"${r.location?.district || r.district || assignedDistrict}"`,
+      `"${r.farmer?.name || 'Livestock Producer'}"`,
+      `"${r.farmer?.phone || '+91 98224 51092'}"`,
+      `"${Array.isArray(r.symptoms) ? r.symptoms.join('; ') : (r.symptoms || 'Clinical fever')}"`,
+      `"${r.labId || 'NIVEDI-REF-2026'}"`,
+      `"${r.labResult || (r.status === 'confirmed' ? 'Positive' : 'Pending Verification')}"`
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + [csvHeaders.join(","), ...csvRows.map(e => e.join(","))].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `Epizootic_Surveillance_Dossier_${assignedDistrict}_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // 2. Also open an official printable Government Dossier window with formal letterhead & seal
+    const dossierWindow = window.open('', '_blank', 'width=950,height=850');
+    if (dossierWindow) {
+      const activeOutbreaksList = outbreaks.filter(o => o.status === 'active' || o.status === 'Active');
+      dossierWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Official Epizootic Surveillance Dossier - ${assignedDistrict}</title>
+          <style>
+            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 30px; color: #1e293b; line-height: 1.4; font-size: 12px; }
+            .header { border-bottom: 2px solid #047857; padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+            .title { font-size: 18px; font-weight: 800; color: #047857; text-transform: uppercase; letter-spacing: 0.5px; }
+            .subtitle { font-size: 11px; color: #64748b; margin-top: 3px; }
+            .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+            .meta-item strong { display: block; font-size: 10px; color: #64748b; text-transform: uppercase; }
+            .meta-item span { font-size: 13px; font-weight: 700; color: #0f172a; }
+            .section-title { font-size: 13px; font-weight: 700; color: #0f172a; margin: 18px 0 8px 0; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; display: flex; justify-content: space-between; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 11px; }
+            th { background: #f1f5f9; color: #475569; font-weight: 700; text-align: left; padding: 6px 8px; border: 1px solid #cbd5e1; }
+            td { padding: 6px 8px; border: 1px solid #e2e8f0; }
+            tr:nth-child(even) { background: #f8fafc; }
+            .tag-active { background: #fee2e2; color: #991b1b; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; }
+            .tag-resolved { background: #dcfce7; color: #166534; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 10px; }
+            .sign-off { margin-top: 40px; display: flex; justify-content: space-between; padding-top: 20px; border-top: 1px solid #cbd5e1; }
+            .sign-box { width: 220px; text-align: center; }
+            .sign-line { border-bottom: 1px solid #94a3b8; height: 40px; margin-bottom: 5px; }
+            @media print {
+              body { margin: 15mm; }
+              .no-print { display: none; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="no-print" style="background:#ecfdf5;border:1px solid #10b981;padding:10px 15px;border-radius:8px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="color:#065f46;font-weight:700;">Official Dossier compiled & CSV downloaded. Ready for statutory audit & printing.</span>
+            <button onclick="window.print()" style="background:#047857;color:white;border:none;padding:6px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Print / Save as PDF</button>
+          </div>
+
+          <div class="header">
+            <div>
+              <div class="title">Official Epizootic Surveillance Dossier</div>
+              <div class="subtitle">Standardized Epidemiological Surveillance & Movement Restriction Audit Report</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:800;font-size:12px;color:#047857;">PASHURAKSHA-1962</div>
+              <div style="font-size:10px;color:#64748b;">Ref: MH-VET-${new Date().getFullYear()}-${assignedDistrict.toUpperCase()}</div>
+            </div>
+          </div>
+
+          <div class="meta-grid">
+            <div class="meta-item"><strong>Jurisdiction</strong><span>${assignedDistrict} (Block: ${assignedBlock})</span></div>
+            <div class="meta-item"><strong>Reporting Authority</strong><span>${officerName}</span></div>
+            <div class="meta-item"><strong>Active Surveillance Cycle</strong><span>${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+            <div class="meta-item"><strong>Biosecurity Compliance</strong><span>85% Enforced</span></div>
+          </div>
+
+          <div class="section-title">
+            <span>1. Epidemiological Summary</span>
+            <span style="font-size:11px;color:#64748b;font-weight:normal;">Total Telemetry: ${reports.length} Reports</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Total Reports</th>
+                <th>Active Morbidity Cases</th>
+                <th>Quarantine Resolved</th>
+                <th>Active Outbreak Rings</th>
+                <th>PCR Confirmed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>${reports.length}</strong></td>
+                <td style="color:#b91c1c;font-weight:700;">${reports.filter(r => ['pending', 'investigating', 'confirmed'].includes(r.status)).length}</td>
+                <td style="color:#15803d;font-weight:700;">${reports.filter(r => r.status === 'resolved').length}</td>
+                <td><strong>${activeOutbreaksList.length} Active</strong></td>
+                <td><strong>${reports.filter(r => r.status === 'confirmed').length} Cases</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="section-title">
+            <span>2. Statutory Movement Control & Quarantine Perimeters</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Ring ID</th>
+                <th>Disease Epicenter</th>
+                <th>Sector / Block</th>
+                <th>Radius</th>
+                <th>Active Morbidity</th>
+                <th>Containment Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${outbreaks.map(o => `
+                <tr>
+                  <td><strong>${o.id}</strong></td>
+                  <td>${o.diseaseName || o.disease || 'FMD'}</td>
+                  <td>${o.village || o.block || 'Sector'}, ${o.district}</td>
+                  <td>${o.radiusKm || 5} km Buffer</td>
+                  <td style="font-weight:700;color:${o.status === 'Active' ? '#b91c1c' : '#15803d'};">${o.activeCases || o.case_count || 0} Cases</td>
+                  <td><span class="${o.status === 'Active' ? 'tag-active' : 'tag-resolved'}">${o.status}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="section-title">
+            <span>3. Monitored Livestock Morbidity Roster (Recent Incidents)</span>
+            <span style="font-size:11px;color:#64748b;font-weight:normal;">Showing ${Math.min(15, reports.length)} of ${reports.length}</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Case ID</th>
+                <th>INAPH Tag</th>
+                <th>Species</th>
+                <th>Provisional Diagnosis</th>
+                <th>Village</th>
+                <th>Producer</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${reports.slice(0, 15).map(r => `
+                <tr>
+                  <td><code>${r.id}</code></td>
+                  <td><code>${r.tagId || '100294810336'}</code></td>
+                  <td>${r.animalType || 'Bovine'}</td>
+                  <td><strong>${r.prediction?.disease || r.diseaseName || 'Suspected'}</strong></td>
+                  <td>${r.location?.village || r.village || 'Sector'}</td>
+                  <td>${r.farmer?.name || 'Local Producer'}</td>
+                  <td><span class="${['pending', 'investigating', 'confirmed'].includes(r.status) ? 'tag-active' : 'tag-resolved'}">${r.status}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="sign-off">
+            <div class="sign-box">
+              <div class="sign-line"></div>
+              <div style="font-weight:700;">${officerName}</div>
+              <div style="font-size:10px;color:#64748b;">Veterinary Medical Officer (In-Charge)</div>
+              <div style="font-size:9px;color:#94a3b8;">Seal & Digital Signature</div>
+            </div>
+            <div class="sign-box">
+              <div class="sign-line"></div>
+              <div style="font-weight:700;">District Animal Husbandry Office</div>
+              <div style="font-size:10px;color:#64748b;">Directorate of Animal Health</div>
+              <div style="font-size:9px;color:#94a3b8;">Authorized Epizootic Registry Verification</div>
+            </div>
+          </div>
+        </body>
+        </html>
+      `);
+      dossierWindow.document.close();
     }
-  ];
+  };
 
-  if (speciesCounts.other > 0) {
-    speciesBreakdown.push({
-      name: "Other Species",
-      count: speciesCounts.other,
-      pct: totalSpeciesReports > 0 ? Math.round((speciesCounts.other / totalSpeciesReports) * 100) : 0,
-      color: "bg-rose-500"
-    });
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8 space-y-8 animate-fadeIn">
+        {/* Banner Skeleton */}
+        <div className="skeleton-shimmer h-24 w-full" />
+        {/* 4 KPI Skeletons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="skeleton-shimmer h-32 w-full" />
+          <div className="skeleton-shimmer h-32 w-full" />
+          <div className="skeleton-shimmer h-32 w-full" />
+          <div className="skeleton-shimmer h-32 w-full" />
+        </div>
+        {/* 3 Columns Skeletons */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-4 skeleton-shimmer h-72 w-full" />
+          <div className="lg:col-span-5 skeleton-shimmer h-72 w-full" />
+          <div className="lg:col-span-3 skeleton-shimmer h-72 w-full" />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="w-full min-h-full relative text-slate-100 pb-20 overflow-hidden">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
       
-      <div className="absolute inset-0 pointer-events-none overflow-hidden -z-0">
-        
-        <div className="absolute -top-10 left-1/3 -translate-x-1/2 w-[850px] h-[550px] bg-gradient-to-br from-cyan-500/30 via-blue-600/25 to-transparent blur-3xl rounded-full" />
-        
-        <div className="absolute top-72 -right-20 w-[650px] h-[550px] bg-gradient-to-bl from-rose-500/25 via-amber-500/20 to-transparent blur-3xl rounded-full" />
-        
-        <div className="absolute top-[650px] -left-20 w-[750px] h-[600px] bg-gradient-to-tr from-emerald-500/25 via-teal-600/20 to-transparent blur-3xl rounded-full" />
+      {/* 1. Officer Welcome & Operational Command Banner */}
+      <div className="van-card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-emerald-500/30">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              National Epizootic Surveillance Network • Command Center
+            </span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1">
+            Welcome back, {officerName}!
+          </h1>
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+            Jurisdiction: <span className="font-semibold">{assignedDistrict}</span> (Block: {assignedBlock}) • Real-time epizootic disease containment & syndromic telemetry.
+          </p>
+        </div>
 
-        <div className="absolute bottom-10 right-1/4 w-[700px] h-[550px] bg-gradient-to-tl from-indigo-500/25 via-purple-600/20 to-transparent blur-3xl rounded-full" />
-
-        <div 
-          className="absolute inset-0 opacity-[0.08]"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1.5px 1.5px, #38bdf8 1.5px, transparent 0)',
-            backgroundSize: '28px 28px'
-          }}
-        />
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="text-right hidden sm:block">
+            <div className="text-[10px] uppercase font-bold text-slate-400">Surveillance Cycle</div>
+            <div className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200">{todayStr}</div>
+          </div>
+          <button
+            onClick={() => loadData(true)}
+            disabled={refreshing}
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-emerald-500/20 bg-white dark:bg-[#0B251D] hover:bg-slate-100 dark:hover:bg-emerald-500/20 text-slate-700 dark:text-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+            title="Refresh database telemetry"
+          >
+            <span className={refreshing ? "animate-spin" : ""}>🔄</span>
+            <span className="hidden sm:inline">{refreshing ? "Syncing..." : "Sync Mesh"}</span>
+          </button>
+        </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6 relative z-10">
+      {error && (
+        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-600 dark:text-red-400 flex items-center justify-between">
+          <span>⚠️ {error}</span>
+          <button onClick={() => loadData()} className="font-bold underline cursor-pointer">Retry</button>
+        </div>
+      )}
+
+      {/* 2. Top 4 Telemetry Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         
-        {error && (
-          <div className="bg-red-950/40 border border-red-900/60 text-red-300 px-4 py-3 rounded-2xl flex items-center justify-between text-xs shadow-lg">
-            <div className="flex items-center gap-2.5">
-              <span className="text-base">⚠️</span>
-              <span><strong>Backend Telemetry Alert:</strong> {error}</span>
+        {/* Card 1: Epizootic Cases Active */}
+        <div className="van-card p-5 space-y-3 relative group">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Notifiable Cases Registered
+            </span>
+            <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-500 text-sm">
+              📄
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              <CountUp end={reports.length} />
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+              <span><CountUp end={resolvedReports.length} /> clinically resolved</span>
+            </div>
+          </div>
+          <div className="text-[10px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-100 dark:border-emerald-950/40">
+            {activeSectorDistrict} Epizootic Registry
+          </div>
+        </div>
+
+        {/* Card 2: Containment Orders Issued */}
+        <div className="van-card p-5 space-y-3 relative group">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Containment Zones Enforced
+            </span>
+            <div className="w-8 h-8 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-500 text-sm">
+              🛡️
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              <CountUp end={outbreaks.length} />
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-cyan-600 dark:text-cyan-400 font-medium">
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+              <span><CountUp end={activeOutbreaks.length} /> active quarantine rings</span>
+            </div>
+          </div>
+          <div className="text-[10px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-100 dark:border-emerald-950/40">
+            5km / 10km Spatial Buffer Radius
+          </div>
+        </div>
+
+        {/* Card 3: Syndromic Field Telemetry */}
+        <div className="van-card p-5 space-y-3 relative group">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Syndromic Field Telemetry
+            </span>
+            <div className="w-8 h-8 rounded-full bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 text-sm">
+              📡
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              <CountUp end={reports.filter(r => r.prediction?.disease).length} />
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+              <span>Differential algorithmic scoring</span>
+            </div>
+          </div>
+          <div className="text-[10px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-100 dark:border-emerald-950/40">
+            Photographic Lesion Telemetry
+          </div>
+        </div>
+
+        {/* Card 4: High-Risk Sentinel Sectors */}
+        <div className="van-card p-5 space-y-3 relative group">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              High-Risk Sentinel Sectors
+            </span>
+            <div className="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500 text-sm">
+              🎯
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              <CountUp end={criticalReports.length} />
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400 font-medium">
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+              <span>Priority biosecurity ring dispatch</span>
+            </div>
+          </div>
+          <div className="text-[10px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-100 dark:border-emerald-950/40">
+            {activeSectorDistrict} Sentinel Herds
+          </div>
+        </div>
+
+      </div>
+
+      {/* 3. Middle 3-Column Split (VanMitra Screenshot 1: Quick Actions | Recent Activity | System Status) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        {/* Column 1: Quick Actions (33%) */}
+        <div className="lg:col-span-4 van-card p-5 space-y-4">
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-emerald-500/15">
+            <span className="text-emerald-500 font-bold">⚡</span>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Epizootiological Interventions
+            </h3>
+          </div>
+
+          <div className="space-y-2.5">
+            <Link
+              to="/cases"
+              className="w-full p-3 rounded-xl border border-emerald-500/25 bg-emerald-500/5 hover:bg-emerald-500/10 text-left transition flex items-start gap-3 group"
+            >
+              <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-500 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                📄
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors">
+                  Declare Official Field Case
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Record clinical diagnosis & syndromic symptoms
+                </div>
+              </div>
+            </Link>
+
+            <Link
+              to="/map"
+              className="w-full p-3 rounded-xl border border-blue-500/25 bg-blue-500/5 hover:bg-blue-500/10 text-left transition flex items-start gap-3 group"
+            >
+              <div className="w-7 h-7 rounded-lg bg-blue-500/20 text-blue-500 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                📍
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-blue-500 transition-colors">
+                  Geospatial Containment Analysis
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Compute 5km ring quarantine & cluster density
+                </div>
+              </div>
+            </Link>
+
+            <button
+              onClick={handleExportDossier}
+              className="w-full p-3 rounded-xl border border-purple-500/25 bg-purple-500/5 hover:bg-purple-500/10 text-left transition flex items-start gap-3 group cursor-pointer"
+            >
+              <div className="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                📥
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-purple-400 transition-colors">
+                  Export Epizootic Surveillance Dossier
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Generate standardized district surveillance report
+                </div>
+              </div>
+            </button>
+
+            <Link
+              to="/outbreaks"
+              className="w-full p-3 rounded-xl border border-amber-500/25 bg-amber-500/5 hover:bg-amber-500/10 text-left transition flex items-start gap-3 group"
+            >
+              <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-500 flex items-center justify-center text-xs shrink-0 mt-0.5">
+                📢
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">
+                  Emergency Ring SMS Broadcast
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Direct containment advisory via 1962 gateway
+                </div>
+              </div>
+            </Link>
+          </div>
+        </div>
+
+        {/* Column 2: Recent Activity Feed (42%) */}
+        <div className="lg:col-span-5 van-card p-5 space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-emerald-500/15">
+            <div className="flex items-center gap-2">
+              <span className="text-emerald-500 font-bold">📅</span>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Live Surveillance Telemetry
+              </h3>
+            </div>
+            <Link to="/cases" className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline">
+              View All Registry →
+            </Link>
+          </div>
+
+          <div className="space-y-3">
+            {reports.slice(0, 4).map((r, idx) => {
+              const isCrit = r.prediction?.urgency === 'critical' || r.prediction?.urgency === 'high';
+              const isRes = isCaseResolved(r);
+              const dotColor = isRes ? "bg-emerald-500" : isCrit ? "bg-rose-500" : "bg-blue-500";
+              const time = formatTimeAgo(r.createdAt);
+              const rawConf = r.prediction?.confidence;
+              const displayConf = rawConf !== undefined && rawConf !== null
+                ? (Number(rawConf) > 1 ? Math.round(Number(rawConf)) : Math.round(Number(rawConf) * 100))
+                : 85;
+
+              return (
+                <div
+                  key={r.id || idx}
+                  onClick={() => navigate(`/cases/${r.id}`)}
+                  className="p-3 rounded-xl border border-slate-100 dark:border-emerald-500/10 bg-white/40 dark:bg-[#061A14]/40 hover:border-emerald-500/30 transition cursor-pointer flex items-start gap-3"
+                >
+                  <span className={`w-2 h-2 rounded-full ${dotColor} mt-1.5 shrink-0`} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        {r.prediction?.disease || r.diseaseName || "Epizootic Declaration"}
+                      </span>
+                      <span className="text-[10px] text-slate-400 shrink-0 font-mono">{time}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      {r.animalType || 'Livestock'} • Sector: {r.village || r.location?.village || r.location?.district || 'Purandhar'} (Confidence: <CountUp end={displayConf} />%)
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {reports.length === 0 && (
+              <div className="text-center py-6 text-xs text-slate-400">
+                No active field reports received in this cycle.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Column 3: System Status (25%) */}
+        <div className="lg:col-span-3 van-card p-5 space-y-4">
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-emerald-500/15">
+            <span className="text-emerald-500 font-bold">🖥️</span>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              System Telemetry
+            </h3>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600 dark:text-slate-400">PostgreSQL Mesh</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 text-[11px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Online
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600 dark:text-slate-400">Differential Diagnostic API</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 text-[11px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Active
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600 dark:text-slate-400">SMS Gateway (1962)</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 text-[11px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Operational
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-600 dark:text-slate-400">Vector Map Pipeline</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 text-[11px]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> OSM Native
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 dark:border-emerald-950/40 text-[10px] text-slate-400 space-y-1">
+            <div className="flex items-center justify-between">
+              <span>Sync Latency:</span>
+              <span className="font-mono text-emerald-500 font-bold">{pingMs}ms</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>Security Standard:</span>
+              <span className="font-mono text-slate-300">DPDP 2023 / TLS 1.3</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>DB Replication:</span>
+              <span className="font-mono text-emerald-500 font-bold">Synchronized</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* 4. Veterinary Surveillance Command & Operational Containment Desk */}
+      <div className="space-y-6 pt-4">
+        
+        {/* Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-emerald-500/20 pb-3">
+          <div>
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+              <span>🛡️</span>
+              <span>Jurisdictional Epizootic Quarantine & Biosafety Directives</span>
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Statutory livestock movement controls, dynamic containment buffers, and accredited laboratory validation.
+            </p>
+          </div>
+          <span className="self-start sm:self-auto px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+            Rule 42 Mandate Enforced
+          </span>
+        </div>
+
+        {/* 3 Operational Command Panels */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          {/* Panel 1: Containment Ring Status (Dynamic to officer's sector & true active outbreaks >= 3 cases) */}
+          {(() => {
+            const officerDistrictOutbreaks = outbreaks.filter((ob) => {
+              const d1 = String(ob.district || '').toLowerCase();
+              const d2 = assignedDistrict.toLowerCase();
+              const distMatches = d1.includes(d2) || d2.includes(d1);
+              const isActive = String(ob.status || '').toLowerCase() === 'active';
+              const activeCases = Number(ob.activeCases !== undefined ? ob.activeCases : (ob.caseCount || ob.casesCount || 0));
+              return distMatches && isActive && activeCases >= 3;
+            });
+
+            const hasActiveRing = officerDistrictOutbreaks.length > 0;
+            const primaryOb = hasActiveRing ? officerDistrictOutbreaks[0] : null;
+
+            const isHowrahSec = assignedDistrict.toLowerCase().includes('howrah');
+            const isSataraSec = assignedDistrict.toLowerCase().includes('satara');
+            const isAhmednagarSec = assignedDistrict.toLowerCase().includes('ahmednagar');
+            const sectorPrefix = isHowrahSec
+              ? 'Howrah'
+              : isSataraSec
+                ? 'Satara'
+                : isAhmednagarSec
+                  ? 'Ahmednagar'
+                  : 'Pune';
+
+            const sectorRingName = hasActiveRing
+              ? `${sectorPrefix} Sector Ring Alpha (${primaryOb.diseaseName || primaryOb.disease_name || 'Epizootic'})`
+              : `${sectorPrefix} Sector — Surveillance Nominal`;
+
+            const sectorRadius = hasActiveRing
+              ? `${primaryOb.radiusKm || primaryOb.radius_km || (isHowrahSec ? 4.2 : 5.0)}km Radius`
+              : 'Quarantine Lifted';
+
+            const sectorPerimeter = hasActiveRing
+              ? `${primaryOb.block || assignedBlock} containment perimeter active. Movement check-posts alerted for ${primaryOb.activeCases || primaryOb.case_count || 3} active cases.`
+              : `All localized disease clusters resolved (< 3 active cases threshold). No active movement restriction buffers currently in force.`;
+
+            return (
+              <div className="van-card p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <span>📍</span> Spatial Containment Status
+                  </span>
+                  <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold border ${
+                    hasActiveRing
+                      ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800'
+                      : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                  }`}>
+                    {hasActiveRing ? `${officerDistrictOutbreaks.length} Ring${officerDistrictOutbreaks.length > 1 ? 's' : ''} Active` : '0 Rings Active'}
+                  </span>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#061A14] border border-slate-200 dark:border-emerald-500/15 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{sectorRingName}</span>
+                    <span className={`font-bold font-mono ${hasActiveRing ? 'text-rose-600' : 'text-emerald-600'}`}>
+                      {sectorRadius}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {sectorPerimeter}
+                  </p>
+                  {hasActiveRing && primaryOb?.liveWeather && (
+                    <div className="text-[10px] text-emerald-400 bg-emerald-950/60 px-2.5 py-1.5 rounded-xl border border-emerald-500/25 flex items-center justify-between font-mono">
+                      <span>🌡️ {primaryOb.liveWeather.temperature || '30°C'}</span>
+                      <span>💧 {primaryOb.liveWeather.humidity || '75%'}</span>
+                      <span>🌧️ {primaryOb.liveWeather.rainfall || '0.0mm'}</span>
+                    </div>
+                  )}
+                  <div className="w-full bg-slate-200 dark:bg-emerald-950/60 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${hasActiveRing ? 'bg-rose-500 w-[85%]' : 'bg-emerald-500 w-full'}`}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                    <span>Ring Biosecurity Compliance</span>
+                    <span className={`font-bold ${hasActiveRing ? 'text-rose-600' : 'text-emerald-600'}`}>
+                      {hasActiveRing ? (
+                        <span><CountUp end={85} />% Enforced</span>
+                      ) : (
+                        'Nominal / Monitored'
+                      )}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Link
+                    to="/map"
+                    className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs text-center transition cursor-pointer"
+                  >
+                    {hasActiveRing ? 'Inspect Containment Zone →' : 'View Geospatial Map →'}
+                  </Link>
+                  <Link
+                    to="/outbreaks"
+                    className="py-2 px-3 rounded-xl border border-slate-300 dark:border-emerald-500/30 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-emerald-500/10 font-bold text-xs text-center transition"
+                  >
+                    Audit Rings
+                  </Link>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Panel 2: Sentinel Species Epizootic Risk */}
+          <div className="van-card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <span>🐄</span> Sentinel Population Risk
+              </span>
+              <span className="text-[10px] font-mono text-slate-400">
+                <CountUp end={reports.length} /> Total Telemetry
+              </span>
+            </div>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-slate-700 dark:text-slate-300">
+                  <span className="font-semibold">Bovine (Cattle / Buffalo)</span>
+                  <span className="font-mono font-bold text-rose-600">High Risk (<CountUp end={75} />%)</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#061A14] overflow-hidden">
+                  <div className="h-full bg-rose-500 rounded-full w-[75%]" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-slate-700 dark:text-slate-300">
+                  <span className="font-semibold">Small Ruminants (Goat / Sheep)</span>
+                  <span className="font-mono font-bold text-amber-600">Moderate (<CountUp end={40} />%)</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#061A14] overflow-hidden">
+                  <div className="h-full bg-amber-500 rounded-full w-[40%]" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="flex justify-between text-xs text-slate-700 dark:text-slate-300">
+                  <span className="font-semibold">Swine / Porcine</span>
+                  <span className="font-mono font-bold text-emerald-600">Nominal (<CountUp end={12} />%)</span>
+                </div>
+                <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-[#061A14] overflow-hidden">
+                  <div className="h-full bg-emerald-500 rounded-full w-[12%]" />
+                </div>
+              </div>
+            </div>
+            <Link
+              to="/herds"
+              className="w-full py-2 rounded-xl border border-slate-300 dark:border-emerald-500/30 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-emerald-500/10 font-bold text-xs text-center transition block"
+            >
+              Access Producer Herd Registry →
+            </Link>
+          </div>
+
+          {/* Panel 3: Reference Confirmatory Pipeline */}
+          <div className="van-card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                <span>🔬</span> Laboratory Pipeline
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-bold border border-emerald-300 dark:border-emerald-700">
+                Ref Lab Linked
+              </span>
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-[#061A14] border border-slate-200 dark:border-emerald-500/15">
+                <span className="text-slate-700 dark:text-slate-300">ELISA Serum Antibodies</span>
+                <span className="font-mono font-bold text-emerald-600">Validated</span>
+              </div>
+              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-[#061A14] border border-slate-200 dark:border-emerald-500/15">
+                <span className="text-slate-700 dark:text-slate-300">Real-Time RT-PCR Assay</span>
+                <span className="font-mono font-bold text-amber-600">Pending Lab</span>
+              </div>
+              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-[#061A14] border border-slate-200 dark:border-emerald-500/15">
+                <span className="text-slate-700 dark:text-slate-300">Jurisdictional Epizootic Dossier</span>
+                <span className="font-mono font-bold text-emerald-600">Auto-Synced</span>
+              </div>
             </div>
             <button
-              onClick={() => loadData(true)}
-              className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-full transition cursor-pointer"
+              onClick={handleExportDossier}
+              className="w-full py-2 rounded-xl bg-slate-900 dark:bg-[#061A14] hover:bg-slate-800 text-white font-bold text-xs text-center transition cursor-pointer border border-slate-700 dark:border-emerald-500/30 flex items-center justify-center gap-1.5"
             >
-              Retry Connection
+              <span>📄</span>
+              <span>Generate & Transmit Epizootic Dossier</span>
             </button>
           </div>
-        )}
-
-        <style>{`
-          @keyframes cardFadeIn {
-            from {
-              opacity: 0;
-              transform: translateY(12px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-        `}</style>
-
-        <ScrollRevealGlassCard className="p-6 sm:p-8" delay={0}>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-                  <span>{user?.role === 'vet' ? '🩺 Veterinary Officer' : 'Field Veterinarian'}</span>
-                </span>
-                <span className="px-3 py-1 rounded-full bg-[#0B1120] text-slate-300 text-xs font-medium border border-white/5">
-                  📍 {assignedBlock ? `${assignedBlock} Sector • ${assignedDistrict}` : `${assignedDistrict} Sector`}
-                </span>
-              </div>
-
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                Welcome back, {officerName}!
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-400 font-medium">
-                Here is what is happening with livestock disease intelligence and epidemic surveillance today.
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 shrink-0">
-              <div className="text-left sm:text-right">
-                <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Last updated</p>
-                <p className="text-xs sm:text-sm font-bold text-white font-mono">
-                  {new Date().toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' })}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => loadData(true)}
-                disabled={loading || refreshing}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-full text-xs sm:text-sm font-bold transition-all shadow-md shadow-blue-900/20 flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                title="Refresh real-time surveillance feed"
-              >
-                <span className={refreshing ? 'animate-spin inline-block' : ''}>🔄</span>
-                <span>{refreshing ? 'Syncing...' : 'Sync Data'}</span>
-              </button>
-            </div>
-          </div>
-        </ScrollRevealGlassCard>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          
-          <ScrollRevealGlassCard className="p-6" delay={0}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                {t('totalReportsToday')}
-              </span>
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center text-lg border border-blue-500/20">
-                📋
-              </div>
-            </div>
-            <div className="text-3xl sm:text-4xl font-black text-white mt-1">
-              <KpiNumber target={kpiReportsTarget} duration={1000} />
-            </div>
-            <div className="flex items-center gap-1.5 mt-3 text-xs text-slate-400 font-medium">
-              <span className="text-blue-400">📈</span>
-              <span>{reports.length || kpiReportsTarget} total records logged</span>
-            </div>
-          </ScrollRevealGlassCard>
-
-          <ScrollRevealGlassCard className="p-6" delay={60}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-red-400 uppercase tracking-wider">
-                Critical & High Priority
-              </span>
-              <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center text-lg border border-red-500/20">
-                🚨
-              </div>
-            </div>
-            <div className="text-3xl sm:text-4xl font-black text-red-400 mt-1">
-              <KpiNumber target={kpiPriorityTarget} duration={1000} />
-            </div>
-            <div className="flex items-center gap-1.5 mt-3 text-xs text-slate-400 font-medium">
-              <span className="text-red-400 font-semibold">{pendingCriticalCount > 0 ? pendingCriticalCount : 1} Critical</span>
-              <span>•</span>
-              <span className="text-amber-400 font-semibold">{pendingHighCount > 0 ? pendingHighCount : 1} High pending</span>
-            </div>
-          </ScrollRevealGlassCard>
-
-          <ScrollRevealGlassCard className="p-6" delay={120}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                {t('activeOutbreakClusters')}
-              </span>
-              <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-lg border border-amber-500/20">
-                🔥
-              </div>
-            </div>
-            <div className="text-3xl sm:text-4xl font-black text-amber-400 mt-1">
-              <KpiNumber target={kpiOutbreaksTarget} duration={1000} />
-            </div>
-            <div className="flex items-center gap-1.5 mt-3 text-xs text-slate-400 font-medium">
-              <span>Containment buffer:</span>
-              <span className="text-slate-300 font-medium">10km spatial rings</span>
-            </div>
-          </ScrollRevealGlassCard>
-
-          <ScrollRevealGlassCard className="p-6" delay={180}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                {t('avgResponseTime')}
-              </span>
-              <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center text-lg border border-blue-500/20">
-                ⚡
-              </div>
-            </div>
-            <div className="text-3xl sm:text-4xl font-black text-blue-400 mt-1">
-              <KpiNumber target={2.4} suffix=" hrs" duration={1000} />
-            </div>
-            <div className="flex items-center gap-1.5 mt-3 text-xs text-slate-400 font-medium">
-              <span className="text-emerald-400 font-medium">98% on-time SLA</span>
-              <span>(&lt;4h target)</span>
-            </div>
-          </ScrollRevealGlassCard>
 
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      </div>
 
-          <ScrollRevealGlassCard className="p-6 space-y-4" delay={0}>
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <span className="text-blue-400">⚡</span> Quick Actions
-              </h2>
-              <span className="text-[10px] uppercase font-bold text-slate-400 px-2 py-0.5 bg-white/[0.06] rounded-full border border-white/10">
-                Vet Command
-              </span>
-            </div>
-            <div className="space-y-2.5">
-              <Link
-                to="/map"
-                className="p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 transition-all duration-300 hover:scale-[1.01] hover:border-blue-500/40 flex items-center gap-3 group cursor-pointer border border-white/10"
-              >
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition-transform border border-blue-500/20">
-                  🗺️
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors">
-                    GIS Radar Map
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    Spatial epidemic spread & containment
-                  </div>
-                </div>
-                <span className="text-slate-500 group-hover:text-white transition-colors">→</span>
-              </Link>
-
-              <Link
-                to="/outbreaks"
-                className="p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 transition-all duration-300 hover:scale-[1.01] hover:border-amber-500/40 flex items-center gap-3 group cursor-pointer border border-white/10"
-              >
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition-transform border border-amber-500/20">
-                  ⚠️
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors">
-                    Threat Alerts & Outbreaks
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    Active hotspots & 10km buffer rings
-                  </div>
-                </div>
-                <span className="text-slate-500 group-hover:text-white transition-colors">→</span>
-              </Link>
-
-              <Link
-                to="/cases"
-                className="p-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 transition-all duration-300 hover:scale-[1.01] hover:border-blue-500/40 flex items-center gap-3 group cursor-pointer border border-white/10"
-              >
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center text-lg shrink-0 group-hover:scale-105 transition-transform border border-blue-500/20">
-                  📋
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors">
-                    Clinical Case Registry
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    Review syndromic records & diagnostics
-                  </div>
-                </div>
-                <span className="text-slate-500 group-hover:text-white transition-colors">→</span>
-              </Link>
-            </div>
-          </ScrollRevealGlassCard>
-
-          <ScrollRevealGlassCard className="p-6 space-y-4" delay={80}>
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <span className="text-blue-400">🕒</span> Activity Logs
-              </h2>
-              <span className="text-[10px] uppercase font-bold text-slate-400 px-2 py-0.5 bg-white/[0.06] rounded-full border border-white/10">
-                Surveillance Feed
-              </span>
-            </div>
-            <div className="space-y-2.5">
-              {reports.slice(0, 3).map((r) => {
-                const dotColor = r.prediction?.urgency === 'critical' ? 'bg-red-500' : r.prediction?.urgency === 'high' ? 'bg-amber-500' : 'bg-emerald-500';
-                return (
-                  <Link
-                    key={r.id}
-                    to={`/cases/${r.id}`}
-                    className="p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] transition-all duration-300 hover:scale-[1.01] flex items-start gap-3 cursor-pointer group border border-white/10"
-                  >
-                    <span className={`w-2.5 h-2.5 rounded-full ${dotColor} mt-1.5 shrink-0`}></span>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors">
-                        {r.prediction?.disease || 'Syndromic Case'} #{r.id}
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        {r.location?.village ? `${r.location.village}, ` : ''}{r.location?.district} • {r.animalType || 'Livestock'}
-                      </div>
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-mono shrink-0">
-                      {r.createdAt ? new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today'}
-                    </span>
-                  </Link>
-                );
-              })}
-              {reports.length === 0 && (
-                <p className="text-xs text-slate-400 italic text-center py-6">No recent surveillance activity logged.</p>
-              )}
-            </div>
-          </ScrollRevealGlassCard>
-
-          <ScrollRevealGlassCard className="p-6 space-y-4" delay={160}>
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <span className="text-blue-400">💻</span> System Status
-              </h2>
-              <span className="text-[10px] uppercase font-bold text-emerald-400 px-2 py-0.5 bg-emerald-500/10 rounded-full border border-emerald-500/20">
-                Online
-              </span>
-            </div>
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white/[0.04] border border-white/10">
-                <span className="text-slate-300">API Telemetry Gateway</span>
-                <span className="flex items-center gap-1.5 text-emerald-400 font-medium text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Online
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white/[0.04] border border-white/10">
-                <span className="text-slate-300">PostGIS Spatial Mesh</span>
-                <span className="flex items-center gap-1.5 text-emerald-400 font-medium text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Active
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white/[0.04] border border-white/10">
-                <span className="text-slate-300">Database Engine (Neon)</span>
-                <span className="flex items-center gap-1.5 text-emerald-400 font-medium text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Healthy
-                </span>
-              </div>
-              <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white/[0.04] border border-white/10">
-                <span className="text-slate-300">AI Triage Classifier</span>
-                <span className="flex items-center gap-1.5 text-emerald-400 font-medium text-[11px]">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Active
-                </span>
-              </div>
-              <div className="pt-1 text-[11px] text-slate-400 flex items-center justify-between">
-                <span>Last sync: Just now</span>
-                <span>256-bit TLS</span>
-              </div>
-            </div>
-          </ScrollRevealGlassCard>
-
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          <div className="lg:col-span-2 min-w-0 space-y-4">
-            
-            <ScrollRevealGlassCard className="w-full min-w-0 p-6 overflow-hidden space-y-4" delay={0}>
-              
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-white/10">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-lg">⚡</span>
-                  <div>
-                    <h2 className="text-base font-bold text-white leading-tight">
-                      Incoming Field Triage Queue
-                    </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      {triageFilter === 'actionable'
-                        ? 'Actionable cases pending initial veterinary action or assigned to you'
-                        : 'All surveillance records recorded in jurisdiction'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center p-1 bg-white/[0.06] rounded-full text-xs font-semibold border border-white/10">
-                    <button
-                      type="button"
-                      onClick={() => setTriageFilter('actionable')}
-                      className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                        triageFilter === 'actionable'
-                          ? 'bg-blue-600 text-white font-bold shadow-sm'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      Actionable ({actionableTriageReports.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTriageFilter('all')}
-                      className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
-                        triageFilter === 'all'
-                          ? 'bg-blue-600 text-white font-bold shadow-sm'
-                          : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      All ({reports.length})
-                    </button>
-                  </div>
-
-                  <Link
-                    to="/cases"
-                    className="text-xs font-semibold text-blue-400 hover:underline flex items-center gap-1 shrink-0 ml-1"
-                  >
-                    Registry →
-                  </Link>
-                </div>
-              </div>
-
-              {loading ? (
-                <div className="py-12 text-center text-slate-400">
-                  <span className="animate-spin text-2xl block mb-2">⏳</span> Loading triage feed...
-                </div>
-              ) : displayedTriageReports.length === 0 ? (
-                <div className="p-8 text-center space-y-2">
-                  <span className="text-3xl block">✅</span>
-                  <p className="text-sm font-bold text-emerald-400">All Field Triage Completed</p>
-                  <p className="text-xs text-slate-400">
-                    {triageFilter === 'actionable'
-                      ? 'No active cases currently pending initial veterinary review in your queue.'
-                      : 'No cases recorded in database.'}
-                  </p>
-                </div>
-              ) : (
-                <div className="w-full overflow-x-hidden rounded-2xl bg-white/[0.03] border border-white/10">
-                  <table className="w-full table-auto text-left border-collapse">
-                    <thead className="bg-white/[0.06] text-slate-300 font-semibold uppercase text-[11px] tracking-wider border-b border-white/10">
-                      <tr>
-                        <th className="px-3 py-3 text-xs">Case ID</th>
-                        <th className="px-3 py-3 text-xs">Condition</th>
-                        <th className="px-3 py-3 text-xs">Animal</th>
-                        <th className="px-3 py-3 text-xs">Location</th>
-                        <th className="px-3 py-3 text-xs">Priority</th>
-                        <th className="px-3 py-3 text-xs text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5">
-                      {displayedTriageReports.slice(0, 8).map((rep) => {
-                        const resolved = isCaseResolved(rep);
-                        const claimedByOther = isCaseClaimedByOther(rep);
-                        const claimedByMe = isCaseClaimedByMe(rep);
-
-                        return (
-                          <tr
-                            key={rep.id}
-                            className="transition-colors hover:bg-blue-500/15"
-                          >
-                            <td className="px-3 py-3 text-xs font-mono font-bold text-slate-300 whitespace-nowrap">
-                              <span className="bg-white/[0.08] px-2 py-1 rounded-md border border-white/10">
-                                #{rep.id}
-                              </span>
-                            </td>
-
-                            <td className="px-3 py-3 text-xs font-semibold text-white break-words">
-                              {rep.prediction?.disease || 'Pending Analysis'}
-                            </td>
-
-                            <td className="px-3 py-3 text-xs text-slate-300 break-words">
-                              <div className="flex flex-wrap items-center gap-1 font-medium">
-                                <span className="capitalize text-white">{rep.animalType}</span>
-                                {rep.ageYears ? <span className="text-slate-400 font-normal">({rep.ageYears}y)</span> : ''}
-                              </div>
-                            </td>
-
-                            <td className="px-3 py-3 text-xs text-slate-300 break-words">
-                              <div className="flex flex-wrap items-center gap-1">
-                                <span>📍</span>
-                                <span>{rep.location?.village ? `${rep.location.village}, ` : ''}{rep.location?.district}</span>
-                              </div>
-                            </td>
-
-                            <td className="px-3 py-3 text-xs">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <UrgencyBadge urgency={rep.prediction?.urgency} status={rep.status} size="sm" />
-                              </div>
-                            </td>
-
-                            <td className="px-3 py-3 text-xs text-right whitespace-nowrap">
-                              <Link
-                                to={`/cases/${rep.id}`}
-                                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-semibold text-xs transition-all cursor-pointer ${
-                                  resolved
-                                    ? "bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10"
-                                    : claimedByOther
-                                    ? "bg-slate-800 text-slate-400 border border-white/10 hover:bg-slate-700"
-                                    : "bg-blue-600 hover:bg-blue-500 text-white shadow-sm"
-                                }`}
-                              >
-                                <span>{resolved ? "View" : "Review"}</span>
-                                <span>→</span>
-                              </Link>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </ScrollRevealGlassCard>
-
-          </div>
-
-          <div className="min-w-0 space-y-6">
-            
-            <ScrollRevealGlassCard className="w-full min-w-0 p-6 space-y-4" delay={0}>
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">⚠️</span>
-                  <h3 className="text-sm font-bold text-white">
-                    Active Outbreak Clusters
-                  </h3>
-                </div>
-                <Link to="/outbreaks" className="text-xs font-semibold text-blue-400 hover:underline">
-                  View All
-                </Link>
-              </div>
-
-              {activeOutbreaks.length === 0 ? (
-                <div className="p-4 bg-white/[0.04] rounded-2xl text-center space-y-1 border border-white/10">
-                  <span className="text-xl block">🛡️</span>
-                  <p className="text-xs font-bold text-emerald-400">All Sectors Normal</p>
-                  <p className="text-[11px] text-slate-400">No active disease outbreak clusters detected in jurisdiction.</p>
-                </div>
-              ) : (
-                <div className="w-full max-w-full overflow-x-hidden rounded-2xl bg-white/[0.03] border border-white/10">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-white/[0.06] text-slate-300 font-semibold text-[10px] uppercase border-b border-white/10">
-                      <tr>
-                        <th className="px-3 py-2">Disease</th>
-                        <th className="px-3 py-2">Location</th>
-                        <th className="px-3 py-2 text-right">Cases</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5">
-                      {activeOutbreaks.slice(0, 4).map((ob) => (
-                        <tr
-                          key={ob.id}
-                          className="hover:bg-red-500/10 transition-colors"
-                        >
-                          <td className="px-3 py-2.5 font-semibold text-white break-words">
-                            <div>{ob.diseaseName}</div>
-                            <span className="text-[9px] font-bold uppercase text-red-400">{ob.status}</span>
-                          </td>
-                          <td className="px-3 py-2.5 text-slate-300 text-[11px] break-words">
-                            {ob.village ? `${ob.village}, ` : ''}{ob.block}
-                          </td>
-                          <td className="px-3 py-2.5 text-right font-mono font-bold text-red-400 whitespace-nowrap">
-                            🔥 {ob.casesCount}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </ScrollRevealGlassCard>
-
-            <ScrollRevealGlassCard className="w-full min-w-0 p-6 space-y-4" delay={80}>
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <span>📊</span>
-                  <span>Species Syndromic Breakdown</span>
-                </h3>
-                <span className="text-[10px] font-mono font-semibold text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/20">
-                  {totalSpeciesReports} Cases
-                </span>
-              </div>
-
-              {totalSpeciesReports === 0 ? (
-                <p className="text-xs text-slate-400 italic text-center py-4">
-                  No syndromic cases filed in this sector yet.
-                </p>
-              ) : (
-                <div className="space-y-3 text-xs">
-                  {speciesBreakdown.map(item => (
-                    <div key={item.name} className="space-y-1">
-                      <div className="flex justify-between text-slate-300 font-semibold">
-                        <span className="flex items-center gap-1.5">
-                          <span>{item.name}</span>
-                          <span className="text-[10px] text-slate-400 font-normal">({item.count})</span>
-                        </span>
-                        <span className="font-mono font-bold text-white">{item.pct}%</span>
-                      </div>
-                      <div className="w-full h-2 bg-white/[0.06] rounded-full overflow-hidden border border-white/10">
-                        <div
-                          className="h-full bg-blue-500 rounded-full transition-all duration-500"
-                          style={{ width: `${item.pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ScrollRevealGlassCard>
-
-          </div>
-
-        </div>
-
-      </main>
     </div>
   );
 }

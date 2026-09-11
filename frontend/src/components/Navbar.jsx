@@ -1,122 +1,204 @@
+import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import PashuRakshaLogo from './PashuRakshaLogo';
 
 export default function Navbar({ darkMode = false, onToggleTheme = () => {} }) {
-  const { lang, changeLanguage, t } = useLanguage();
+  const { lang, changeLanguage } = useLanguage();
   const { user, isAuthenticated, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-
-  const isVetRoute = ['/dashboard', '/map', '/cases', '/outbreaks', '/herds'].some(p => location.pathname.startsWith(p));
-  const isLanding = location.pathname === '/';
 
   const handleLogout = () => {
     logout();
     navigate('/');
   };
 
+  const isVet = isAuthenticated && user?.role === 'vet';
+  const isFarmer = isAuthenticated && user?.role === 'farmer';
+  const isVetRoute = ['/dashboard', '/map', '/cases', '/outbreaks', '/herds'].some(p => location.pathname.startsWith(p));
+
+  // Determine active vet page title for top bar breadcrumb
+  const getVetPageTitle = () => {
+    if (location.pathname.startsWith('/dashboard')) return 'Command Console';
+    if (location.pathname.startsWith('/map')) return 'Geospatial Surveillance Map';
+    if (location.pathname.startsWith('/cases/')) return 'Clinical Case Dossier';
+    if (location.pathname.startsWith('/cases')) return 'Case Registry & Triage';
+    if (location.pathname.startsWith('/outbreaks')) return 'Epizootic Outbreak Alerts';
+    if (location.pathname.startsWith('/herds')) return 'Livestock Herd Registry';
+    return 'Veterinary Authority';
+  };
+
   return (
-    <header className="sticky top-0 z-40 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-17">
+    <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#061A14]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-emerald-500/15 text-slate-800 dark:text-slate-100 transition-colors duration-200">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 relative">
           
-          <Link
-            to="/"
-            className="flex items-center gap-3 group focus:outline-none select-none"
-          >
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-blue-600 text-white shadow-xs">
-              {isVetRoute ? "🩺" : "🛡️"}
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-base sm:text-lg tracking-tight leading-none text-blue-600 dark:text-blue-400">
-                  {t('appTitle')}
+          {/* Left: Brand Identity / Vet Breadcrumbs */}
+          {isVetRoute && isVet ? (
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span className="hidden sm:inline">PashuRaksha</span>
+                <span className="hidden sm:inline text-slate-300 dark:text-slate-600">/</span>
+                <span className="font-extrabold text-slate-900 dark:text-white text-sm">
+                  {getVetPageTitle()}
                 </span>
-                {!isLanding && (
-                  <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                    {isVetRoute ? "Vet Command" : "Farmer Portal"}
-                  </span>
-                )}
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block truncate mt-0.5">
-                {t('appSubtitle')}
-              </p>
+              {user?.district && (
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
+                  📍 {user.district} Sector
+                </span>
+              )}
             </div>
-          </Link>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            
-            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span className="font-medium text-slate-500 dark:text-slate-400">PostGIS Mesh:</span>
-              <span className="text-blue-600 dark:text-blue-400 font-semibold">Online</span>
-            </div>
-
-            <a
-              href="tel:1962"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-full border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 transition"
-              title="Toll-Free 24x7 Emergency Veterinary Helpline"
+          ) : (
+            <Link
+              to="/"
+              className="flex items-center gap-3 group focus:outline-none select-none shrink-0"
             >
-              <span>📞</span>
-              <span className="hidden xs:inline font-bold">1962</span>
-              <span className="hidden md:inline font-normal text-red-600 dark:text-red-400">(पशु संजीवनी)</span>
-            </a>
+              <PashuRakshaLogo className="w-9 h-9 drop-shadow-md shrink-0" />
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white group-hover:text-emerald-500 transition-colors">
+                    PashuRaksha
+                  </span>
+                  <span className="hidden xl:inline-block text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+                    AI SURVEILLANCE
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-emerald-400/70 font-medium hidden sm:block truncate leading-none mt-0.5">
+                  National Epizootic Surveillance Network
+                </p>
+              </div>
+            </Link>
+          )}
 
+          {/* Center: Industry Clean Navigation (Public & Farmer) */}
+          {!isVetRoute && (
+            <nav className="hidden md:flex items-center gap-6 lg:gap-8 absolute left-1/2 -translate-x-1/2">
+              <Link
+                to="/"
+                className={`text-xs font-semibold transition-colors ${
+                  location.pathname === '/' && !location.hash
+                    ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-white'
+                }`}
+              >
+                Overview
+              </Link>
+              <a
+                href="/#surveillance-network"
+                onClick={(e) => {
+                  if (location.pathname === '/') {
+                    e.preventDefault();
+                    document.getElementById('surveillance-network')?.scrollIntoView({ behavior: 'smooth' });
+                  }
+                }}
+                className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                Surveillance Network
+              </a>
+              <a
+                href="tel:1962"
+                className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-red-500 transition-colors flex items-center gap-1.5"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                <span>1962 Telephony</span>
+              </a>
+              <Link
+                to="/contact"
+                className={`text-xs font-semibold transition-colors ${
+                  location.pathname === '/contact'
+                    ? 'text-emerald-600 dark:text-emerald-400 font-bold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-white'
+                }`}
+              >
+                Resources & Help
+              </Link>
+            </nav>
+          )}
+
+          {/* Center (Vet Route): Live Telemetry Pill */}
+          {isVetRoute && isVet && (
+            <div className="hidden md:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Surveillance Pipeline Online</span>
+              <span className="text-[10px] font-mono text-emerald-600/70 dark:text-emerald-400/70 border-l border-emerald-500/30 pl-2">
+                14ms
+              </span>
+            </div>
+          )}
+
+          {/* Right: Hotline, Language, Theme, & Authentication CTAs */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+
+
+            {/* Language Selector */}
             <div className="relative flex items-center">
               <select
                 aria-label="Select Language"
                 value={lang}
                 onChange={(e) => changeLanguage(e.target.value)}
-                className="text-xs font-semibold py-1.5 sm:py-2 pl-3 pr-7 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 hover:border-slate-300 dark:hover:border-slate-600 transition cursor-pointer appearance-none"
+                className="text-xs font-semibold py-1.5 pl-2.5 pr-6 rounded-full border border-slate-200 dark:border-emerald-500/20 bg-white dark:bg-[#0B251D] text-slate-700 dark:text-slate-200 focus:outline-none hover:border-emerald-500/40 transition cursor-pointer appearance-none shadow-xs"
               >
-                <option value="mr">मराठी (MR)</option>
-                <option value="en">English (EN)</option>
-                <option value="hi">हिंदी (HI)</option>
+                <option value="mr">मराठी</option>
+                <option value="en">EN</option>
+                <option value="hi">हिंदी</option>
               </select>
-              <span className="absolute right-2.5 pointer-events-none text-[10px] text-slate-500 dark:text-slate-400">▼</span>
+              <span className="absolute right-2 pointer-events-none text-[9px] text-slate-400">▼</span>
             </div>
 
+            {/* Theme Toggle Button */}
             <button
               onClick={onToggleTheme}
               aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="theme-toggle px-3 py-1.5 text-xs font-semibold rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1.5 cursor-pointer"
+              className="w-8 h-8 rounded-full border border-slate-200 dark:border-emerald-500/20 bg-white dark:bg-[#0B251D] text-slate-700 dark:text-amber-400 hover:scale-105 transition flex items-center justify-center text-sm cursor-pointer shadow-xs"
             >
-              <span>{darkMode ? '☀️' : '🌙'}</span>
-              <span className="hidden sm:inline">{darkMode ? 'Light' : 'Dark'}</span>
+              {darkMode ? '☀️' : '🌙'}
             </button>
 
+            {/* CTAs */}
             {isAuthenticated ? (
               <div className="flex items-center gap-2">
-                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700 text-xs">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span className="text-slate-800 dark:text-slate-200 font-semibold max-w-[120px] truncate">{user?.name || (user?.role === 'vet' ? 'Dr. Vet' : 'Farmer')}</span>
-                  {user?.district && (
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">({user.district})</span>
-                  )}
-                </div>
-
+                {!isVetRoute && isFarmer && (
+                  <Link
+                    to="/report"
+                    className="px-3.5 py-1.5 rounded-full text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-950/30 transition-all cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span>+ Report Sickness</span>
+                  </Link>
+                )}
                 <button
                   onClick={handleLogout}
-                  title="Logout"
-                  className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-700 dark:hover:text-red-400 border border-slate-200 dark:border-slate-700 hover:border-red-200 dark:hover:border-red-900 rounded-full text-xs font-semibold transition cursor-pointer text-slate-700 dark:text-slate-300"
+                  title="Sign out of current session"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-slate-200 dark:border-emerald-500/20 transition cursor-pointer flex items-center gap-1.5"
                 >
-                  🚪 <span className="hidden sm:inline">Sign Out</span>
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                  <span>Sign Out</span>
                 </button>
               </div>
             ) : (
-              <Link
-                to="/login"
-                className="px-4 py-1.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full text-xs sm:text-sm font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>🔐</span>
-                <span>Sign In</span>
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/report"
+                  className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition"
+                >
+                  Report Sickness
+                </Link>
+                <Link
+                  to="/login"
+                  className="px-4 py-1.5 rounded-full text-xs font-bold text-white bg-[#FF6B4A] hover:bg-[#ff5530] shadow-md shadow-orange-950/30 transition-all cursor-pointer flex items-center gap-1.5"
+                >
+                  <span>Official Sign In</span>
+                </Link>
+              </div>
             )}
 
           </div>
+
         </div>
       </div>
     </header>

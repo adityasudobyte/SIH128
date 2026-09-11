@@ -6,3 +6,4 @@ ml_service
 venv
 .venv
 scratch
+*.png

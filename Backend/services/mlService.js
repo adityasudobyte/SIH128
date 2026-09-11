@@ -303,7 +303,27 @@ async function analyzeSymptoms({
           hi: "लम्पी स्किन डिजीज (LSD) संदिग्ध (दृष्टि आधारित)। पशु को अलग रखें, घावों पर एंटीसेप्टिक लगाएं।"
         };
         geospatialTriggerRequired = true;
+      } else if (vision_prediction === 'healthy') {
+        predictedDisease = 'healthy';
+        diseaseConfidence = 0.95;
+        predictedUrgency = 'low';
+        advisory = {
+          en: "Animal appears clinically healthy. Maintain standard nutrition, clean water, and routine biosecurity.",
+          mr: "जनावर निरोगी दिसत आहे. नियमित आहार, स्वच्छ पाणी आणि स्वच्छता व्यवस्थापन सुरू ठेवा.",
+          hi: "पशु स्वस्थ प्रतीत हो रहा है। नियमित पोषण, स्वच्छ जल और उचित देखभाल जारी रखें।"
+        };
+        geospatialTriggerRequired = false;
       }
+    } else if (Object.values(s).every(val => !val)) {
+      predictedDisease = 'healthy';
+      diseaseConfidence = 0.95;
+      predictedUrgency = 'low';
+      advisory = {
+        en: "No adverse clinical symptoms reported. Animal appears healthy.",
+        mr: "कोणतीही लक्षणे आढळली नाहीत. जनावर निरोगी आहे.",
+        hi: "कोई प्रतिकूल लक्षण नहीं मिले। पशु स्वस्थ है।"
+      };
+      geospatialTriggerRequired = false;
     } else if (s.mouth_blisters || s.hoof_blisters || (s.salivation && s.lameness)) {
       predictedDisease = 'foot_and_mouth';
       diseaseConfidence = 0.88;
@@ -382,6 +402,69 @@ function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, p
   return evidence;
 }
 
+  // ML Roadmap Decision Fusion (Flowchart):
+  // Vision exists?
+  //   YES: Compare Vision vs RF result
+  //     SAME: +0.10 confidence -> Final prediction
+  //     DIFFERENT:
+  //       RF < 0.94: Vision primary -> Final prediction
+  //       RF >= 0.94: Vision primary + RF as secondary -> Final prediction
+  //   No vision: RF only
+  //     RF confidence >= 0.94: RF result -> Final prediction
+  //     RF confidence < 0.94: UNKNOWN -> Final prediction
+  let secondarySuspectedCondition = null;
+  const hasVision = Boolean(vision_prediction && vision_prediction !== 'unknown');
+
+  if (hasVision) {
+    const vPred = vision_prediction.trim().toLowerCase();
+    const rfPred = (predictedDisease || '').trim().toLowerCase();
+
+    if (vPred === rfPred) {
+      predictedDisease = vPred;
+      diseaseConfidence = Math.min(0.99, (diseaseConfidence || 0.85) + 0.10);
+    } else {
+      // DIFFERENT: In both RF < 0.94 and RF >= 0.94, VISION IS PRIMARY!
+      const rfConfidence = diseaseConfidence || 0;
+      predictedDisease = vPred;
+      diseaseConfidence = 0.90;
+
+      if (rfConfidence >= 0.94 && rfPred && rfPred !== 'unknown' && rfPred !== 'healthy') {
+        secondarySuspectedCondition = rfPred;
+      }
+
+      if (vPred === 'healthy') {
+        predictedUrgency = 'low';
+        geospatialTriggerRequired = false;
+        advisory = {
+          en: "Animal appears clinically healthy based on image analysis. Maintain standard nutrition, clean water, and regular monitoring.",
+          mr: "छायाचित्र तपासणीनुसार जनावर निरोगी दिसत आहे. नियमित चारा, पाणी आणि काळजी सुरू ठेवा.",
+          hi: "चित्र विश्लेषण के अनुसार पशु स्वस्थ प्रतीत हो रहा है। नियमित देखभाल व निगरानी बनाए रखें।"
+        };
+      }
+    }
+  } else {
+    // No vision
+    const hasAnySymptoms = Object.values(symptomFlags).some(v => Boolean(v));
+    if (!hasAnySymptoms) {
+      predictedDisease = 'healthy';
+      diseaseConfidence = 0.95;
+      predictedUrgency = 'low';
+      geospatialTriggerRequired = false;
+      advisory = {
+        en: "No adverse clinical symptoms reported. Animal appears healthy.",
+        mr: "कोणतीही लक्षणे आढळली नाहीत. जनावर निरोगी आहे.",
+        hi: "कोई प्रतिकूल लक्षण नहीं मिले। पशु स्वस्थ है।"
+      };
+    } else if (diseaseConfidence < 0.94 && predictedDisease !== 'healthy') {
+      predictedDisease = 'unknown';
+      advisory = {
+        en: "Clinical Review Needed: Diagnostic confidence is below automated threshold (0.94). Isolate animal, provide hydration, and arrange an on-site clinical examination by a registered veterinarian.",
+        hi: "नैदानिक समीक्षा आवश्यक: स्वचालित नैदानिक सीमा अपर्याप्त है। पशु को अलग रखें, स्वच्छ पानी दें और पंजीकृत पशु चिकित्सक से प्रत्यक्ष जांच करवाएं।",
+        mr: "वैद्यकीय तपासणी आवश्यक: अचूक निदानासाठी पशुवैद्यकीय अधिकाऱ्यांमार्फत प्रत्यक्ष तपासणी आवश्यक आहे. जनावराला वेगळे ठेवा आणि स्वच्छ पाणी द्या."
+      };
+    }
+  }
+
   const clinicalEvidence = (mlResponse && Array.isArray(mlResponse.evidence))
     ? mlResponse.evidence
     : generateClinicalEvidence({
@@ -398,6 +481,7 @@ function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, p
     urgency_source: urgencySource,       
     advisory,
     evidence: clinicalEvidence,
+    secondary_suspected_condition: secondarySuspectedCondition,
     geospatial_trigger_required: geospatialTriggerRequired,
     normalized_symptoms: symptomFlags,
     db_vaccination_status: dbVaccination
@@ -442,7 +526,7 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
           metrics: {
             final_risk_score: data.metrics?.final_risk_score || 50,
             risk_zone: data.metrics?.risk_zone || 'Orange',
-            containment_radius_km: 10 
+            containment_radius_km: data.metrics?.containment_radius_km !== undefined ? Number(data.metrics.containment_radius_km) : 5
           },
           advisory: data.advisory || 'Initiate ring vaccination and active sector containment.'
         };
@@ -452,10 +536,31 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
     }
   }
 
-  const surveillanceScore = Math.min(100, Math.round((cases / 15) * 100));
+  const surveillanceScore = Math.min(100, Math.round((cases / 20) * 100));
   const environmentalScore = 32;
   const finalScore = Math.round((surveillanceScore * 0.6) + (environmentalScore * 0.4));
-  const zone = finalScore >= 70 ? 'Red' : finalScore >= 45 ? 'Orange' : 'Yellow';
+  
+  let zone = 'Yellow';
+  let radiusKm = 2;
+  let advisoryText = 'Moderate surveillance concern. Monitor nearby herds and verify new reports promptly.';
+
+  if (finalScore >= 75) {
+    zone = 'Red';
+    radiusKm = 10;
+    advisoryText = 'High surveillance priority. Escalate to veterinary/public-health authorities and investigate the local cluster.';
+  } else if (finalScore >= 50) {
+    zone = 'Orange';
+    radiusKm = 5;
+    advisoryText = 'Elevated risk. Increase veterinary surveillance, verify reported cases, and strengthen movement/biosecurity controls.';
+  } else if (finalScore >= 25) {
+    zone = 'Yellow';
+    radiusKm = 2;
+    advisoryText = 'Moderate surveillance concern. Monitor nearby herds and verify new reports promptly.';
+  } else {
+    zone = 'Green';
+    radiusKm = 1;
+    advisoryText = 'Low current surveillance risk. Maintain routine biosecurity and continue reporting suspected cases.';
+  }
 
   return {
     source: 'local_engine',
@@ -469,11 +574,9 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
     metrics: {
       final_risk_score: finalScore,
       risk_zone: zone,
-      containment_radius_km: 10
+      containment_radius_km: radiusKm
     },
-    advisory: zone === 'Red'
-      ? 'Immediate state-level quarantine. Cluster detected with critical disease density.'
-      : 'Initiate ring vaccination and active containment. Monitor herds closely.'
+    advisory: advisoryText
   };
 }
 

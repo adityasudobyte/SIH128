@@ -17,11 +17,12 @@ exports.getOutbreaks = async (req, res, next) => {
             local_cases_reported: Number(ob.case_count) || 1
           });
 
+          const calculatedRadius = mlRisk.metrics?.containment_radius_km ?? (mlRisk.metrics?.risk_zone === 'Red' ? 10 : mlRisk.metrics?.risk_zone === 'Orange' ? 5 : 2);
           return {
             ...ob,
             latitude: Number(ob.latitude),
             longitude: Number(ob.longitude),
-            radius_km: 10,
+            radius_km: calculatedRadius,
             ml_source: mlRisk.source,
             live_weather: mlRisk.live_weather,
             environmental_score: mlRisk.engine_breakdown?.environmental_ml_score ?? 30,
@@ -35,7 +36,7 @@ exports.getOutbreaks = async (req, res, next) => {
             ...ob,
             latitude: Number(ob.latitude),
             longitude: Number(ob.longitude),
-            radius_km: 10,
+            radius_km: 5,
             live_weather: { temperature: '30°C', humidity: '75%', rainfall: '0mm' },
             risk_zone: 'Orange',
             final_risk_score: 50
@@ -74,11 +75,12 @@ exports.getOutbreakById = async (req, res, next) => {
       local_cases_reported: Number(outbreak.case_count) || 1
     });
 
+    const calculatedRadius = mlRisk.metrics?.containment_radius_km ?? (mlRisk.metrics?.risk_zone === 'Red' ? 10 : mlRisk.metrics?.risk_zone === 'Orange' ? 5 : 2);
     const enriched = {
       ...outbreak,
       latitude: Number(outbreak.latitude),
       longitude: Number(outbreak.longitude),
-      radius_km: 10,
+      radius_km: calculatedRadius,
       ml_source: mlRisk.source,
       live_weather: mlRisk.live_weather,
       environmental_score: mlRisk.engine_breakdown?.environmental_ml_score ?? 30,

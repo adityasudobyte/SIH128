@@ -35,6 +35,7 @@ const Outbreak = {
       LEFT JOIN diseases d ON o.disease_id = d.id
       LEFT JOIN reports r ON (
         (LOWER(r.district) = LOWER(o.district) OR r.district ILIKE o.district) AND
+        (o.block IS NULL OR LOWER(r.block) = LOWER(o.block) OR r.block ILIKE o.block) AND
         (LOWER(r.predicted_disease) = LOWER(d.name) OR LOWER(r.confirmed_disease) = LOWER(d.name))
       )
     `;
@@ -91,6 +92,7 @@ const Outbreak = {
       LEFT JOIN diseases d ON o.disease_id = d.id
       LEFT JOIN reports r ON (
         (LOWER(r.district) = LOWER(o.district) OR r.district ILIKE o.district) AND
+        (o.block IS NULL OR LOWER(r.block) = LOWER(o.block) OR r.block ILIKE o.block) AND
         (LOWER(r.predicted_disease) = LOWER(d.name) OR LOWER(r.confirmed_disease) = LOWER(d.name))
       )
       WHERE o.id = $1

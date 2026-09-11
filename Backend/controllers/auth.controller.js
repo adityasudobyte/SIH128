@@ -180,24 +180,30 @@ exports.getDevToken = async (req, res, next) => {
     if (role === 'farmer') {
       if (phone) {
         user = await User.findByPhone(phone);
-      } else if (district && district.toLowerCase() === 'howrah') {
-        user = await User.findByPhone('+919830112233');
-      } else {
+      } else if (district) {
         const { rows } = await db.query(
-          "SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE role = 'farmer' ORDER BY id ASC LIMIT 1"
+          "SELECT id, name, phone, email, role, village, block, district, is_demo, created_at FROM users WHERE role = 'farmer' AND is_demo = true AND (district = $1 OR district ILIKE $1) ORDER BY id ASC LIMIT 1",
+          [district]
+        );
+        if (rows.length > 0) user = rows[0];
+      }
+      if (!user) {
+        const { rows } = await db.query(
+          "SELECT id, name, phone, email, role, village, block, district, is_demo, created_at FROM users WHERE role = 'farmer' AND is_demo = true ORDER BY id ASC LIMIT 1"
         );
         user = rows[0];
       }
-
       if (!user) {
         const isHowrah = district && district.toLowerCase() === 'howrah';
         user = await User.createFarmer({
-          name: isHowrah ? 'Debabrata Mondal (Howrah Farmer)' : 'Livestock Farmer',
+          name: isHowrah ? 'Debabrata Mondal (Bally Dairy Farm)' : 'Livestock Producer',
           phone: isHowrah ? '+919830112233' : '+919800000000',
           village: isHowrah ? 'Bally' : null,
           block: isHowrah ? 'Bally' : null,
-          district: district || (isHowrah ? 'Howrah' : null)
+          district: district || (isHowrah ? 'Howrah' : 'Pune')
         });
+        await db.query(`UPDATE users SET is_demo = true WHERE id = $1`, [user.id]);
+        user.is_demo = true;
       }
     } else {
       if (phone) {
@@ -205,27 +211,42 @@ exports.getDevToken = async (req, res, next) => {
       }
       if (!user && district) {
         const { rows } = await db.query(
-          "SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE role = 'vet' AND (district = $1 OR district ILIKE $1) ORDER BY id ASC LIMIT 1",
+          "SELECT id, name, phone, email, role, village, block, district, is_demo, created_at FROM users WHERE role = 'vet' AND is_demo = true AND (district = $1 OR district ILIKE $1) ORDER BY id ASC LIMIT 1",
           [district]
         );
         if (rows.length > 0) user = rows[0];
       }
       if (!user) {
         const { rows: anyVet } = await db.query(
-          "SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE role = 'vet' ORDER BY id ASC LIMIT 1"
+          "SELECT id, name, phone, email, role, village, block, district, is_demo, created_at FROM users WHERE role = 'vet' AND is_demo = true ORDER BY id ASC LIMIT 1"
         );
         user = anyVet[0];
       }
       if (!user) {
-        user = await User.createVet({
-          name: district ? `Veterinary Officer (${district})` : 'Veterinary Officer',
-          phone: '+919874470985',
-          email: 'vet@pashuraksha.gov.in',
-          district: district || null,
-          block: null
-        });
+        const { rows: createdDemoVet } = await db.query(
+          `INSERT INTO users (name, phone, email, role, district, block, is_demo)
+           VALUES ($1, $2, $3, 'vet', $4, $5, true)
+           RETURNING id, name, phone, email, role, village, block, district, is_demo, created_at`,
+          [
+            district ? `Dr. Field Vet (${district})` : 'Dr. Sandbox Field Vet',
+            '+919999900001',
+            'demo.vet@pashuraksha.org',
+            district || 'Howrah',
+            'Bally'
+          ]
+        );
+        user = createdDemoVet[0];
       }
     }
+
+    // STRICT DEFENSE: Reject any attempt to quick-login into a non-demo (real / pre-provisioned) user!
+    if (user && !user.is_demo) {
+      console.warn(`[Security Alert] Blocked dev-token login attempt targeting real pre-provisioned account: ${user.name} (${user.email || user.phone})`);
+      return res.status(403).json({
+        error: 'Forbidden: Quick/Demo login is strictly prohibited for pre-provisioned official accounts. Official veterinarians must authenticate via verified Google Workspace SSO or OTP.'
+      });
+    }
+
     const token = generateToken(user);
     res.status(200).json({
       token,
@@ -247,14 +268,16 @@ exports.getDevToken = async (req, res, next) => {
 
 exports.getDemoProfiles = async (req, res, next) => {
   try {
+    // Strictly retrieve ONLY accounts explicitly designated as demo (is_demo = true)
+    // Any real pre-provisioned veterinarian (Akash, Rajrup, Ishani, Mrigank, Aditya, Priyanshu, etc.) is strictly excluded!
     const vets = await db.query(
-      "SELECT id, name, phone, email, role, block, district FROM users WHERE role = 'vet' ORDER BY id ASC"
+      "SELECT id, name, phone, email, role, block, district FROM users WHERE role = 'vet' AND is_demo = true ORDER BY district ASC, id ASC"
     );
     const farmers = await db.query(
-      "SELECT id, name, phone, email, role, block, district FROM users WHERE role = 'farmer' ORDER BY id ASC LIMIT 6"
+      "SELECT id, name, phone, email, role, village, block, district FROM users WHERE role = 'farmer' AND is_demo = true ORDER BY district ASC, id ASC"
     );
     const districtsResult = await db.query(
-      "SELECT DISTINCT district FROM users WHERE district IS NOT NULL AND district != '' UNION SELECT DISTINCT district FROM reports WHERE district IS NOT NULL AND district != '' ORDER BY district ASC"
+      "SELECT DISTINCT district FROM users WHERE is_demo = true AND district IS NOT NULL AND district != '' ORDER BY district ASC"
     );
     res.status(200).json({
       vets: vets.rows,

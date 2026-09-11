@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import PashuRakshaLogo from '../components/PashuRakshaLogo';
 
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const initialRole = searchParams.get('role') === 'vet' ? 'vet' : 'farmer';
   const [role, setRole] = useState(initialRole);
 
-  const [phone, setPhone] = useState(initialRole === 'vet' ? '+91 98744 70985' : '+91 98301 12233');
+  const [phone, setPhone] = useState(initialRole === 'vet' ? '+91 99999 00001' : '+91 98301 12233');
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
   const [district, setDistrict] = useState(initialRole === 'vet' ? 'Howrah' : 'Howrah');
@@ -48,7 +49,7 @@ export default function LoginPage() {
     if (paramRole === 'vet' || paramRole === 'farmer') {
       setRole(paramRole);
       if (paramRole === 'vet') {
-        setPhone('+91 98744 70985');
+        setPhone('+91 99999 00001');
         setDistrict('Howrah');
       } else {
         setPhone('+91 98301 12233');
@@ -159,31 +160,27 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-80px)] bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white py-10 px-4 sm:px-6 flex flex-col items-center justify-center transition-colors duration-200">
+    <div className="min-h-[calc(100vh-80px)] bg-[#EDF8F2] dark:bg-[#061A14] text-slate-900 dark:text-white py-10 px-4 sm:px-6 flex flex-col items-center justify-center transition-colors duration-200">
 
-      <div className="w-full max-w-md text-center mb-6">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-900/10 mb-3">
-          <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-          </svg>
-        </div>
+      <div className="w-full max-w-md text-center mb-6 flex flex-col items-center">
+        <PashuRakshaLogo className="w-14 h-14 mb-2 drop-shadow-md" />
         <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-          PashuRaksha Enterprise
+          PashuRaksha
         </h1>
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 font-medium">
-          National AI Animal Health & Epidemic Surveillance
+          National Syndromic Animal Health & Epidemic Surveillance Network
         </p>
       </div>
 
-      <div className="w-full max-w-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-xl p-6 sm:p-8 space-y-6 transition-all duration-200">
+      <div className="w-full max-w-md van-card p-6 sm:p-8 space-y-6 transition-all duration-200 shadow-xl">
 
         {isAuthenticated && user && (
-          <div className="p-4 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs space-y-3">
+          <div className="p-4 bg-slate-50 dark:bg-[#061A14] border border-slate-200 dark:border-emerald-500/20 rounded-2xl text-xs space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                 Active Session Detected
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-bold uppercase text-[10px] tracking-wider border border-blue-200 dark:border-blue-800">
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-bold uppercase text-[10px] tracking-wider border border-emerald-200 dark:border-emerald-800">
                 {user.role}
               </span>
             </div>
@@ -197,7 +194,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => navigate(user.role === 'vet' ? '/dashboard' : '/report')}
-                className="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-full text-xs transition-colors shadow-sm cursor-pointer"
+                className="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-full text-xs transition-colors shadow-sm cursor-pointer"
               >
                 Continue to Portal →
               </button>
@@ -216,7 +213,7 @@ export default function LoginPage() {
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-2">
             Select Portal Role
           </label>
-          <div className="grid grid-cols-2 p-1.5 bg-slate-100 dark:bg-slate-900 rounded-full border border-slate-200 dark:border-slate-700 gap-1.5">
+          <div className="grid grid-cols-2 p-1.5 bg-slate-100 dark:bg-[#061A14] rounded-full border border-slate-200 dark:border-emerald-500/20 gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -228,7 +225,7 @@ export default function LoginPage() {
               }}
               className={`py-2 px-3 text-xs rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${
                 role === 'farmer'
-                  ? "bg-blue-600 text-white font-bold shadow-sm"
+                  ? "bg-emerald-600 text-white font-bold shadow-sm"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium"
               }`}
             >
@@ -241,13 +238,13 @@ export default function LoginPage() {
               onClick={() => {
                 setRole('vet');
                 const firstVet = demoDirectory.vets?.[0];
-                setPhone(firstVet?.phone || '+91 98744 70985');
+                setPhone(firstVet?.phone || '+91 99999 00001');
                 setDistrict(firstVet?.district || 'Howrah');
                 setOtpSent(false);
               }}
               className={`py-2 px-3 text-xs rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${
                 role === 'vet'
-                  ? "bg-blue-600 text-white font-bold shadow-sm"
+                  ? "bg-emerald-600 text-white font-bold shadow-sm"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium"
               }`}
             >
@@ -275,7 +272,7 @@ export default function LoginPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91 98000 00000"
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-2xl px-4 py-3 text-sm text-slate-900 dark:text-white font-mono placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 [&:-webkit-autofill]:shadow-[0_0_0_30px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_30px_#0f172a_inset] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:white] transition-colors"
+                className="w-full bg-white dark:bg-[#061A14] border border-slate-300 dark:border-emerald-500/30 rounded-2xl px-4 py-3 text-sm text-slate-900 dark:text-white font-mono placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
                 required
               />
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
@@ -291,7 +288,7 @@ export default function LoginPage() {
                 <select
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-2xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer transition-colors"
+                  className="w-full bg-white dark:bg-[#061A14] border border-slate-300 dark:border-emerald-500/30 rounded-2xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 cursor-pointer transition-colors"
                 >
                   {(demoDirectory.districts?.length ? demoDirectory.districts : ['Howrah', 'Pune', 'Satara']).map(distName => (
                     <option key={distName} value={distName}>
@@ -305,29 +302,29 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-full font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-900/10 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full py-3 px-4 rounded-full font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-950/20 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <span>{loading ? "Sending OTP..." : "Send Verification Code"}</span>
             </button>
           </form>
         ) : (
           <form onSubmit={handleVerifyOtp} className="space-y-4">
-            <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+            <div className="p-3.5 bg-slate-50 dark:bg-[#061A14] rounded-2xl border border-slate-200 dark:border-emerald-500/20 flex items-center justify-between text-xs">
               <span className="text-slate-700 dark:text-slate-300">
                 Code sent to: <strong className="text-slate-900 dark:text-white font-mono">{phone}</strong>
               </span>
               <button
                 type="button"
                 onClick={() => setOtpSent(false)}
-                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-bold hover:underline cursor-pointer transition-colors"
+                className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 font-bold hover:underline cursor-pointer transition-colors"
               >
                 Change
               </button>
             </div>
 
             {serverOtpHint && (
-              <div className="p-2.5 bg-blue-50 dark:bg-slate-900 border border-blue-100 dark:border-slate-700 rounded-2xl text-slate-700 dark:text-slate-300 text-xs text-center font-mono">
-                Sandbox Test Code: <strong className="text-blue-600 dark:text-blue-400 text-sm tracking-widest font-bold">{serverOtpHint}</strong>
+              <div className="p-2.5 bg-emerald-50 dark:bg-[#061A14] border border-emerald-200 dark:border-emerald-800 rounded-2xl text-slate-700 dark:text-slate-300 text-xs text-center font-mono">
+                Sandbox Test Code: <strong className="text-emerald-600 dark:text-emerald-400 text-sm tracking-widest font-bold">{serverOtpHint}</strong>
               </div>
             )}
 
@@ -341,7 +338,7 @@ export default function LoginPage() {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
                 placeholder="123456"
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-2xl px-4 py-3 text-slate-900 dark:text-white font-mono text-center text-xl tracking-[0.4em] font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 [&:-webkit-autofill]:shadow-[0_0_0_30px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_30px_#0f172a_inset] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:white] transition-colors"
+                className="w-full bg-white dark:bg-[#061A14] border border-slate-300 dark:border-emerald-500/30 rounded-2xl px-4 py-3 text-slate-900 dark:text-white font-mono text-center text-xl tracking-[0.4em] font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
                 required
               />
             </div>
@@ -349,7 +346,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-full font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-900/10 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full py-3 px-4 rounded-full font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-950/20 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
             >
               <span>{loading ? "Verifying..." : "Verify & Sign In"}</span>
             </button>
@@ -368,7 +365,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="w-full py-3 px-4 rounded-full bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-700/60 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 text-xs font-bold transition-colors flex items-center justify-center gap-2.5 cursor-pointer shadow-xs"
+            className="w-full py-3 px-4 rounded-full bg-white dark:bg-[#061A14] hover:bg-slate-50 dark:hover:bg-emerald-500/10 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-emerald-500/30 text-xs font-bold transition-colors flex items-center justify-center gap-2.5 cursor-pointer shadow-xs"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -385,7 +382,7 @@ export default function LoginPage() {
             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Demo Directory ({role === 'vet' ? 'Veterinary Officers' : 'Livestock Farmers'})
             </span>
-            <span className="text-[10px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-slate-900 border border-blue-200 dark:border-slate-700 px-2.5 py-0.5 rounded-full font-mono font-semibold">
+            <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full font-mono font-semibold">
               Live DB
             </span>
           </div>
@@ -397,14 +394,14 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => handleQuickLogin(p.role, p.district, p.phone)}
                 disabled={loading}
-                className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-700/50 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-semibold transition-all flex flex-col items-start gap-1 cursor-pointer text-left group shadow-xs"
+                className="p-3 rounded-2xl bg-slate-50 dark:bg-[#061A14] hover:bg-slate-100 dark:hover:bg-emerald-500/10 border border-slate-200 dark:border-emerald-500/20 text-slate-900 dark:text-white text-xs font-semibold transition-all flex flex-col items-start gap-1 cursor-pointer text-left group shadow-xs"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate max-w-[130px]">
+                  <span className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate max-w-[130px]">
                     {p.role === 'vet' ? '🩺' : '🌾'} {p.name}
                   </span>
                   {p.district && (
-                    <span className="text-[10px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-slate-800 border border-blue-200 dark:border-slate-600 px-2 py-0.5 rounded-full font-mono shrink-0">
+                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full font-mono shrink-0">
                       {p.district}
                     </span>
                   )}
@@ -419,7 +416,7 @@ export default function LoginPage() {
         </div>
 
         <div className="text-center pt-2 border-t border-slate-200 dark:border-slate-700">
-          <Link to="/" className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline font-bold transition-colors">
+          <Link to="/" className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline font-bold transition-colors">
             ← Back to PashuRaksha Home
           </Link>
         </div>
@@ -434,7 +431,7 @@ export default function LoginPage() {
           <span>256-bit TLS Encrypted</span>
         </p>
         <p className="text-[11px]">
-          © {new Date().getFullYear()} PashuRaksha Enterprise Systems. All rights reserved.
+          © {new Date().getFullYear()} PashuRaksha National Animal Health Network. All rights reserved.
         </p>
       </div>
 

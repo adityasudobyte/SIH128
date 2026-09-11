@@ -99,6 +99,29 @@ async function authFetch(endpoint, options = {}, isRetry = false) {
   return response.json();
 }
 
+// In-Memory SWR Cache for 0ms Instant Tab Switching
+const apiCache = new Map();
+const CACHE_TTL_MS = 60000; // 60s cache
+
+export function clearApiCache() {
+  apiCache.clear();
+}
+
+async function cachedFetch(key, fetcher, ttl = CACHE_TTL_MS) {
+  const cached = apiCache.get(key);
+  const now = Date.now();
+  if (cached && (now - cached.timestamp < ttl)) {
+    // SWR: Return cached immediately, refresh in background silently
+    fetcher().then(fresh => {
+      apiCache.set(key, { data: fresh, timestamp: Date.now() });
+    }).catch(() => {});
+    return cached.data;
+  }
+  const fresh = await fetcher();
+  apiCache.set(key, { data: fresh, timestamp: now });
+  return fresh;
+}
+
 function toUIStatus(dbStatus) {
   const map = {
     pending: 'Pending',
@@ -144,11 +167,40 @@ function normalizeReport(item, mlAnalysis = null) {
     hi: "संक्रमित पशु को तुरंत अलग बांधें। साफ पानी दें और तुरंत स्थानीय पशु चिकित्सक से संपर्क करें।"
   });
 
-  const evidence = mlAnalysis?.evidence || [
-    "Clinical pathognomonic symptom pattern detected via syndromic ingestion",
-    "Temporal onset profile indicates active acute transmission risk",
-    "Automated GIS proximity alert registered with district veterinary network"
-  ];
+  const getDynamicEvidence = () => {
+    if (Array.isArray(mlAnalysis?.evidence) && mlAnalysis.evidence.length > 0) {
+      return mlAnalysis.evidence;
+    }
+    const ev = [];
+    const sList = Array.isArray(item.symptoms) ? item.symptoms.map(s => String(s).toLowerCase()) : [];
+    if (sList.includes('mouth_blisters') || sList.includes('hoof_blisters')) {
+      ev.push("Oral vesicles or interdigital hoof lesions identified");
+    }
+    if (sList.includes('salivation') || sList.includes('drooling')) {
+      ev.push("Profuse salivation / drooling reported");
+    }
+    if (sList.includes('skin_nodules') || sList.includes('swelling')) {
+      ev.push("Cutaneous nodules or subcutaneous swelling observed");
+    }
+    if (sList.includes('breathing_issues') || sList.includes('coughing')) {
+      ev.push("Respiratory distress with labored breathing reported");
+    }
+    if (sList.includes('fever')) {
+      ev.push("Elevated body temperature indicating febrile/inflammatory response");
+    }
+    if (item.vaccination_status === 'no' || item.vaccination_status === 'unvaccinated') {
+      ev.push("Unvaccinated animal status elevates infection susceptibility");
+    }
+    if (item.days_since_onset && Number(item.days_since_onset) <= 2) {
+      ev.push(`Acute symptom onset (${item.days_since_onset} day${Number(item.days_since_onset) > 1 ? 's' : ''} duration)`);
+    }
+    if (ev.length === 0) {
+      ev.push("No adverse clinical symptoms recorded; animal appears asymptomatic");
+    }
+    return ev;
+  };
+
+  const evidence = getDynamicEvidence();
 
   const displayId = `MH-2026-REP-${String(item.id || '101').padStart(4, '0')}`;
 
@@ -306,9 +358,11 @@ export const api = {
   },
 
   async getReports() {
-    const res = await authFetch('/api/reports?limit=100');
-    const records = res.data || [];
-    return records.map(r => normalizeReport(r));
+    return cachedFetch('reports', async () => {
+      const res = await authFetch('/api/reports?limit=100');
+      const records = res.data || [];
+      return records.map(r => normalizeReport(r));
+    });
   },
 
   async getReportById(id) {
@@ -318,6 +372,7 @@ export const api = {
   },
 
   async claimReport(id) {
+    clearApiCache();
     const cleanId = String(id).replace(/^MH-2026-REP-/, '');
     const res = await authFetch(`/api/reports/${cleanId}/claim`, {
       method: 'POST'
@@ -326,6 +381,7 @@ export const api = {
   },
 
   async updateReportStatus(id, newStatus, vetNotes = "") {
+    clearApiCache();
     const cleanId = String(id).replace(/^MH-2026-REP-/, '');
     const res = await authFetch(`/api/reports/${cleanId}/status`, {
       method: 'PATCH',
@@ -339,6 +395,7 @@ export const api = {
   },
 
   async recordLabSample(id, payload = {}) {
+    clearApiCache();
     const cleanId = String(id).replace(/^MH-2026-REP-/, '');
     const res = await authFetch(`/api/reports/${cleanId}/lab-sample`, {
       method: 'PATCH',
@@ -348,6 +405,7 @@ export const api = {
   },
 
   async recordLabReferral(id, payload = {}) {
+    clearApiCache();
     const cleanId = String(id).replace(/^MH-2026-REP-/, '');
     const res = await authFetch(`/api/reports/${cleanId}/lab-referral`, {
       method: 'PATCH',
@@ -357,6 +415,7 @@ export const api = {
   },
 
   async recordLabResult(id, payload = {}) {
+    clearApiCache();
     const cleanId = String(id).replace(/^MH-2026-REP-/, '');
     const res = await authFetch(`/api/reports/${cleanId}/lab-result`, {
       method: 'PATCH',
@@ -372,98 +431,102 @@ export const api = {
   },
 
   async getOutbreaks() {
-    const res = await authFetch('/api/outbreaks');
-    const records = res.data || [];
-    return records.map(ob => {
-      const statusTitle = ob.status === 'active' ? 'Active' : ob.status === 'contained' ? 'Contained' : 'Resolved';
-      const diseaseName = (ob.disease_name || ob.disease || 'Foot and Mouth').replace(/_/g, ' ').toUpperCase();
-      const village = ob.village || (ob.block ? `${ob.block} Sector` : (ob.district ? `${ob.district} Central` : 'Central'));
-      const firstReported = ob.first_reported_at
-        ? new Date(ob.first_reported_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
-        : 'Recent';
+    return cachedFetch('outbreaks', async () => {
+      const res = await authFetch('/api/outbreaks');
+      const records = res.data || [];
+      return records.map(ob => {
+        const statusTitle = ob.status === 'active' ? 'Active' : ob.status === 'contained' ? 'Contained' : 'Resolved';
+        const diseaseName = (ob.disease_name || ob.disease || 'Foot and Mouth').replace(/_/g, ' ').toUpperCase();
+        const village = ob.village || (ob.block ? `${ob.block} Sector` : (ob.district ? `${ob.district} Central` : 'Central'));
+        const firstReported = ob.first_reported_at
+          ? new Date(ob.first_reported_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+          : 'Recent';
 
-      const isHowrah = String(ob.district).toLowerCase() === 'howrah';
-      const lat = Number(ob.latitude) || (isHowrah ? 22.5958 : 18.5204);
-      const lng = Number(ob.longitude) || (isHowrah ? 88.2636 : 73.8567);
+        const isHowrah = String(ob.district).toLowerCase() === 'howrah';
+        const lat = Number(ob.latitude) || (isHowrah ? 22.5958 : 18.5204);
+        const lng = Number(ob.longitude) || (isHowrah ? 88.2636 : 73.8567);
 
-      return {
-        id: `OB-${ob.id || '2026'}`,
-        rawId: ob.id,
-        disease: diseaseName,
-        diseaseName: diseaseName,
-        district: ob.district || 'Sector',
-        block: ob.block || 'Central',
-        village: village,
-        casesCount: Number(ob.case_count) || 0,
-        activeCases: Number(ob.active_cases !== undefined ? ob.active_cases : ob.case_count) || 0,
-        resolvedCases: Number(ob.resolved_cases) || 0,
-        totalCases: Number(ob.total_cases || ob.case_count) || 0,
-        status: statusTitle,
-        radiusKm: Number(ob.radius_km) || 10,
-        latitude: lat,
-        longitude: lng,
-        liveWeather: ob.live_weather || { temperature: '30°C', humidity: '75%', rainfall: '0.0mm' },
-        riskScore: ob.final_risk_score || 50,
-        riskZone: ob.risk_zone || 'Orange',
-        advisory: ob.ml_advisory || 'Initiate ring vaccination and active containment.',
-        environmentalScore: ob.environmental_score,
-        surveillanceScore: ob.surveillance_score,
-        attackRate: `${Math.min(35, 12 + Number(ob.case_count || 1) * 2)}%`,
-        indexVillage: village,
-        affectedSpecies: 'Cattle & Buffalo',
-        firstReported: firstReported,
-        firstReportedAt: ob.first_reported_at || ob.created_at || new Date().toISOString()
-      };
+        return {
+          id: `OB-${ob.id || '2026'}`,
+          rawId: ob.id,
+          disease: diseaseName,
+          diseaseName: diseaseName,
+          district: ob.district || 'Sector',
+          block: ob.block || 'Central',
+          village: village,
+          casesCount: Number(ob.case_count) || 0,
+          activeCases: Number(ob.active_cases !== undefined ? ob.active_cases : ob.case_count) || 0,
+          resolvedCases: Number(ob.resolved_cases) || 0,
+          totalCases: Number(ob.total_cases || ob.case_count) || 0,
+          status: statusTitle,
+          radiusKm: Number(ob.radius_km) || 10,
+          latitude: lat,
+          longitude: lng,
+          liveWeather: ob.live_weather || { temperature: '30°C', humidity: '75%', rainfall: '0.0mm' },
+          riskScore: ob.final_risk_score || 50,
+          riskZone: ob.risk_zone || 'Orange',
+          advisory: ob.ml_advisory || 'Initiate ring vaccination and active containment.',
+          environmentalScore: ob.environmental_score,
+          surveillanceScore: ob.surveillance_score,
+          attackRate: `${Math.min(35, 12 + Number(ob.case_count || 1) * 2)}%`,
+          indexVillage: village,
+          affectedSpecies: 'Cattle & Buffalo',
+          firstReported: firstReported,
+          firstReportedAt: ob.first_reported_at || ob.created_at || new Date().toISOString()
+        };
+      });
     });
   },
 
   async getHerds(searchQuery = "") {
-    const url = searchQuery ? `/api/herds?q=${encodeURIComponent(searchQuery)}` : '/api/herds';
-    const [res, aRes, repRes] = await Promise.all([
-      authFetch(url).catch(() => ({ data: [] })),
-      authFetch('/api/animals').catch(() => ({ data: [] })),
-      authFetch('/api/reports').catch(() => ({ data: [] }))
-    ]);
-    const records = res.data || [];
-    const animals = aRes.data || [];
-    const rawReports = repRes.data || [];
-    const allReports = rawReports.map(r => normalizeReport(r));
+    return cachedFetch(`herds_${searchQuery}`, async () => {
+      const url = searchQuery ? `/api/herds?q=${encodeURIComponent(searchQuery)}` : '/api/herds';
+      const [res, aRes, repRes] = await Promise.all([
+        authFetch(url).catch(() => ({ data: [] })),
+        authFetch('/api/animals').catch(() => ({ data: [] })),
+        authFetch('/api/reports').catch(() => ({ data: [] }))
+      ]);
+      const records = res.data || [];
+      const animals = aRes.data || [];
+      const rawReports = repRes.data || [];
+      const allReports = rawReports.map(r => normalizeReport(r));
 
-    return records.map(h => {
-      const herdAnimals = animals.filter(a => a.herd_id === h.id);
-      const animalsList = herdAnimals.length > 0 ? herdAnimals.map(a => ({
-        id: a.id,
-        tagId: a.tag_id || `MH-${h.id}-${a.id}`,
-        name: a.species ? `${a.species} #${a.tag_id || a.id}` : `Cattle #${a.id}`,
-        species: a.species || h.animal_type || 'Cattle',
-        age: a.age_years || 3,
-        vaccinations: Array.isArray(a.vaccinations) && a.vaccinations.length > 0 ? a.vaccinations.map(v => ({
-          id: v.id,
-          vaccine: v.vaccine_name || v.vaccine,
-          date: v.date_given ? new Date(v.date_given).toISOString().split('T')[0] : '2026-01-15',
-          nextDue: v.next_due_date ? new Date(v.next_due_date).toISOString().split('T')[0] : '6 Months',
-          administeredBy: v.administered_by || 'Dr. Official'
-        })) : []
-      })) : [];
+      return records.map(h => {
+        const herdAnimals = animals.filter(a => a.herd_id === h.id);
+        const animalsList = herdAnimals.length > 0 ? herdAnimals.map(a => ({
+          id: a.id,
+          tagId: a.tag_id || `MH-${h.id}-${a.id}`,
+          name: a.species ? `${a.species} #${a.tag_id || a.id}` : `Cattle #${a.id}`,
+          species: a.species || h.animal_type || 'Cattle',
+          age: a.age_years || 3,
+          vaccinations: Array.isArray(a.vaccinations) && a.vaccinations.length > 0 ? a.vaccinations.map(v => ({
+            id: v.id,
+            vaccine: v.vaccine_name || v.vaccine,
+            date: v.date_given ? new Date(v.date_given).toISOString().split('T')[0] : '2026-01-15',
+            nextDue: v.next_due_date ? new Date(v.next_due_date).toISOString().split('T')[0] : '6 Months',
+            administeredBy: v.administered_by || 'Dr. Official'
+          })) : []
+        })) : [];
 
-      const herdCases = allReports.filter(r => 
-        (r.animalId && animalsList.some(a => a.id === r.animalId)) ||
-        (h.owner_id && r.reporterId === h.owner_id)
-      );
+        // Clinical cases strictly belong to the animals registered in this herd:
+        const herdCases = allReports.filter(r => 
+          r.animalId && animalsList.some(a => String(a.id) === String(r.animalId))
+        );
 
-      return {
-        id: `HERD-${h.id}`,
-        dbId: h.id,
-        ownerName: h.owner_name || "Livestock Owner",
-        ownerPhone: h.owner_phone || "+91 98000 00000",
-        phone: h.owner_phone || "+91 98000 00000",
-        village: h.village || "",
-        block: h.block || "",
-        district: h.district || "",
-        animalCount: animalsList.length,
-        animals: animalsList,
-        cases: herdCases
-      };
+        return {
+          id: `HERD-${h.id}`,
+          dbId: h.id,
+          ownerName: h.owner_name || "Livestock Owner",
+          ownerPhone: h.owner_phone || "+91 98000 00000",
+          phone: h.owner_phone || "+91 98000 00000",
+          village: h.village || "",
+          block: h.block || "",
+          district: h.district || "",
+          animalCount: animalsList.length,
+          animals: animalsList,
+          cases: herdCases
+        };
+      });
     });
   },
 

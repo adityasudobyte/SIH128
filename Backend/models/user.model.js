@@ -3,7 +3,7 @@ const db = require('../config/db');
 const User = {
   async findById(id) {
     const { rows } = await db.query(
-      'SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE id = $1',
+      'SELECT id, name, phone, email, role, village, block, district, is_demo, created_at FROM users WHERE id = $1',
       [id]
     );
     return rows[0] || null;
@@ -14,7 +14,7 @@ const User = {
     const cleanPhone = String(phone).replace(/[\s\-]/g, '').trim();
     const rawPhone = String(phone).trim();
     const { rows } = await db.query(
-      `SELECT id, name, phone, email, role, village, block, district, created_at 
+      `SELECT id, name, phone, email, role, village, block, district, is_demo, created_at 
        FROM users 
        WHERE regexp_replace(phone, '[\\s\\-]', '', 'g') = $1 OR phone = $2 OR phone = $1
        LIMIT 1`,
@@ -27,7 +27,7 @@ const User = {
     if (!email) return null;
     const cleanEmail = String(email).trim().toLowerCase();
     const { rows } = await db.query(
-      'SELECT id, name, phone, email, role, village, block, district, created_at FROM users WHERE LOWER(email) = $1',
+      'SELECT id, name, phone, email, role, village, block, district, is_demo, created_at FROM users WHERE LOWER(email) = $1',
       [cleanEmail]
     );
     return rows[0] || null;

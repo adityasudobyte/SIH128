@@ -62,7 +62,7 @@ inspect_*.js
 *.pdf
 PASHURAKSHA_*.html
 Backend/*.html
-generate_pdf.js
+generate_*.js
 Brain.md
 **/Brain.md
 **/brain.md
@@ -74,3 +74,11 @@ lab_spec*.md
 pashuraksha_audit.md
 Backend/DATABASE_AND_BACKEND_MASTER_GUIDE.md
 pashuapp-main (1)/
+frontend/*.png
+*.png
+parse_notion.py
+scratch_notion*.json
+SIH_*.md
+inside_the_judges_head.md
+LOCAL_SETUP_GUIDE.md
+

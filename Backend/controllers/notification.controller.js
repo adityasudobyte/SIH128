@@ -11,10 +11,18 @@ exports.sendFarmerSms = async (req, res, next) => {
     let advisoryText = advisory;
 
     if (report_id) {
-      const report = await Report.findById(report_id);
+      const cleanId = parseInt(String(report_id).replace(/^MH-2026-REP-/, ''), 10);
+      const report = await Report.findById(cleanId);
       if (report) {
+        // Enforce vet case ownership: a vet cannot message farmers of cases assigned to another vet
+        if (req.user && req.user.role === 'vet' && report.assigned_vet_id && Number(report.assigned_vet_id) !== Number(req.user.id)) {
+          return res.status(403).json({
+            error: `Access Denied: Case #${report_id} is assigned to another veterinarian (${report.assigned_vet_name || 'Dr. Assigned Vet'}). You cannot dispatch SMS or clinical advisories to their assigned farmers.`
+          });
+        }
         diseaseName = diseaseName || report.predicted_disease;
         advisoryText = advisoryText || (report.vet_notes || 'Follow prescribed quarantine and hydration protocols.');
+        recipientPhone = recipientPhone || report.farmer_phone;
       }
     }
 
@@ -34,7 +42,7 @@ exports.sendFarmerSms = async (req, res, next) => {
 
 exports.broadcastOutbreakSms = async (req, res, next) => {
   try {
-    const { outbreak_id, disease, district, block, radius_km } = req.body;
+    const { outbreak_id, disease, district, block, radius_km, stage = 'declare' } = req.body;
 
     let targetDistrict = district;
     let targetBlock = block;
@@ -57,7 +65,8 @@ exports.broadcastOutbreakSms = async (req, res, next) => {
       disease: diseaseName,
       district: targetDistrict,
       block: targetBlock,
-      radiusKm: radius_km || 5
+      radiusKm: radius_km || 5,
+      stage
     });
 
     res.status(200).json(result);
