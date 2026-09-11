@@ -18,13 +18,18 @@ const OutbreakService = {
         SELECT id, animal_type, predicted_disease, district, block, village, created_at,
                ST_Y(location::geometry) AS latitude, ST_X(location::geometry) AS longitude
         FROM reports
-        WHERE predicted_disease = $1
+        WHERE (LOWER(predicted_disease) = LOWER($1) OR LOWER(COALESCE(confirmed_disease, '')) = LOWER($1))
           AND location IS NOT NULL
+          AND status != 'resolved'
+          AND COALESCE(lab_result, '') != 'negative'
           AND created_at >= NOW() - INTERVAL '14 days'
-          AND ST_DWithin(location, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, 10000)
+          AND (
+            ST_DWithin(location, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography, 45000)
+            OR (LOWER(district) = LOWER($4) AND ($5::text IS NULL OR LOWER(block) = LOWER($5)))
+          )
         ORDER BY created_at DESC;
       `;
-      const { rows } = await db.query(spatialQuery, [predicted_disease, longitude, latitude]);
+      const { rows } = await db.query(spatialQuery, [predicted_disease, longitude, latitude, district || '', block || null]);
       clusterReports = rows;
       caseCount = rows.length;
     } else if (district) {

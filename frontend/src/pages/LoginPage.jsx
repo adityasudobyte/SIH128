@@ -13,8 +13,10 @@ const DEFAULT_VETS = [
 const DEFAULT_FARMERS = [
   { id: 49, name: 'Dnyaneshwar Shinde (Wagholi Dairy Farm)', phone: '+91 98301 12235', role: 'farmer', district: 'Pune', block: 'Haveli', village: 'Wagholi' },
   { id: 48, name: 'Rameshwar Jadhav (Shivaji Dairy Farm)', phone: '+91 98301 12234', role: 'farmer', district: 'Pune', block: 'Haveli', village: 'Uruli Kanchan' },
-  { id: 53, name: 'Popat Patil (Khadakwasla Agro)', phone: '+91 98220 55001', role: 'farmer', district: 'Pune', block: 'Haveli', village: 'Khadakwasla' },
-  { id: 54, name: 'Suresh Shinde (Malegaon Dairy Producer)', phone: '+91 98220 55002', role: 'farmer', district: 'Pune', block: 'Baramati', village: 'Malegaon' }
+  { id: 53, name: 'Popat Patil (Theur Agro Unit)', phone: '+91 98220 55001', role: 'farmer', district: 'Pune', block: 'Haveli', village: 'Theur' },
+  { id: 54, name: 'Suresh Shinde (Malegaon Dairy Producer)', phone: '+91 98220 55002', role: 'farmer', district: 'Pune', block: 'Baramati', village: 'Malegaon' },
+  { id: 55, name: 'Tanaji Ghadge (Songaon Dairy Farm)', phone: '+91 98220 55003', role: 'farmer', district: 'Pune', block: 'Baramati', village: 'Songaon' },
+  { id: 56, name: 'Nitin Jagtap (Kavthe Agro Unit)', phone: '+91 98220 55004', role: 'farmer', district: 'Pune', block: 'Baramati', village: 'Kavthe' }
 ];
 
 export default function LoginPage() {

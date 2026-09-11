@@ -2,27 +2,27 @@ const db = require('../config/db');
 
 const Outbreak = {
   
-  async create({ disease_id, district, block, case_count, first_reported_at, status = 'active' }) {
+  async create({ disease_id, district, block, village, case_count, first_reported_at, status = 'active' }) {
     const queryText = `
-      INSERT INTO outbreaks (disease_id, district, block, case_count, first_reported_at, status, created_at)
-      VALUES ($1, $2, $3, $4, COALESCE($5, NOW()), $6, NOW())
-      RETURNING id, disease_id, district, block, case_count, first_reported_at, status, created_at;
+      INSERT INTO outbreaks (disease_id, district, block, village, case_count, first_reported_at, status, created_at)
+      VALUES ($1, $2, $3, $4, $5, COALESCE($6, NOW()), $7, NOW())
+      RETURNING id, disease_id, district, block, village, case_count, first_reported_at, status, created_at;
     `;
-    const params = [disease_id || null, district || null, block || null, case_count || 1, first_reported_at || null, status];
+    const params = [disease_id || null, district || null, block || null, village || null, case_count || 1, first_reported_at || null, status];
     const { rows } = await db.query(queryText, params);
     return rows[0];
   },
 
   async findAll({ status, district, disease_id } = {}) {
     let queryText = `
-      SELECT o.id, o.disease_id, d.name AS disease_name, o.district, o.block, 
+      SELECT o.id, o.disease_id, d.name AS disease_name, o.district, o.block, o.village,
              COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END)::int AS case_count,
              COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END)::int AS active_cases,
              COUNT(CASE WHEN r.status = 'resolved' OR COALESCE(r.lab_result, '') = 'negative' THEN 1 END)::int AS resolved_cases,
              COUNT(r.id)::int AS total_cases,
              o.first_reported_at, 
              CASE 
-               WHEN COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END) < 3 THEN 'resolved'
+               WHEN COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END) < 1 THEN 'resolved'
                ELSE o.status 
              END AS status,
              o.created_at,
@@ -36,6 +36,7 @@ const Outbreak = {
       LEFT JOIN reports r ON (
         (LOWER(r.district) = LOWER(o.district) OR r.district ILIKE o.district) AND
         (o.block IS NULL OR LOWER(r.block) = LOWER(o.block) OR r.block ILIKE o.block) AND
+        (o.village IS NULL OR LOWER(r.village) = LOWER(o.village) OR r.village ILIKE o.village) AND
         (LOWER(r.predicted_disease) = LOWER(d.name) OR LOWER(r.confirmed_disease) = LOWER(d.name))
       )
     `;
@@ -44,7 +45,7 @@ const Outbreak = {
 
     if (status) {
       params.push(status);
-      conditions.push(`(CASE WHEN (SELECT COUNT(1) FROM reports r2 WHERE (LOWER(r2.district) = LOWER(o.district) OR r2.district ILIKE o.district) AND (LOWER(r2.predicted_disease) = LOWER(d.name) OR LOWER(r2.confirmed_disease) = LOWER(d.name)) AND r2.status != 'resolved' AND COALESCE(r2.lab_result, '') != 'negative') < 3 THEN 'resolved' ELSE o.status END) = $${params.length}`);
+      conditions.push(`(CASE WHEN (SELECT COUNT(1) FROM reports r2 WHERE (LOWER(r2.district) = LOWER(o.district) OR r2.district ILIKE o.district) AND (o.village IS NULL OR LOWER(r2.village) = LOWER(o.village)) AND (LOWER(r2.predicted_disease) = LOWER(d.name) OR LOWER(r2.confirmed_disease) = LOWER(d.name)) AND r2.status != 'resolved' AND COALESCE(r2.lab_result, '') != 'negative') < 1 THEN 'resolved' ELSE o.status END) = $${params.length}`);
     }
 
     if (district) {
@@ -62,7 +63,7 @@ const Outbreak = {
     }
 
     queryText += `
-      GROUP BY o.id, o.disease_id, d.name, o.district, o.block, o.first_reported_at, o.status, o.created_at
+      GROUP BY o.id, o.disease_id, d.name, o.district, o.block, o.village, o.first_reported_at, o.status, o.created_at
       ORDER BY o.created_at DESC;
     `;
 
@@ -72,14 +73,14 @@ const Outbreak = {
 
   async findById(id) {
     const queryText = `
-      SELECT o.id, o.disease_id, d.name AS disease_name, o.district, o.block, 
+      SELECT o.id, o.disease_id, d.name AS disease_name, o.district, o.block, o.village,
              COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END)::int AS case_count,
              COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END)::int AS active_cases,
              COUNT(CASE WHEN r.status = 'resolved' OR COALESCE(r.lab_result, '') = 'negative' THEN 1 END)::int AS resolved_cases,
              COUNT(r.id)::int AS total_cases,
              o.first_reported_at, 
              CASE 
-               WHEN COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END) < 3 THEN 'resolved'
+               WHEN COUNT(CASE WHEN r.status != 'resolved' AND COALESCE(r.lab_result, '') != 'negative' THEN 1 END) < 1 THEN 'resolved'
                ELSE o.status 
              END AS status,
              o.created_at,
@@ -93,10 +94,11 @@ const Outbreak = {
       LEFT JOIN reports r ON (
         (LOWER(r.district) = LOWER(o.district) OR r.district ILIKE o.district) AND
         (o.block IS NULL OR LOWER(r.block) = LOWER(o.block) OR r.block ILIKE o.block) AND
+        (o.village IS NULL OR LOWER(r.village) = LOWER(o.village) OR r.village ILIKE o.village) AND
         (LOWER(r.predicted_disease) = LOWER(d.name) OR LOWER(r.confirmed_disease) = LOWER(d.name))
       )
       WHERE o.id = $1
-      GROUP BY o.id, o.disease_id, d.name, o.district, o.block, o.first_reported_at, o.status, o.created_at;
+      GROUP BY o.id, o.disease_id, d.name, o.district, o.block, o.village, o.first_reported_at, o.status, o.created_at;
     `;
     const { rows } = await db.query(queryText, [id]);
     return rows[0] || null;

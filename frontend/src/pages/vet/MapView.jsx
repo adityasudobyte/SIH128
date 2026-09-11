@@ -16,7 +16,7 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 });
 
-function createUrgencyIcon(urgency = 'moderate', status = 'pending') {
+function createUrgencyIcon(urgency = 'moderate', status = 'pending', clusterCount = 1) {
   const isResolved = status?.toLowerCase() === 'resolved' || status?.toLowerCase() === 'treated';
   const u = urgency?.toLowerCase();
 
@@ -39,26 +39,36 @@ function createUrgencyIcon(urgency = 'moderate', status = 'pending') {
     badgeSymbol = '✓';
   }
 
-  // Uber-style Lollipop Map Pin: circular head on top + vertical stem line + pinpoint ground anchor dot
+  const isCluster = clusterCount > 1;
+  const pinSize = isCluster ? 28 : 24;
+  const iconHeight = isCluster ? 40 : 35;
+  const anchorY = isCluster ? 39 : 34;
+
+  // Uber-style Lollipop Map Pin with Compound Farm Anchor counter support
   return L.divIcon({
     className: 'custom-lollipop-pin',
     html: `
-      <div style="display: flex; flex-direction: column; align-items: center; cursor: pointer; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.35)); pointer-events: auto;">
+      <div style="display: flex; flex-direction: column; align-items: center; cursor: pointer; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45)); pointer-events: auto; position: relative;">
         <!-- Lollipop Circular Head -->
-        <div style="width: 24px; height: 24px; border-radius: 50%; background: ${color}; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.2);">
-          <span style="font-size: 11px; font-weight: 900; color: #ffffff; line-height: 1;">
-            ${badgeSymbol}
+        <div style="width: ${pinSize}px; height: ${pinSize}px; border-radius: 50%; background: ${color}; border: 2.5px solid #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.3); position: relative;">
+          <span style="font-size: ${isCluster ? '12px' : '11px'}; font-weight: 900; color: #ffffff; line-height: 1; font-family: monospace;">
+            ${isCluster ? clusterCount : badgeSymbol}
           </span>
+          ${isCluster ? `
+            <span style="position: absolute; top: -7px; right: -9px; background: #064e3b; color: #6ee7b7; font-size: 8px; font-weight: 900; padding: 1px 3.5px; border-radius: 6px; border: 1px solid #10b981; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.4);">
+              HERD
+            </span>
+          ` : ''}
         </div>
         <!-- Lollipop Vertical Stem -->
         <div style="width: 2px; height: 8px; background: #ffffff; margin-top: -1px; border-radius: 1px; box-shadow: 0 1px 2px rgba(0,0,0,0.25);"></div>
         <!-- Lollipop Ground Anchor Dot -->
-        <div style="width: 4px; height: 4px; border-radius: 50%; background: ${color}; border: 1px solid #ffffff; margin-top: -1px;"></div>
+        <div style="width: ${isCluster ? '6px' : '4px'}; height: ${isCluster ? '6px' : '4px'}; border-radius: 50%; background: ${color}; border: 1.5px solid #ffffff; margin-top: -1px;"></div>
       </div>
     `,
-    iconSize: [24, 35],
-    iconAnchor: [12, 34],
-    popupAnchor: [0, -34]
+    iconSize: [pinSize + (isCluster ? 10 : 0), iconHeight],
+    iconAnchor: [(pinSize + (isCluster ? 10 : 0)) / 2, anchorY],
+    popupAnchor: [0, -anchorY]
   });
 }
 
@@ -72,19 +82,62 @@ function ChangeView({ center, zoom }) {
   return null;
 }
 
-function CaseMarker({ pos, icon, isTarget, rep, confidencePercent, onResetFocus }) {
+function CompoundFarmMarker({ cluster, focusCaseId, onResetFocus }) {
   const markerRef = useRef(null);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const { pos, reports: clusterReports } = cluster;
+  const isCluster = clusterReports.length > 1;
+
+  // Find if targeted
+  const targetIndex = clusterReports.findIndex((rep) => {
+    return (
+      focusCaseId &&
+      (String(rep.id).toLowerCase() === String(focusCaseId).toLowerCase() ||
+        String(rep.dbId) === String(focusCaseId) ||
+        (String(rep.id).replace(/\\D/g, '') !== '' &&
+          String(rep.id).replace(/\\D/g, '') === String(focusCaseId).replace(/\\D/g, '')))
+    );
+  });
+
+  const isTarget = targetIndex !== -1;
 
   useEffect(() => {
-    if (isTarget && markerRef.current) {
-      const timer = setTimeout(() => {
-        if (markerRef.current) {
-          markerRef.current.openPopup();
-        }
-      }, 700);
-      return () => clearTimeout(timer);
+    if (isTarget) {
+      setSelectedIndex(targetIndex);
+      if (markerRef.current) {
+        const timer = setTimeout(() => {
+          markerRef.current?.openPopup();
+        }, 700);
+        return () => clearTimeout(timer);
+      }
     }
-  }, [isTarget]);
+  }, [isTarget, targetIndex]);
+
+  // Determine highest urgency and active status in the cluster for the pin color
+  let highestUrgency = 'low';
+  let overallStatus = 'resolved';
+  const urgencyWeight = { critical: 4, high: 3, moderate: 2, low: 1 };
+
+  clusterReports.forEach((r) => {
+    const u = r.prediction?.urgency?.toLowerCase() || 'moderate';
+    if ((urgencyWeight[u] || 0) > (urgencyWeight[highestUrgency] || 0)) {
+      highestUrgency = u;
+    }
+    if (r.status?.toLowerCase() !== 'resolved' && r.status?.toLowerCase() !== 'treated') {
+      overallStatus = r.status || 'pending';
+    }
+  });
+
+  const icon = createUrgencyIcon(highestUrgency, overallStatus, clusterReports.length);
+  const activeRep = clusterReports[selectedIndex] || clusterReports[0];
+
+  const rawConf = Number(activeRep.prediction?.confidence);
+  const confidencePercent = isNaN(rawConf) || rawConf <= 0
+    ? 88
+    : rawConf <= 1
+      ? Math.round(rawConf * 100)
+      : Math.round(rawConf);
 
   return (
     <Marker
@@ -129,58 +182,126 @@ function CaseMarker({ pos, icon, isTarget, rep, confidencePercent, onResetFocus 
               </button>
             </div>
           )}
-          <div className="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
-            <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/40">
-              #{rep.id}
-            </span>
-            <UrgencyBadge urgency={rep.prediction?.urgency} status={rep.status} size="sm" />
-          </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="font-black text-sm text-white leading-tight">
-                {rep.prediction?.disease || 'Differential Diagnosis'}
-              </h4>
-              <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/40 shrink-0">
-                {confidencePercent}% AI Match
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              📍 {rep.location?.village || 'Village'}, {rep.location?.district}
-            </p>
-          </div>
+          {isCluster ? (
+            /* --- COMPOUND HERD CARD (MULTI-ANIMAL) --- */
+            <>
+              {/* Farm Header */}
+              <div className="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
+                <div className="min-w-0">
+                  <h4 className="font-extrabold text-xs text-white leading-tight truncate">
+                    {activeRep.farmer?.name || 'Producer Holding'}
+                  </h4>
+                  <p className="text-[10px] text-slate-400 truncate">
+                    📍 {activeRep.location?.village || 'Village'}, {activeRep.location?.district}
+                  </p>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
+                  {clusterReports.length} Cattle
+                </span>
+              </div>
 
-          <div className="text-xs bg-slate-900/90 p-2.5 rounded-xl border border-emerald-500/15 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Subject:</span>
-              <span className="font-bold text-slate-200">
-                {rep.animalType || 'Livestock'} ({rep.ageYears ? `${rep.ageYears} yrs` : 'Adult'})
-              </span>
-            </div>
-            <div className="flex items-start justify-between gap-1">
-              <span className="text-slate-400 shrink-0">Symptoms:</span>
-              <span className="text-right text-rose-300 font-medium">
-                {Array.isArray(rep.symptoms) && rep.symptoms.length > 0
-                  ? rep.symptoms.slice(0, 3).map(s => String(s).replace(/_/g, ' ')).join(', ')
-                  : 'Fever, oral lesions'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Owner:</span>
-              <span className="font-semibold text-slate-300">{rep.farmer?.name || 'Local Producer'}</span>
-            </div>
-          </div>
+              {/* Animal Quick Tabs */}
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+                {clusterReports.map((r, idx) => (
+                  <button
+                    key={r.id || idx}
+                    type="button"
+                    onClick={() => setSelectedIndex(idx)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold transition whitespace-nowrap cursor-pointer ${
+                      selectedIndex === idx
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-emerald-950/80 text-slate-300 hover:text-white border border-emerald-800/40'
+                    }`}
+                  >
+                    #{String(r.id).slice(-4)} {r.animalType || 'Cow'}
+                  </button>
+                ))}
+              </div>
 
-          <div className="pt-1 flex items-center justify-between gap-2">
-            <StatusBadge status={rep.status} size="sm" />
-            <Link
-              to={`/cases/${rep.id}`}
-              className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1 cursor-pointer"
-            >
-              <span>Inspect Case</span>
-              <span>→</span>
-            </Link>
-          </div>
+              {/* Active Animal Snapshot */}
+              <div className="text-xs bg-slate-900/90 p-2.5 rounded-xl border border-emerald-500/15 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-white text-xs">
+                    {activeRep.prediction?.disease || 'Foot & Mouth'}
+                  </span>
+                  <UrgencyBadge urgency={activeRep.prediction?.urgency} status={activeRep.status} size="sm" />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-300">
+                  <span className="text-slate-400">Subject:</span>
+                  <span>{activeRep.animalType || 'Cattle'} ({activeRep.ageYears ? `${activeRep.ageYears}y` : 'Adult'})</span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-300">
+                  <span className="text-slate-400">Status:</span>
+                  <StatusBadge status={activeRep.status} size="sm" />
+                </div>
+              </div>
+
+              {/* Primary Action Button: Case Registry */}
+              <Link
+                to={`/cases?farmerId=${encodeURIComponent(activeRep.reporterId || '')}&farmer=${encodeURIComponent(activeRep.farmer?.name || '')}&district=${encodeURIComponent(activeRep.location?.district || '')}`}
+                className="w-full py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold text-center block transition shadow-md cursor-pointer"
+              >
+                Inspect Farm Cases in Registry ({clusterReports.length}) →
+              </Link>
+            </>
+          ) : (
+            /* --- ORIGINAL RICH INDIVIDUAL CARD --- */
+            <>
+              <div className="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
+                <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/40">
+                  #{activeRep.id}
+                </span>
+                <UrgencyBadge urgency={activeRep.prediction?.urgency} status={activeRep.status} size="sm" />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-black text-sm text-white leading-tight">
+                    {activeRep.prediction?.disease || 'Differential Diagnosis'}
+                  </h4>
+                  <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/40 shrink-0">
+                    {confidencePercent}% AI Match
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  📍 {activeRep.location?.village || 'Village'}, {activeRep.location?.district}
+                </p>
+              </div>
+
+              <div className="text-xs bg-slate-900/90 p-2.5 rounded-xl border border-emerald-500/15 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Subject:</span>
+                  <span className="font-bold text-slate-200">
+                    {activeRep.animalType || 'Livestock'} ({activeRep.ageYears ? `${activeRep.ageYears} yrs` : 'Adult'})
+                  </span>
+                </div>
+                <div className="flex items-start justify-between gap-1">
+                  <span className="text-slate-400 shrink-0">Symptoms:</span>
+                  <span className="text-right text-rose-300 font-medium">
+                    {Array.isArray(activeRep.symptoms) && activeRep.symptoms.length > 0
+                      ? activeRep.symptoms.slice(0, 3).map(s => String(s).replace(/_/g, ' ')).join(', ')
+                      : 'Fever, oral lesions'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Owner:</span>
+                  <span className="font-semibold text-slate-300">{activeRep.farmer?.name || 'Local Producer'}</span>
+                </div>
+              </div>
+
+              <div className="pt-1 flex items-center justify-between gap-2">
+                <StatusBadge status={activeRep.status} size="sm" />
+                <Link
+                  to={`/cases?farmerId=${encodeURIComponent(activeRep.reporterId || '')}&farmer=${encodeURIComponent(activeRep.farmer?.name || '')}&district=${encodeURIComponent(activeRep.location?.district || '')}`}
+                  className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Inspect in Registry</span>
+                  <span>→</span>
+                </Link>
+              </div>
+            </>
+          )}
         </div>
       </Popup>
     </Marker>
@@ -430,7 +551,7 @@ export default function MapView() {
                 const lat = Number(ob.latitude) || (String(ob.district).toLowerCase().includes('howrah') ? 22.6089 : 18.4350);
                 const lng = Number(ob.longitude) || (String(ob.district).toLowerCase().includes('howrah') ? 88.3095 : 73.7650);
 
-                const isRed = act >= 5;
+                const isRed = act >= 3;
                 const borderClass = isRed 
                   ? 'border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20' 
                   : 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20';
@@ -551,8 +672,7 @@ export default function MapView() {
             .filter((ob) => {
               const status = String(ob.status || '').toLowerCase();
               const count = Number(ob.activeCases !== undefined ? ob.activeCases : (ob.caseCount || ob.casesCount || 0));
-              // Strict Threshold: Containment ring ONLY drawn if Active and >= 3 confirmed cases
-              // Resolved outbreaks completely dissolve and are never drawn on map
+              // Show containment ring for active confirmed epizootic sector
               return status === 'active' && count >= 3;
             })
             .filter((ob) => {
@@ -565,27 +685,54 @@ export default function MapView() {
               const defaultLat = isHowrah ? 22.6089 : 18.3960;
               const defaultLng = isHowrah ? 88.3095 : 74.0950;
 
-              // Dynamically calculate centroid of matching cluster reports in the same block/disease so circle wraps directly around the pins
-              const obBlock = String(ob.block || '').toLowerCase();
+              // Dynamically calculate centroid of all matching cluster reports in this sector so circle wraps directly around all farms
+              const obBlock = String(ob.block || '').toLowerCase().trim();
+              const obDist = String(ob.district || '').toLowerCase().trim();
+              const obDis = String(ob.diseaseName || ob.disease || ob.disease_name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
               const matchingReports = reports.filter((r) => {
                 if (ob.id && r.outbreakId === ob.id) return true;
-                const rDis = String(r.prediction?.disease || '').toLowerCase();
-                const obDis = String(ob.diseaseName || ob.disease || '').toLowerCase();
-                const rDist = String(r.location?.district || '').toLowerCase();
-                const obDist = String(ob.district || '').toLowerCase();
-                const rBlock = String(r.location?.block || r.location?.village || '').toLowerCase();
+                const rDis = String(r.prediction?.disease || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                const rDist = String(r.location?.district || '').toLowerCase().trim();
+                const rBlock = String(r.location?.block || '').toLowerCase().trim();
+                
+                const diseaseMatches = !obDis || !rDis || rDis.includes(obDis) || obDis.includes(rDis);
+                const districtMatches = !obDist || !rDist || rDist.includes(obDist) || obDist.includes(rDist);
                 const blockMatches = !obBlock || rBlock.includes(obBlock) || obBlock.includes(rBlock);
-                return rDis === obDis && (rDist.includes(obDist) || obDist.includes(rDist)) && blockMatches;
+                
+                return diseaseMatches && districtMatches && blockMatches;
               });
 
               let centerLat = Number(ob.latitude);
               let centerLng = Number(ob.longitude);
+              let maxFarmDistKm = 0;
 
               if (matchingReports.length > 0) {
                 const valid = matchingReports.filter((r) => Number(r.location?.lat) && Number(r.location?.lng));
                 if (valid.length > 0) {
-                  centerLat = valid.reduce((sum, r) => sum + Number(r.location.lat), 0) / valid.length;
-                  centerLng = valid.reduce((sum, r) => sum + Number(r.location.lng), 0) / valid.length;
+                  // Compute center across distinct farm premises
+                  const distinctFarms = [];
+                  const seenFarms = new Set();
+                  valid.forEach((r) => {
+                    const farmKey = r.reporterId || r.farmer?.name || `${Number(r.location.lat).toFixed(3)},${Number(r.location.lng).toFixed(3)}`;
+                    if (!seenFarms.has(farmKey)) {
+                      seenFarms.add(farmKey);
+                      distinctFarms.push([Number(r.location.lat), Number(r.location.lng)]);
+                    }
+                  });
+
+                  if (distinctFarms.length > 0) {
+                    centerLat = distinctFarms.reduce((sum, c) => sum + c[0], 0) / distinctFarms.length;
+                    centerLng = distinctFarms.reduce((sum, c) => sum + c[1], 0) / distinctFarms.length;
+
+                    // Calculate furthest distance from centroid to any farm in the cluster
+                    maxFarmDistKm = distinctFarms.reduce((maxD, [fLat, fLng]) => {
+                      const dLat = (fLat - centerLat) * 111;
+                      const dLng = (fLng - centerLng) * 111 * Math.cos((centerLat * Math.PI) / 180);
+                      const d = Math.sqrt(dLat * dLat + dLng * dLng);
+                      return Math.max(maxD, d);
+                    }, 0);
+                  }
                 }
               }
 
@@ -597,21 +744,19 @@ export default function MapView() {
               const resolvedCount = Number(ob.resolvedCases !== undefined ? ob.resolvedCases : 0);
               const isResolved = ob.status?.toLowerCase() === 'resolved' || activeCount === 0;
 
-              // If resolved, the ring completely dissolves (no green circle clutter)
+              // If resolved, ring dissolves
               if (isResolved || activeCount < 3) {
                 return null;
               }
 
-              const isRed = activeCount >= 5;
+              const isRed = activeCount >= 3;
               const zoneBadgeText = isRed ? 'Red Zone • Active Quarantine' : 'Orange Zone • Buffer Surveillance';
               const zoneColor = isRed ? '#ef4444' : '#f97316';
               const zoneBadgeClass = isRed ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-orange-500/20 text-orange-300 border-orange-500/40';
 
-              // Containment radius calibrated
+              // National Biosecurity Standard: Strictly enforced 10km containment ring radius
               const isHowrahOb = String(ob.district || '').toLowerCase().includes('howrah');
-              let radiusKm = isHowrahOb
-                ? 3.5
-                : (Number(ob.radiusKm) > 0 ? Number(ob.radiusKm) : (activeCount >= 5 ? 5 : 3));
+              let radiusKm = isHowrahOb ? 4.5 : 10;
 
               return (
                 <Circle
@@ -693,64 +838,53 @@ export default function MapView() {
             });
         })()}
 
-        {/* Case Markers */}
+        {/* Compound Farm Anchor Case Markers (Zero-Jitter, High-Fidelity GIS) */}
         {(() => {
-          const coordCounts = {};
-          filteredReports.forEach((r) => {
-            const baseLat = Number(r.location?.lat) || 18.3960;
-            const baseLng = Number(r.location?.lng) || 74.0950;
-            const key = `${baseLat.toFixed(4)},${baseLng.toFixed(4)}`;
-            coordCounts[key] = (coordCounts[key] || 0) + 1;
-          });
-          const coordIndices = {};
+          const farmClusters = new Map();
 
-          return filteredReports.map((rep) => {
+          filteredReports.forEach((rep) => {
             const baseLat = Number(rep.location?.lat) || 18.3960;
             const baseLng = Number(rep.location?.lng) || 74.0950;
-            const key = `${baseLat.toFixed(4)},${baseLng.toFixed(4)}`;
-            const totalAtCoord = coordCounts[key] || 1;
-            const indexAtCoord = coordIndices[key] || 0;
-            coordIndices[key] = indexAtCoord + 1;
 
-            let pos = [baseLat, baseLng];
-            if (totalAtCoord > 1) {
-              const angle = (2 * Math.PI * indexAtCoord) / totalAtCoord;
-              // Natural micro-jitter (~60-120m) rather than a rigid circular flower
-              const radius = 0.0006 + (indexAtCoord % 3) * 0.00035;
-              const offsetLat = radius * Math.cos(angle);
-              const offsetLng = radius * Math.sin(angle);
-              pos = [baseLat + offsetLat, baseLng + offsetLng];
+            // Prioritize grouping by verified producer/herd ID, fallback to exact 4-decimal coordinates (~11m farm perimeter)
+            const farmerId = rep.reporterId || rep.reporter_id || rep.farmer?.id || rep.farmerId;
+            const farmerName = rep.farmer?.name;
+            const farmerPhone = rep.farmer?.phone;
+            const herdId = rep.herdId || rep.herd_id;
+
+            let groupKey = '';
+            if (herdId) {
+              groupKey = `herd-${herdId}`;
+            } else if (farmerId) {
+              groupKey = `farmer-${farmerId}`;
+            } else if (farmerPhone && String(farmerPhone).replace(/\D/g, '').length >= 10) {
+              groupKey = `phone-${String(farmerPhone).replace(/\D/g, '').slice(-10)}`;
+            } else if (farmerName && !farmerName.toLowerCase().includes('local livestock') && !farmerName.toLowerCase().includes('local producer')) {
+              groupKey = `farmer-name-${farmerName.trim().toLowerCase()}`;
+            } else {
+              groupKey = `${baseLat.toFixed(4)},${baseLng.toFixed(4)}`;
             }
 
-            const icon = createUrgencyIcon(rep.prediction?.urgency, rep.status);
-            const rawConf = Number(rep.prediction?.confidence);
-            const confidencePercent = isNaN(rawConf) || rawConf <= 0
-              ? 88
-              : rawConf <= 1
-                ? Math.round(rawConf * 100)
-                : Math.round(rawConf);
+            if (!farmClusters.has(groupKey)) {
+              farmClusters.set(groupKey, {
+                key: groupKey,
+                pos: [baseLat, baseLng],
+                reports: []
+              });
+            }
+            farmClusters.get(groupKey).reports.push(rep);
+          });
 
-            const isTarget = Boolean(
-              focusCaseId && (
-                String(rep.id).toLowerCase() === String(focusCaseId).toLowerCase() ||
-                String(rep.dbId) === String(focusCaseId) ||
-                (String(rep.id).replace(/\D/g, '') !== '' && 
-                 String(rep.id).replace(/\D/g, '') === String(focusCaseId).replace(/\D/g, ''))
-              )
-            );
-
+          return Array.from(farmClusters.values()).map((cluster) => {
             return (
-              <CaseMarker
-                key={rep.id}
-                pos={pos}
-                icon={icon}
-                isTarget={isTarget}
-                rep={rep}
-                confidencePercent={confidencePercent}
+              <CompoundFarmMarker
+                key={cluster.key}
+                cluster={cluster}
+                focusCaseId={focusCaseId}
                 onResetFocus={handleResetFocus}
               />
             );
-        });
+          });
         })()}
 
       </MapContainer>

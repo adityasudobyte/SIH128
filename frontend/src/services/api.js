@@ -208,6 +208,7 @@ function normalizeReport(item, mlAnalysis = null) {
     id: displayId,
     dbId: item.id,
     reporterId: item.reporter_id || null,
+    herdId: item.herd_id || null,
     animalId: item.animal_id || null,
     createdAt: item.created_at || new Date().toISOString(),
     animalType: item.animal_type || 'cattle',

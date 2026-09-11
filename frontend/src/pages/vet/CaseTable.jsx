@@ -11,6 +11,9 @@ export default function CaseTable() {
   const targetDisease = searchParams.get('disease');
   const targetOutbreak = searchParams.get('outbreak');
   const targetDistrict = searchParams.get('district');
+  const targetFarmer = searchParams.get('farmer');
+  const targetFarmerId = searchParams.get('farmerId');
+  const targetHerd = searchParams.get('herd');
   const highlightId = searchParams.get('highlight');
 
   const { user } = useAuth();
@@ -29,6 +32,22 @@ export default function CaseTable() {
   const [clusterExpanded, setClusterExpanded] = useState(false);
 
   const isOutbreakClusterCase = (item) => {
+    // 1. If filtering by farm / farmer
+    if (targetFarmerId && (String(item.reporterId) === String(targetFarmerId) || String(item.reporter_id) === String(targetFarmerId))) {
+      return true;
+    }
+    if (targetHerd && (String(item.herdId) === String(targetHerd) || String(item.herd_id) === String(targetHerd))) {
+      return true;
+    }
+    if (targetFarmer) {
+      const cleanTargetF = targetFarmer.toLowerCase().trim();
+      const fName = (item.farmer?.name || '').toLowerCase().trim();
+      if (fName && (fName.includes(cleanTargetF) || cleanTargetF.includes(fName))) {
+        return true;
+      }
+    }
+
+    // 2. If filtering by outbreak disease
     if (!targetDisease && !targetOutbreak) return false;
 
     let diseaseMatch = false;
@@ -74,8 +93,10 @@ export default function CaseTable() {
     loadReports();
   }, []);
 
+  const hasClusterFilter = Boolean(targetDisease || targetOutbreak || targetFarmer || targetFarmerId || targetHerd);
+
   const filtered = reports.filter((item) => {
-    if (targetDisease && !clusterExpanded && !isOutbreakClusterCase(item)) {
+    if (hasClusterFilter && !clusterExpanded && !isOutbreakClusterCase(item)) {
       return false;
     }
 
@@ -298,15 +319,19 @@ export default function CaseTable() {
       </div>
 
       {/* Active Cluster Banner */}
-      {(targetDisease || targetOutbreak) && (
+      {hasClusterFilter && (
         <div className="van-card p-5 border-2 border-emerald-500/40 bg-emerald-500/5 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-3">
-            <span className="text-2xl">🎯</span>
+            <span className="text-2xl">{targetFarmer || targetFarmerId ? '🏡' : '🎯'}</span>
             <div>
-              <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>Active Epizootic Cluster Filter:</span>
+              <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+                <span>{targetFarmer || targetFarmerId ? 'Farm Anchor Registry Filter:' : 'Active Epizootic Cluster Filter:'}</span>
                 <span className="px-2 py-0.5 bg-emerald-600 text-white rounded-md font-mono font-bold">
-                  {targetOutbreak ? `${targetOutbreak} • ` : ''}{targetDisease}
+                  {targetFarmer 
+                    ? targetFarmer 
+                    : targetFarmerId 
+                      ? `Producer #${targetFarmerId}` 
+                      : `${targetOutbreak ? `${targetOutbreak} • ` : ''}${targetDisease || 'Cluster'}`}
                 </span>
                 {targetDistrict && (
                   <span className="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-[#061A14] text-slate-700 dark:text-slate-300 font-mono">
@@ -316,7 +341,7 @@ export default function CaseTable() {
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 {!clusterExpanded
-                  ? `Filtering to ${sorted.length} cases directly linked to this quarantine cluster.`
+                  ? `Filtering to ${sorted.length} case${sorted.length === 1 ? '' : 's'} registered under this ${targetFarmer || targetFarmerId ? 'producer holding' : 'quarantine cluster'}.`
                   : `Showing all ${reports.length} records. Cluster cases are highlighted in the registry below.`}
               </p>
             </div>

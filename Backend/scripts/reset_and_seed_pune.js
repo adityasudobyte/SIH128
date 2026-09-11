@@ -83,14 +83,14 @@ async function resetAndSeedPune() {
         is_demo: true
       },
       {
-        name: 'Popat Patil (Khadakwasla Agro)',
+        name: 'Popat Patil (Theur Agro Unit)',
         phone: '+919822055001',
         email: 'popat.patil@gmail.com',
-        village: 'Khadakwasla',
+        village: 'Theur',
         block: 'Haveli',
         district: 'Pune',
-        lat: 18.4357,
-        lng: 73.7656,
+        lat: 18.4980,
+        lng: 74.0750,
         is_demo: true
       },
       {
@@ -102,6 +102,28 @@ async function resetAndSeedPune() {
         district: 'Pune',
         lat: 18.1332,
         lng: 74.5106,
+        is_demo: true
+      },
+      {
+        name: 'Tanaji Ghadge (Songaon Dairy Farm)',
+        phone: '+919822055003',
+        email: 'tanaji.ghadge@gmail.com',
+        village: 'Songaon',
+        block: 'Baramati',
+        district: 'Pune',
+        lat: 18.1820,
+        lng: 74.5200,
+        is_demo: true
+      },
+      {
+        name: 'Nitin Jagtap (Kavthe Agro Unit)',
+        phone: '+919822055004',
+        email: 'nitin.jagtap@gmail.com',
+        village: 'Kavthe',
+        block: 'Baramati',
+        district: 'Pune',
+        lat: 18.1650,
+        lng: 74.5600,
         is_demo: true
       }
     ];
@@ -134,15 +156,19 @@ async function resetAndSeedPune() {
     const vetRes = await db.query(`SELECT id FROM users WHERE role = 'vet' AND district = 'Pune' LIMIT 1;`);
     const assignedVetId = vetRes.rows[0]?.id || null;
 
-    // 5. Seed ACTIVE Outbreak of Foot and Mouth Disease (FMD) in Baramati, Pune (4 active cases >= 3)
+    // 5. Seed ACTIVE Outbreak of Foot and Mouth Disease (FMD) in Baramati, Pune (6 active cases across 3 distinct farms)
+    // 5. Seed ACTIVE Outbreak of Foot and Mouth Disease (FMD) in Baramati, Pune (1 case per farmer across 3 distinct farms)
+    // Suresh Shinde (farmerIds[3]): 1 affected cattle at Malegaon
+    // Tanaji Ghadge (farmerIds[4]): 1 affected cattle at Songaon
+    // Nitin Jagtap (farmerIds[5]): 1 affected cattle at Kavthe
     const fmdReports = [
-      { village: 'Malegaon', block: 'Baramati', lat: 18.1332, lng: 74.5106, animal: 'Cattle', age: 4, status: 'reviewed', symptoms: ['mouth_blisters', 'salivation', 'lameness'], onset: 2 },
-      { village: 'Baramati Rural', block: 'Baramati', lat: 18.1519, lng: 74.5778, animal: 'Buffalo', age: 5, status: 'sample_collected', symptoms: ['mouth_blisters', 'hoof_blisters', 'fever'], onset: 3 },
-      { village: 'Songaon', block: 'Baramati', lat: 18.1820, lng: 74.5200, animal: 'Cattle', age: 3, status: 'awaiting_lab_report', symptoms: ['mouth_blisters', 'salivation', 'fever'], onset: 4 },
-      { village: 'Kavthe', block: 'Baramati', lat: 18.1650, lng: 74.5600, animal: 'Cattle', age: 2, status: 'reviewed', symptoms: ['mouth_blisters', 'lameness'], onset: 1 }
+      { farmerIndex: 3, village: 'Malegaon', block: 'Baramati', lat: 18.1332, lng: 74.5106, animal: 'Cattle', age: 4, status: 'reviewed', symptoms: ['mouth_blisters', 'salivation', 'lameness'], onset: 2 },
+      { farmerIndex: 4, village: 'Songaon', block: 'Baramati', lat: 18.1820, lng: 74.5200, animal: 'Cattle', age: 3, status: 'awaiting_lab_report', symptoms: ['mouth_blisters', 'salivation', 'fever'], onset: 3 },
+      { farmerIndex: 5, village: 'Kavthe', block: 'Baramati', lat: 18.1650, lng: 74.5600, animal: 'Cattle', age: 2, status: 'sample_collected', symptoms: ['mouth_blisters', 'lameness'], onset: 2 }
     ];
 
     for (const fr of fmdReports) {
+      const repId = farmerIds[fr.farmerIndex] || farmerIds[3];
       await db.query(`
         INSERT INTO reports (
           reporter_id, animal_type, symptoms, days_since_onset, vaccination_status,
@@ -155,18 +181,18 @@ async function resetAndSeedPune() {
           'foot_and_mouth', 0.94, 'critical',
           $9, NOW() - INTERVAL '2 days', $10, $11
         );
-      `, [farmerIds[3] || null, fr.animal, fr.symptoms, fr.onset, fr.lng, fr.lat, fr.village, fr.block, fr.status, fr.age, assignedVetId]);
+      `, [repId, fr.animal, fr.symptoms, fr.onset, fr.lng, fr.lat, fr.village, fr.block, fr.status, fr.age, assignedVetId]);
     }
 
-    // Insert the FMD Outbreak row for Baramati, Pune (case_count = 4, status = 'active')
+    // Insert 1 single FMD Outbreak row for Baramati sector (3 cases, status = 'active')
     await db.query(`
       INSERT INTO outbreaks (
         disease_id, district, block, case_count, first_reported_at, status, created_at
       ) VALUES (
-        $1, 'Pune', 'Baramati', 4, NOW() - INTERVAL '4 days', 'active', NOW()
+        $1, 'Pune', 'Baramati', 3, NOW() - INTERVAL '4 days', 'active', NOW()
       );
     `, [fmdId]);
-    console.log('Seeded Active FMD Outbreak in Baramati, Pune (4 active cases -> Red Zone active).');
+    console.log('Seeded Active FMD Outbreak in Baramati, Pune (1 case per farmer across 3 farms).');
 
     // 6. Seed EXACTLY 2 Cases of Lumpy Skin Disease (LSD) in Haveli, Pune
     // 2 cases < 3 (NO OUTBREAK RING YET, ONLY ISOLATED PINS)
@@ -188,10 +214,10 @@ async function resetAndSeedPune() {
         reporter_id: farmerIds[2] || null,
         animal: 'Cattle',
         age: 4,
-        village: 'Khadakwasla',
+        village: 'Theur',
         block: 'Haveli',
-        lat: 18.4357,
-        lng: 73.7656,
+        lat: 18.4980,
+        lng: 74.0750,
         symptoms: ['skin_nodules', 'swelling', 'fever'],
         status: 'pending',
         onset: 3,
