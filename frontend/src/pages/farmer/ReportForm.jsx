@@ -64,6 +64,32 @@ export default function ReportForm() {
   const [district, setDistrict] = useState(() => user?.district || (user?.district?.toLowerCase() === 'howrah' ? 'Howrah' : ''));
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoSuccess, setGeoSuccess] = useState(false);
+  const [autoGeocodedText, setAutoGeocodedText] = useState('');
+  const [resolvingGeo, setResolvingGeo] = useState(false);
+
+  // Dynamic OpenStreetMap / Nominatim geocoding - 100% dynamic, zero hardcoding
+  const resolveLocationCoords = async (locText) => {
+    if (!locText || !String(locText).trim()) return null;
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const query = encodeURIComponent(`${String(locText).trim()}, India`);
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=${query}`, {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'PashuSwasthya-Surveillance/2.0' }
+      });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0 && data[0].lat && data[0].lon) {
+          return [Number(Number(data[0].lat).toFixed(4)), Number(Number(data[0].lon).toFixed(4))];
+        }
+      }
+    } catch (e) {
+      console.warn('[Dynamic Geocoding Notice]', e.message);
+    }
+    return null;
+  };
 
   useEffect(() => {
     if (user) {
@@ -73,10 +99,16 @@ export default function ReportForm() {
       if (user.block) setBlock(user.block);
       if (user.district) {
         setDistrict(user.district);
-        const dLower = user.district.toLowerCase();
-        if (KNOWN_COORDS[dLower]) {
-          setLat(KNOWN_COORDS[dLower][0]);
-          setLng(KNOWN_COORDS[dLower][1]);
+        // Dynamically resolve district / block coordinates via live GIS
+        const targetQuery = [user.block, user.district].filter(Boolean).join(', ');
+        if (targetQuery) {
+          resolveLocationCoords(targetQuery).then(coords => {
+            if (coords) {
+              setLat(coords[0]);
+              setLng(coords[1]);
+              setAutoGeocodedText(`${user.block || user.district} (${coords[0]}° N, ${coords[1]}° E)`);
+            }
+          });
         }
       }
     }
@@ -104,53 +136,18 @@ export default function ReportForm() {
     reader.readAsDataURL(file);
   };
 
-  const KNOWN_COORDS = {
-    'howrah': [22.5958, 88.2636],
-    'kolkata': [22.5726, 88.3639],
-    'pune': [18.5204, 73.8567],
-    'satara': [17.6805, 74.0183],
-    'solapur': [17.6599, 75.9064],
-    'ahmednagar': [19.0952, 74.7496],
-    'nashik': [19.9975, 73.7898],
-    'nagpur': [21.1458, 79.0882],
-    'mumbai': [19.0760, 72.8777],
-    'delhi': [28.6139, 77.2090],
-    'patna': [25.5941, 85.1376],
-    'ranchi': [23.3441, 85.3096],
-    'bhubaneswar': [20.2961, 85.8245],
-    'khadakwasla': [18.4357, 73.7656],
-    'haveli': [18.5204, 73.8567],
-    'koregaon': [17.6805, 74.0183],
-    'rahuri': [19.3908, 74.6508]
-  };
-
-  const resolveLocationCoords = async (locText) => {
-    if (!locText) return null;
-    const clean = String(locText).trim().toLowerCase();
-
-    // 1. Primary: Live dynamic OpenStreetMap geocoding for any location in India
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2500);
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(locText + ', India')}`, {
-        signal: controller.signal,
-        headers: { 'User-Agent': 'PashuRaksha-Surveillance/1.0' }
-      });
-      clearTimeout(timeoutId);
-      const data = await res.json();
-      if (data && data.length > 0) {
-        return [Number(Number(data[0].lat).toFixed(4)), Number(Number(data[0].lon).toFixed(4))];
-      }
-    } catch (e) {
-      console.warn('[Geocoding] Dynamic lookup network timeout or blocked, using offline fallback cache:', e.message);
+  const handleLocationBlur = async () => {
+    if (geoSuccess) return; // User already locked high-accuracy GPS
+    const queryParts = [village, block, district].filter(Boolean).map(s => s.trim()).filter(Boolean);
+    if (queryParts.length === 0) return;
+    setResolvingGeo(true);
+    const coords = await resolveLocationCoords(queryParts.join(', '));
+    setResolvingGeo(false);
+    if (coords) {
+      setLat(coords[0]);
+      setLng(coords[1]);
+      setAutoGeocodedText(`${block || district} (${coords[0]}° N, ${coords[1]}° E)`);
     }
-
-    // 2. Fallback: Offline safety-net cache if network times out or rate limits
-    for (const [key, coords] of Object.entries(KNOWN_COORDS)) {
-      if (clean.includes(key)) return coords;
-    }
-
-    return null;
   };
 
   const handleDetectLocation = () => {
@@ -220,7 +217,7 @@ export default function ReportForm() {
 
     let effectiveLat = lat;
     let effectiveLng = lng;
-    if (!geoSuccess && (!effectiveLat || !effectiveLng)) {
+    if (!geoSuccess) {
       const locationQuery = `${village || ''} ${block || ''} ${district || ''}`.trim();
       if (locationQuery) {
         const resolved = await resolveLocationCoords(locationQuery);
@@ -609,12 +606,22 @@ export default function ReportForm() {
               </button>
             </div>
 
-            {geoSuccess && (
+            {geoSuccess ? (
               <div className="text-xs font-mono bg-cyan-50/70 dark:bg-[#061A14] text-cyan-800 dark:text-cyan-300 p-2.5 rounded-xl border border-cyan-300 dark:border-cyan-800/60 flex items-center gap-2">
                 <span>📍</span>
                 <span>{t('gpsLocked')}: {lat}° N, {lng}° E (Accuracy: ~10m)</span>
               </div>
-            )}
+            ) : autoGeocodedText ? (
+              <div className="text-xs font-mono bg-emerald-50/80 dark:bg-[#061A14] text-emerald-800 dark:text-emerald-300 p-2.5 rounded-xl border border-emerald-300 dark:border-emerald-800/60 flex items-center gap-2">
+                <span>🌐</span>
+                <span>Auto-Located via Dynamic GIS: {autoGeocodedText}</span>
+              </div>
+            ) : resolvingGeo ? (
+              <div className="text-xs font-mono bg-slate-50 dark:bg-[#061A14] text-slate-600 dark:text-slate-400 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                <span className="animate-spin">⏳</span>
+                <span>Dynamically querying block centroid coordinates...</span>
+              </div>
+            ) : null}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
@@ -625,6 +632,7 @@ export default function ReportForm() {
                   type="text"
                   value={village}
                   onChange={(e) => setVillage(e.target.value)}
+                  onBlur={handleLocationBlur}
                   placeholder={t('villagePlaceholder')}
                   className="w-full bg-white dark:bg-[#061A14] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-medium rounded-xl p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   required
@@ -639,6 +647,7 @@ export default function ReportForm() {
                   type="text"
                   value={block}
                   onChange={(e) => setBlock(e.target.value)}
+                  onBlur={handleLocationBlur}
                   placeholder={t('blockPlaceholder')}
                   className="w-full bg-white dark:bg-[#061A14] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-medium rounded-xl p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   required
@@ -653,6 +662,7 @@ export default function ReportForm() {
                   type="text"
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
+                  onBlur={handleLocationBlur}
                   placeholder={t('districtPlaceholder')}
                   className="w-full bg-white dark:bg-[#061A14] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-medium rounded-xl p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                   required
