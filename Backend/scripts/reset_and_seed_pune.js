@@ -35,8 +35,8 @@ async function resetAndSeedPune() {
       { name: 'Dr. Mrigank', phone: '+916290683472', email: 'mriganksingh51@gmail.com', block: 'Shirur', district: 'Pune', is_demo: false },
       { name: 'Dr. Aditya', phone: '+918420158348', email: 'adityaboseai@gmail.com', block: 'Maval', district: 'Pune', is_demo: false },
       { name: 'Dr. Priyanshu', phone: '+917091902683', email: 'priyanshu.kumari06671@gmail.com', block: 'Mulshi', district: 'Pune', is_demo: false },
-      { name: 'Dr. Rajesh Kulkarni (Haveli Dispensary)', phone: '+919822011001', email: 'vet.pune@pashuraksha.org', block: 'Haveli', district: 'Pune', is_demo: false },
-      { name: 'Dr. Amit Deshmukh (Baramati Polyclinic)', phone: '+919822011002', email: 'dr.deshmukh@pashuraksha.org', block: 'Baramati', district: 'Pune', is_demo: false }
+      { name: 'Dr. Rajesh Kulkarni (Haveli Dispensary)', phone: '+919822011001', email: 'vet.pune@pashuraksha.org', block: 'Haveli', district: 'Pune', is_demo: true },
+      { name: 'Dr. Amit Deshmukh (Baramati Polyclinic)', phone: '+919822011002', email: 'dr.deshmukh@pashuraksha.org', block: 'Baramati', district: 'Pune', is_demo: true }
     ];
 
     for (const v of puneVets) {
@@ -46,13 +46,13 @@ async function resetAndSeedPune() {
       );
       if (existing.rows.length > 0) {
         await db.query(
-          `UPDATE users SET name = $1, phone = $2, email = $3, role = 'vet', district = $4, block = $5, is_demo = false WHERE id = $6;`,
-          [v.name, v.phone, v.email.toLowerCase(), v.district, v.block, existing.rows[0].id]
+          `UPDATE users SET name = $1, phone = $2, email = $3, role = 'vet', district = $4, block = $5, is_demo = $6 WHERE id = $7;`,
+          [v.name, v.phone, v.email.toLowerCase(), v.district, v.block, v.is_demo || false, existing.rows[0].id]
         );
       } else {
         await db.query(
-          `INSERT INTO users (name, phone, email, role, district, block, is_demo) VALUES ($1, $2, $3, 'vet', $4, $5, false);`,
-          [v.name, v.phone, v.email.toLowerCase(), v.district, v.block]
+          `INSERT INTO users (name, phone, email, role, district, block, is_demo) VALUES ($1, $2, $3, 'vet', $4, $5, $6);`,
+          [v.name, v.phone, v.email.toLowerCase(), v.district, v.block, v.is_demo || false]
         );
       }
     }
@@ -61,6 +61,17 @@ async function resetAndSeedPune() {
     // 4. Seed Pune Farmers with Real Farm Locations
     const puneFarmers = [
       {
+        name: 'Dnyaneshwar Shinde (Wagholi Dairy Farm)',
+        phone: '+919830112235',
+        email: 'dnyaneshwar.wagholi@pashuraksha.org',
+        village: 'Wagholi',
+        block: 'Haveli',
+        district: 'Pune',
+        lat: 18.5793,
+        lng: 73.9808,
+        is_demo: true
+      },
+      {
         name: 'Rameshwar Jadhav (Shivaji Dairy Farm)',
         phone: '+919830112234',
         email: 'farmer.pune@pashuraksha.org',
@@ -68,7 +79,8 @@ async function resetAndSeedPune() {
         block: 'Haveli',
         district: 'Pune',
         lat: 18.4872,
-        lng: 74.1330
+        lng: 74.1330,
+        is_demo: true
       },
       {
         name: 'Popat Patil (Khadakwasla Agro)',
@@ -78,7 +90,8 @@ async function resetAndSeedPune() {
         block: 'Haveli',
         district: 'Pune',
         lat: 18.4357,
-        lng: 73.7656
+        lng: 73.7656,
+        is_demo: true
       },
       {
         name: 'Suresh Shinde (Malegaon Dairy Producer)',
@@ -88,7 +101,8 @@ async function resetAndSeedPune() {
         block: 'Baramati',
         district: 'Pune',
         lat: 18.1332,
-        lng: 74.5106
+        lng: 74.5106,
+        is_demo: true
       }
     ];
 
@@ -102,13 +116,13 @@ async function resetAndSeedPune() {
       if (existing.rows.length > 0) {
         fId = existing.rows[0].id;
         await db.query(
-          `UPDATE users SET name = $1, phone = $2, email = $3, role = 'farmer', village = $4, block = $5, district = $6, is_demo = false WHERE id = $7;`,
-          [f.name, f.phone, f.email.toLowerCase(), f.village, f.block, f.district, fId]
+          `UPDATE users SET name = $1, phone = $2, email = $3, role = 'farmer', village = $4, block = $5, district = $6, is_demo = $7 WHERE id = $8;`,
+          [f.name, f.phone, f.email.toLowerCase(), f.village, f.block, f.district, f.is_demo || false, fId]
         );
       } else {
         const ins = await db.query(
-          `INSERT INTO users (name, phone, email, role, village, block, district, is_demo) VALUES ($1, $2, $3, 'farmer', $4, $5, $6, false) RETURNING id;`,
-          [f.name, f.phone, f.email.toLowerCase(), f.village, f.block, f.district]
+          `INSERT INTO users (name, phone, email, role, village, block, district, is_demo) VALUES ($1, $2, $3, 'farmer', $4, $5, $6, $7) RETURNING id;`,
+          [f.name, f.phone, f.email.toLowerCase(), f.village, f.block, f.district, f.is_demo || false]
         );
         fId = ins.rows[0].id;
       }
@@ -141,7 +155,7 @@ async function resetAndSeedPune() {
           'foot_and_mouth', 0.94, 'critical',
           $9, NOW() - INTERVAL '2 days', $10, $11
         );
-      `, [farmerIds[2] || null, fr.animal, fr.symptoms, fr.onset, fr.lng, fr.lat, fr.village, fr.block, fr.status, fr.age, assignedVetId]);
+      `, [farmerIds[3] || null, fr.animal, fr.symptoms, fr.onset, fr.lng, fr.lat, fr.village, fr.block, fr.status, fr.age, assignedVetId]);
     }
 
     // Insert the FMD Outbreak row for Baramati, Pune (case_count = 4, status = 'active')
@@ -158,7 +172,7 @@ async function resetAndSeedPune() {
     // 2 cases < 3 (NO OUTBREAK RING YET, ONLY ISOLATED PINS)
     const lsdReports = [
       {
-        reporter_id: farmerIds[0] || null,
+        reporter_id: farmerIds[1] || null,
         animal: 'Cattle',
         age: 3,
         village: 'Uruli Kanchan',
@@ -171,7 +185,7 @@ async function resetAndSeedPune() {
         notes: 'Small nodular circumscribed eruptions over neck and brisket. Animal isolated.'
       },
       {
-        reporter_id: farmerIds[1] || null,
+        reporter_id: farmerIds[2] || null,
         animal: 'Cattle',
         age: 4,
         village: 'Khadakwasla',

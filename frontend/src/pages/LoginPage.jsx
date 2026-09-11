@@ -4,12 +4,94 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import PashuRakshaLogo from '../components/PashuRakshaLogo';
 
+const PUNE_DEMO_VETS = [
+  {
+    id: 51,
+    name: 'Dr. Rajesh Kulkarni (Haveli Dispensary)',
+    phone: '+91 98220 11001',
+    cleanPhone: '+919822011001',
+    role: 'vet',
+    district: 'Pune',
+    block: 'Haveli',
+    badge: 'Haveli Sector (2 LSD Cases)',
+    badgeColor: 'amber',
+    desc: 'Monitoring 2 isolated LSD reports in Uruli Kanchan & Khadakwasla (below threshold).'
+  },
+  {
+    id: 52,
+    name: 'Dr. Amit Deshmukh (Baramati Polyclinic)',
+    phone: '+91 98220 11002',
+    cleanPhone: '+919822011002',
+    role: 'vet',
+    district: 'Pune',
+    block: 'Baramati',
+    badge: 'Baramati Sector (FMD Outbreak)',
+    badgeColor: 'red',
+    desc: 'Managing active Foot & Mouth Disease outbreak cluster (4 cases, Red Zone active).'
+  }
+];
+
+const PUNE_DEMO_FARMERS = [
+  {
+    id: 49,
+    name: 'Dnyaneshwar Shinde (Wagholi Dairy Farm)',
+    phone: '+91 98301 12235',
+    cleanPhone: '+919830112235',
+    role: 'farmer',
+    village: 'Wagholi',
+    block: 'Haveli',
+    district: 'Pune',
+    isHero: true,
+    badge: '🎯 LIVE DEMO: Report 3rd LSD Case Here',
+    desc: 'Zero previous cases filed. Log in with this account during your presentation to report the 3rd LSD case and trigger the live Epidemic Outbreak ring on the Atlas map (threshold ≥ 3)!'
+  },
+  {
+    id: 48,
+    name: 'Rameshwar Jadhav (Shivaji Dairy Farm)',
+    phone: '+91 98301 12234',
+    cleanPhone: '+919830112234',
+    role: 'farmer',
+    village: 'Uruli Kanchan',
+    block: 'Haveli',
+    district: 'Pune',
+    badge: 'LSD Case #1 (Uruli Kanchan)',
+    badgeColor: 'slate',
+    desc: 'Pre-seeded initial nodular lesions report in Uruli Kanchan.'
+  },
+  {
+    id: 53,
+    name: 'Popat Patil (Khadakwasla Agro)',
+    phone: '+91 98220 55001',
+    cleanPhone: '+919822055001',
+    role: 'farmer',
+    village: 'Khadakwasla',
+    block: 'Haveli',
+    district: 'Pune',
+    badge: 'LSD Case #2 (Khadakwasla)',
+    badgeColor: 'slate',
+    desc: 'Pre-seeded secondary nodular lesion report in Khadakwasla.'
+  },
+  {
+    id: 54,
+    name: 'Suresh Shinde (Malegaon Dairy Producer)',
+    phone: '+91 98220 55002',
+    cleanPhone: '+919822055002',
+    role: 'farmer',
+    village: 'Malegaon',
+    block: 'Baramati',
+    district: 'Pune',
+    badge: 'FMD Outbreak Zone (Malegaon)',
+    badgeColor: 'red',
+    desc: 'Farm located directly inside the active 5km FMD quarantine ring in Baramati.'
+  }
+];
+
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const initialRole = searchParams.get('role') === 'vet' ? 'vet' : 'farmer';
   const [role, setRole] = useState(initialRole);
 
-  const [phone, setPhone] = useState(initialRole === 'vet' ? '+91 98220 11001' : '+91 98301 12234');
+  const [phone, setPhone] = useState(initialRole === 'vet' ? '+91 98220 11001' : '+91 98301 12235');
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
   const [district, setDistrict] = useState('Pune');
@@ -17,10 +99,11 @@ export default function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [serverOtpHint, setServerOtpHint] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingUserText, setLoadingUserText] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const [demoDirectory, setDemoDirectory] = useState({ vets: [], farmers: [], districts: [] });
-  const [loadingDirectory, setLoadingDirectory] = useState(true);
+  const [showOtherDistricts, setShowOtherDistricts] = useState(false);
 
   const { user, isAuthenticated, logout, sendOtp, verifyOtp, demoLogin } = useAuth();
   const navigate = useNavigate();
@@ -35,12 +118,9 @@ export default function LoginPage() {
             farmers: data.farmers || [],
             districts: data.districts || []
           });
-          setLoadingDirectory(false);
         }
       })
-      .catch(() => {
-        if (isMounted) setLoadingDirectory(false);
-      });
+      .catch(() => {});
     return () => { isMounted = false; };
   }, []);
 
@@ -52,7 +132,7 @@ export default function LoginPage() {
         setPhone('+91 98220 11001');
         setDistrict('Pune');
       } else {
-        setPhone('+91 98301 12234');
+        setPhone('+91 98301 12235');
         setDistrict('Pune');
       }
     }
@@ -143,8 +223,10 @@ export default function LoginPage() {
     window.addEventListener('message', messageHandler);
   };
 
-  const handleQuickLogin = async (quickRole, quickDistrict = null, quickPhone = null) => {
+  const handleQuickLogin = async (quickRole, quickDistrict = 'Pune', quickPhone = null, displayName = '') => {
     setLoading(true);
+    setLoadingUserText(displayName ? `Logging in as ${displayName}...` : 'Authenticating demo profile...');
+    setErrorMsg('');
     try {
       await demoLogin(quickRole, quickDistrict, quickPhone);
       if (quickRole === 'vet') {
@@ -153,16 +235,29 @@ export default function LoginPage() {
         navigate('/report');
       }
     } catch (err) {
-      setErrorMsg('Quick login failed: ' + err.message);
+      setErrorMsg('Quick login failed: ' + (err.message || 'Please check server connection.'));
     } finally {
       setLoading(false);
+      setLoadingUserText('');
     }
   };
+
+  const handleFillForm = (profile) => {
+    setRole(profile.role);
+    setPhone(profile.phone);
+    if (profile.district) setDistrict(profile.district);
+    setOtpSent(false);
+    setErrorMsg('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const nonPuneVets = (demoDirectory.vets || []).filter(v => v.district && v.district.toLowerCase() !== 'pune');
+  const nonPuneFarmers = (demoDirectory.farmers || []).filter(f => f.district && f.district.toLowerCase() !== 'pune');
 
   return (
     <div className="min-h-[calc(100vh-80px)] bg-[#EDF8F2] dark:bg-[#061A14] text-slate-900 dark:text-white py-10 px-4 sm:px-6 flex flex-col items-center justify-center transition-colors duration-200">
 
-      <div className="w-full max-w-md text-center mb-6 flex flex-col items-center">
+      <div className="w-full max-w-xl text-center mb-6 flex flex-col items-center">
         <PashuRakshaLogo className="w-14 h-14 mb-2 drop-shadow-md" />
         <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
           PashuRaksha
@@ -172,7 +267,7 @@ export default function LoginPage() {
         </p>
       </div>
 
-      <div className="w-full max-w-md van-card p-6 sm:p-8 space-y-6 transition-all duration-200 shadow-xl">
+      <div className="w-full max-w-xl van-card p-6 sm:p-8 space-y-6 transition-all duration-200 shadow-xl">
 
         {isAuthenticated && user && (
           <div className="p-4 bg-slate-50 dark:bg-[#061A14] border border-slate-200 dark:border-emerald-500/20 rounded-2xl text-xs space-y-3">
@@ -209,6 +304,7 @@ export default function LoginPage() {
           </div>
         )}
 
+        {/* ROLE SELECTION */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-2">
             Select Portal Role
@@ -218,9 +314,8 @@ export default function LoginPage() {
               type="button"
               onClick={() => {
                 setRole('farmer');
-                const firstFarmer = demoDirectory.farmers?.[0];
-                setPhone(firstFarmer?.phone || '+91 98301 12233');
-                setDistrict(firstFarmer?.district || 'Howrah');
+                setPhone('+91 98301 12235');
+                setDistrict('Pune');
                 setOtpSent(false);
               }}
               className={`py-2 px-3 text-xs rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${
@@ -237,9 +332,8 @@ export default function LoginPage() {
               type="button"
               onClick={() => {
                 setRole('vet');
-                const firstVet = demoDirectory.vets?.[0];
-                setPhone(firstVet?.phone || '+91 99999 00001');
-                setDistrict(firstVet?.district || 'Howrah');
+                setPhone('+91 98220 11001');
+                setDistrict('Pune');
                 setOtpSent(false);
               }}
               className={`py-2 px-3 text-xs rounded-full transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 ${
@@ -261,6 +355,14 @@ export default function LoginPage() {
           </div>
         )}
 
+        {loadingUserText && (
+          <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 rounded-2xl text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-center gap-2 font-bold animate-pulse">
+            <span className="animate-spin text-base">⏳</span>
+            <span>{loadingUserText}</span>
+          </div>
+        )}
+
+        {/* OTP / MOBILE SIGN IN FORM */}
         {!otpSent ? (
           <form onSubmit={handleSendOtp} className="space-y-4">
             <div>
@@ -353,11 +455,12 @@ export default function LoginPage() {
           </form>
         )}
 
+        {/* GOOGLE SSO */}
         <div className="pt-1">
           <div className="relative flex py-2 items-center">
             <div className="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
             <span className="flex-shrink mx-3 text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">
-              Or continue with
+              Or official login with
             </span>
             <div className="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
           </div>
@@ -365,7 +468,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="w-full py-3 px-4 rounded-full bg-white dark:bg-[#061A14] hover:bg-slate-50 dark:hover:bg-emerald-500/10 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-emerald-500/30 text-xs font-bold transition-colors flex items-center justify-center gap-2.5 cursor-pointer shadow-xs"
+            className="w-full py-2.5 px-4 rounded-full bg-white dark:bg-[#061A14] hover:bg-slate-50 dark:hover:bg-emerald-500/10 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-emerald-500/30 text-xs font-bold transition-colors flex items-center justify-center gap-2.5 cursor-pointer shadow-xs"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -377,7 +480,258 @@ export default function LoginPage() {
           </button>
         </div>
 
+        {/* ============================================================ */}
+        {/* ⚡ HACKATHON JURY EVALUATION PROFILES (PUNE SECTOR) */}
+        {/* ============================================================ */}
+        <div className="pt-3 border-t border-slate-200 dark:border-slate-700/80">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <span className="flex h-2.5 w-2.5 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+              <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                ⚡ Demo Fast-Switch (Pune Sector)
+              </span>
+            </div>
+            <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full font-bold border border-emerald-300 dark:border-emerald-800">
+              1-Click Auth
+            </span>
+          </div>
 
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 mb-3">
+            Click any demo profile below for instant 1-click login without needing SMS OTP during evaluation.
+          </p>
+
+          {/* Sub-tabs for Pune Vets vs Pune Farmers */}
+          <div className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-[#04130e] rounded-xl border border-slate-200 dark:border-emerald-500/20 gap-1 mb-3">
+            <button
+              type="button"
+              onClick={() => setRole('vet')}
+              className={`py-1.5 px-2.5 text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 font-bold cursor-pointer ${
+                role === 'vet'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <span>🩺</span>
+              <span>Pune Vets (2)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setRole('farmer')}
+              className={`py-1.5 px-2.5 text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 font-bold cursor-pointer ${
+                role === 'farmer'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <span>🌾</span>
+              <span>Pune Farmers (4)</span>
+            </button>
+          </div>
+
+          {/* VETS CARDS */}
+          {role === 'vet' ? (
+            <div className="space-y-2.5">
+              {PUNE_DEMO_VETS.map((v) => (
+                <div
+                  key={v.phone}
+                  className="p-3 bg-white dark:bg-[#0b241c] border border-slate-200 dark:border-emerald-500/20 rounded-xl hover:border-emerald-500 dark:hover:border-emerald-400 transition-all shadow-xs flex flex-col gap-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                        <span>🩺 {v.name}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Sector: <strong className="text-slate-700 dark:text-slate-300">{v.block}, {v.district}</strong> • <span className="font-mono">{v.phone}</span>
+                      </div>
+                    </div>
+                    <span className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                      v.badgeColor === 'red'
+                        ? 'bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800'
+                        : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
+                    }`}>
+                      {v.badge}
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {v.desc}
+                  </p>
+
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleQuickLogin('vet', 'Pune', v.cleanPhone, v.name)}
+                      className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                    >
+                      <span>⚡</span>
+                      <span>1-Click Login to Vet Dashboard →</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFillForm(v)}
+                      title="Auto-fill phone number in form above"
+                      className="py-2 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Fill Form
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            /* FARMERS CARDS */
+            <div className="space-y-3">
+              {/* HERO CARD: Dnyaneshwar Shinde */}
+              {PUNE_DEMO_FARMERS.filter(f => f.isHero).map((f) => (
+                <div
+                  key={f.phone}
+                  className="p-3.5 bg-gradient-to-br from-amber-500/10 via-emerald-500/10 to-teal-500/10 dark:from-amber-500/15 dark:via-emerald-500/15 dark:to-teal-500/15 border-2 border-amber-500/60 dark:border-amber-400/60 rounded-xl shadow-md flex flex-col gap-2.5 relative"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-black text-slate-900 dark:text-white text-xs sm:text-sm flex items-center gap-1.5">
+                        <span>⭐ {f.name}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                        Village: <strong>{f.village}</strong>, Block: <strong>{f.block}</strong>, District: <strong>{f.district}</strong> • <span className="font-mono">{f.phone}</span>
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[10px] px-2.5 py-0.5 rounded-full font-black bg-amber-500 text-slate-950 uppercase tracking-wide shadow-xs animate-pulse">
+                      🎯 Trigger 3rd Case
+                    </span>
+                  </div>
+
+                  <div className="p-2.5 bg-amber-50/90 dark:bg-amber-950/40 rounded-lg border border-amber-200 dark:border-amber-800/80 text-[11px] text-amber-950 dark:text-amber-200 space-y-1">
+                    <div className="font-bold flex items-center gap-1">
+                      <span>💡 Live Outbreak Threshold Demonstration:</span>
+                    </div>
+                    <p className="leading-snug">
+                      Haveli currently has <strong>2 pre-seeded LSD cases</strong> (Uruli Kanchan & Khadakwasla). Click below to log in as Dnyaneshwar, select <strong>Cattle</strong> + <strong>Skin Nodules / Fever</strong>, and submit. The Haveli cluster will cross the <strong>threshold of 3 cases</strong> and immediately trigger the active <strong>Red Outbreak Ring</strong> live on the Atlas map!
+                    </p>
+                  </div>
+
+                  <div className="flex gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleQuickLogin('farmer', 'Pune', f.cleanPhone, f.name)}
+                      className="flex-1 py-2.5 px-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                    >
+                      <span>⚡</span>
+                      <span>1-Click Login & Report Incident →</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFillForm(f)}
+                      title="Auto-fill phone number in form above"
+                      className="py-2.5 px-3 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer border border-amber-300 dark:border-amber-800"
+                    >
+                      Fill Form
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {/* OTHER PUNE FARMERS */}
+              {PUNE_DEMO_FARMERS.filter(f => !f.isHero).map((f) => (
+                <div
+                  key={f.phone}
+                  className="p-3 bg-white dark:bg-[#0b241c] border border-slate-200 dark:border-emerald-500/20 rounded-xl hover:border-emerald-500 dark:hover:border-emerald-400 transition-all shadow-xs flex flex-col gap-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                        <span>🌾 {f.name}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Location: <strong className="text-slate-700 dark:text-slate-300">{f.village}, {f.block}</strong> • <span className="font-mono">{f.phone}</span>
+                      </div>
+                    </div>
+                    <span className={`shrink-0 text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                      f.badgeColor === 'red'
+                        ? 'bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700'
+                    }`}>
+                      {f.badge}
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {f.desc}
+                  </p>
+
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleQuickLogin('farmer', 'Pune', f.cleanPhone, f.name)}
+                      className="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+                    >
+                      <span>⚡</span>
+                      <span>Login as Farmer →</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleFillForm(f)}
+                      title="Auto-fill phone number in form above"
+                      className="py-2 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Fill Form
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* OPTIONAL EXPANDABLE: Other Districts */}
+          <div className="mt-3 text-center">
+            <button
+              type="button"
+              onClick={() => setShowOtherDistricts(!showOtherDistricts)}
+              className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 underline cursor-pointer transition-colors"
+            >
+              {showOtherDistricts ? '▲ Hide other district demo accounts' : '▼ View other districts (Satara, Ahmednagar, Howrah)'}
+            </button>
+
+            {showOtherDistricts && (
+              <div className="mt-2.5 p-3 bg-slate-50 dark:bg-[#061A14] border border-slate-200 dark:border-emerald-500/20 rounded-xl text-left space-y-2 text-xs">
+                <div className="font-bold text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Additional Demonstration Profiles:
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {nonPuneVets.map(v => (
+                    <button
+                      key={v.phone}
+                      type="button"
+                      onClick={() => handleQuickLogin('vet', v.district, v.phone, v.name)}
+                      className="p-2 bg-white dark:bg-[#0b241c] border border-slate-200 dark:border-emerald-500/20 rounded-lg text-left hover:border-emerald-500 cursor-pointer"
+                    >
+                      <div className="font-bold text-slate-900 dark:text-white text-xs">🩺 {v.name}</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">{v.block}, {v.district} • {v.phone}</div>
+                    </button>
+                  ))}
+                  {nonPuneFarmers.map(f => (
+                    <button
+                      key={f.phone}
+                      type="button"
+                      onClick={() => handleQuickLogin('farmer', f.district, f.phone, f.name)}
+                      className="p-2 bg-white dark:bg-[#0b241c] border border-slate-200 dark:border-emerald-500/20 rounded-lg text-left hover:border-emerald-500 cursor-pointer"
+                    >
+                      <div className="font-bold text-slate-900 dark:text-white text-xs">🌾 {f.name}</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">{f.village || f.block}, {f.district} • {f.phone}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
 
         <div className="text-center pt-2 border-t border-slate-200 dark:border-slate-700">
           <Link to="/" className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline font-bold transition-colors">
