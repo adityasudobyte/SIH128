@@ -72,17 +72,26 @@ export default function ReportForm() {
     if (!locText || !String(locText).trim()) return null;
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
       const query = encodeURIComponent(`${String(locText).trim()}, India`);
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=${query}`, {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=in&q=${query}`, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'PashuSwasthya-Surveillance/2.0' }
+        headers: { 'User-Agent': 'PashuSwasthya-DynamicGIS/2.0' }
       });
       clearTimeout(timeoutId);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0 && data[0].lat && data[0].lon) {
-          return [Number(Number(data[0].lat).toFixed(4)), Number(Number(data[0].lon).toFixed(4))];
+          const latNum = Number(Number(data[0].lat).toFixed(4));
+          const lngNum = Number(Number(data[0].lon).toFixed(4));
+          const addr = data[0].address || {};
+          const autoDist = addr.state_district || addr.district || addr.county || '';
+          return {
+            lat: latNum,
+            lng: lngNum,
+            district: autoDist.replace(/\s+District$/i, '').trim(),
+            displayName: data[0].display_name
+          };
         }
       }
     } catch (e) {
@@ -102,11 +111,11 @@ export default function ReportForm() {
         // Dynamically resolve district / block coordinates via live GIS
         const targetQuery = [user.block, user.district].filter(Boolean).join(', ');
         if (targetQuery) {
-          resolveLocationCoords(targetQuery).then(coords => {
-            if (coords) {
-              setLat(coords[0]);
-              setLng(coords[1]);
-              setAutoGeocodedText(`${user.block || user.district} (${coords[0]}° N, ${coords[1]}° E)`);
+          resolveLocationCoords(targetQuery).then(res => {
+            if (res) {
+              setLat(res.lat);
+              setLng(res.lng);
+              setAutoGeocodedText(`${user.block || user.district} (${res.lat}° N, ${res.lng}° E)`);
             }
           });
         }
@@ -141,12 +150,19 @@ export default function ReportForm() {
     const queryParts = [village, block, district].filter(Boolean).map(s => s.trim()).filter(Boolean);
     if (queryParts.length === 0) return;
     setResolvingGeo(true);
-    const coords = await resolveLocationCoords(queryParts.join(', '));
+    let result = await resolveLocationCoords(queryParts.join(', '));
+    // Fallback: If village+block together did not match directly, fall back to block alone
+    if (!result && block) {
+      result = await resolveLocationCoords(`${block}, India`);
+    }
     setResolvingGeo(false);
-    if (coords) {
-      setLat(coords[0]);
-      setLng(coords[1]);
-      setAutoGeocodedText(`${block || district} (${coords[0]}° N, ${coords[1]}° E)`);
+    if (result) {
+      setLat(result.lat);
+      setLng(result.lng);
+      if (!district && result.district) {
+        setDistrict(result.district);
+      }
+      setAutoGeocodedText(`${village ? village + ', ' : ''}${block} (${result.lat}° N, ${result.lng}° E)`);
     }
   };
 
@@ -218,14 +234,18 @@ export default function ReportForm() {
     let effectiveLat = lat;
     let effectiveLng = lng;
     if (!geoSuccess) {
-      const locationQuery = `${village || ''} ${block || ''} ${district || ''}`.trim();
-      if (locationQuery) {
-        const resolved = await resolveLocationCoords(locationQuery);
-        if (resolved) {
-          effectiveLat = resolved[0];
-          effectiveLng = resolved[1];
+      const queryParts = [village, block, district].filter(Boolean).map(s => s.trim()).filter(Boolean);
+      if (queryParts.length > 0) {
+        let result = await resolveLocationCoords(queryParts.join(', '));
+        if (!result && block) {
+          result = await resolveLocationCoords(`${block}, India`);
+        }
+        if (result) {
+          effectiveLat = result.lat;
+          effectiveLng = result.lng;
           setLat(effectiveLat);
           setLng(effectiveLng);
+          if (!district && result.district) setDistrict(result.district);
         }
       }
     }
@@ -656,7 +676,7 @@ export default function ReportForm() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                  {t('district')} *
+                  {t('district')} <span className="text-slate-400 text-[10px] font-normal">(Auto-detected if blank)</span>
                 </label>
                 <input
                   type="text"
@@ -665,7 +685,6 @@ export default function ReportForm() {
                   onBlur={handleLocationBlur}
                   placeholder={t('districtPlaceholder')}
                   className="w-full bg-white dark:bg-[#061A14] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 font-medium rounded-xl p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  required
                 />
               </div>
             </div>
