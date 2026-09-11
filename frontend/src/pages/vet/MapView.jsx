@@ -493,14 +493,15 @@ export default function MapView() {
           maxZoom={19}
         />
 
-        {/* ML Epizootic Containment & Quarantine Rings */}
-        {showOutbreakRadius && (() => {
+        {/* ML Epizootic Containment & Quarantine Rings - hidden when focusing individual case pin */}
+        {showOutbreakRadius && !focusCaseId && (() => {
           const renderedSectors = new Set();
           return outbreaks
             .filter((ob) => {
               const status = String(ob.status || '').toLowerCase();
               const count = Number(ob.activeCases !== undefined ? ob.activeCases : (ob.caseCount || ob.casesCount || 0));
-              // Strict Threshold: Outbreak containment ring ONLY drawn if Active and >= 3 confirmed cases
+              // Strict Threshold: Containment ring ONLY drawn if Active and >= 3 confirmed cases
+              // Resolved outbreaks completely dissolve and are never drawn on map
               return status === 'active' && count >= 3;
             })
             .filter((ob) => {
@@ -545,24 +546,15 @@ export default function MapView() {
               const resolvedCount = Number(ob.resolvedCases !== undefined ? ob.resolvedCases : 0);
               const isResolved = ob.status?.toLowerCase() === 'resolved' || activeCount === 0;
 
-              // Coherent Zone & Color Classification (Eliminating any green vs red contradiction)
-              let zoneBadgeText = 'Orange Zone • Active Surveillance';
-              let zoneColor = '#f97316';
-              let zoneBadgeClass = 'bg-orange-500/20 text-orange-300 border-orange-500/40';
-
-              if (isResolved) {
-                zoneBadgeText = 'Green Zone • Biosecure';
-                zoneColor = '#10b981';
-                zoneBadgeClass = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
-              } else if (activeCount >= 5) {
-                zoneBadgeText = 'Red Zone • Active Quarantine';
-                zoneColor = '#ef4444';
-                zoneBadgeClass = 'bg-rose-500/20 text-rose-300 border-rose-500/40';
-              } else {
-                zoneBadgeText = 'Orange Zone • Buffer Surveillance';
-                zoneColor = '#f97316';
-                zoneBadgeClass = 'bg-orange-500/20 text-orange-300 border-orange-500/40';
+              // If resolved, the ring completely dissolves (no green circle clutter)
+              if (isResolved || activeCount < 3) {
+                return null;
               }
+
+              const isRed = activeCount >= 5;
+              const zoneBadgeText = isRed ? 'Red Zone • Active Quarantine' : 'Orange Zone • Buffer Surveillance';
+              const zoneColor = isRed ? '#ef4444' : '#f97316';
+              const zoneBadgeClass = isRed ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-orange-500/20 text-orange-300 border-orange-500/40';
 
               // Containment radius calibrated
               const isHowrahOb = String(ob.district || '').toLowerCase().includes('howrah');
