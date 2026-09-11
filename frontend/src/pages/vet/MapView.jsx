@@ -697,40 +697,14 @@ export default function MapView() {
             );
 
             return (
-              <span key={rep.id}>
-                {isTarget && (
-                  <>
-                    <Circle
-                      center={pos}
-                      radius={350}
-                      pathOptions={{
-                        color: '#10b981',
-                        fillColor: '#10b981',
-                        fillOpacity: 0.22,
-                        weight: 3,
-                        dashArray: '4, 4'
-                      }}
-                    />
-                    <Circle
-                      center={pos}
-                      radius={120}
-                      pathOptions={{
-                        color: '#059669',
-                        fillColor: '#34d399',
-                        fillOpacity: 0.45,
-                        weight: 2
-                      }}
-                    />
-                  </>
-                )}
-                <CaseMarker
-                  pos={pos}
-                  icon={icon}
-                  isTarget={isTarget}
-                  rep={rep}
-                  confidencePercent={confidencePercent}
-                />
-              </span>
+              <CaseMarker
+                key={rep.id}
+                pos={pos}
+                icon={icon}
+                isTarget={isTarget}
+                rep={rep}
+                confidencePercent={confidencePercent}
+              />
             );
         });
         })()}
