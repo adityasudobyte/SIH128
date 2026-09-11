@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -65,9 +65,93 @@ function createUrgencyIcon(urgency = 'moderate', status = 'pending') {
 function ChangeView({ center, zoom }) {
   const map = useMap();
   useEffect(() => {
-    map.setView(center, zoom, { animate: true });
-  }, [center, zoom, map]);
+    if (center && Array.isArray(center) && !isNaN(center[0]) && !isNaN(center[1])) {
+      map.flyTo(center, zoom, { animate: true, duration: 1.2 });
+    }
+  }, [center?.[0], center?.[1], zoom, map]);
   return null;
+}
+
+function CaseMarker({ pos, icon, isTarget, rep, confidencePercent }) {
+  const markerRef = useRef(null);
+
+  useEffect(() => {
+    if (isTarget && markerRef.current) {
+      const timer = setTimeout(() => {
+        if (markerRef.current) {
+          markerRef.current.openPopup();
+        }
+      }, 700);
+      return () => clearTimeout(timer);
+    }
+  }, [isTarget]);
+
+  return (
+    <Marker ref={markerRef} position={pos} icon={icon}>
+      <Popup>
+        <div className="p-3 space-y-2.5 max-w-xs text-slate-100 bg-[#061A14] rounded-2xl border border-emerald-500/20 shadow-2xl">
+          {isTarget && (
+            <div className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/40 rounded-lg text-[11px] font-extrabold text-emerald-300 flex items-center gap-1.5 animate-pulse">
+              <span>🎯</span>
+              <span>Target Case Located from Registry</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
+            <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/40">
+              #{rep.id}
+            </span>
+            <UrgencyBadge urgency={rep.prediction?.urgency} status={rep.status} size="sm" />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="font-black text-sm text-white leading-tight">
+                {rep.prediction?.disease || 'Differential Diagnosis'}
+              </h4>
+              <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/40 shrink-0">
+                {confidencePercent}% AI Match
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-0.5">
+              📍 {rep.location?.village || 'Village'}, {rep.location?.district}
+            </p>
+          </div>
+
+          <div className="text-xs bg-slate-900/90 p-2.5 rounded-xl border border-emerald-500/15 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Subject:</span>
+              <span className="font-bold text-slate-200">
+                {rep.animalType || 'Livestock'} ({rep.ageYears ? `${rep.ageYears} yrs` : 'Adult'})
+              </span>
+            </div>
+            <div className="flex items-start justify-between gap-1">
+              <span className="text-slate-400 shrink-0">Symptoms:</span>
+              <span className="text-right text-rose-300 font-medium">
+                {Array.isArray(rep.symptoms) && rep.symptoms.length > 0
+                  ? rep.symptoms.slice(0, 3).map(s => String(s).replace(/_/g, ' ')).join(', ')
+                  : 'Fever, oral lesions'}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Owner:</span>
+              <span className="font-semibold text-slate-300">{rep.farmer?.name || 'Local Producer'}</span>
+            </div>
+          </div>
+
+          <div className="pt-1 flex items-center justify-between gap-2">
+            <StatusBadge status={rep.status} size="sm" />
+            <Link
+              to={`/cases/${rep.id}`}
+              className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1 cursor-pointer"
+            >
+              <span>Inspect Case</span>
+              <span>→</span>
+            </Link>
+          </div>
+        </div>
+      </Popup>
+    </Marker>
+  );
 }
 
 export default function MapView() {
@@ -90,12 +174,28 @@ export default function MapView() {
   const [mapCenter, setMapCenter] = useState(initialCenter);
   const [mapZoom, setMapZoom] = useState(11);
 
+  // Synchronize target case coordinate focus from URL query parameters
   useEffect(() => {
     if (focusLat && focusLng) {
-      setMapCenter([Number(focusLat), Number(focusLng)]);
-      setMapZoom(15);
+      const lat = Number(focusLat);
+      const lng = Number(focusLng);
+      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && lng !== 0) {
+        setMapCenter([lat, lng]);
+        setMapZoom(16);
+      }
+    } else if (focusCaseId && reports.length > 0) {
+      const found = reports.find(r => 
+        String(r.id).toLowerCase() === String(focusCaseId).toLowerCase() ||
+        String(r.dbId) === String(focusCaseId) ||
+        (String(r.id).replace(/\D/g, '') !== '' && 
+         String(r.id).replace(/\D/g, '') === String(focusCaseId).replace(/\D/g, ''))
+      );
+      if (found && found.location?.lat && found.location?.lng) {
+        setMapCenter([Number(found.location.lat), Number(found.location.lng)]);
+        setMapZoom(16);
+      }
     }
-  }, [focusLat, focusLng]);
+  }, [focusLat, focusLng, focusCaseId, reports]);
 
   useEffect(() => {
     async function loadMapData() {
@@ -105,17 +205,34 @@ export default function MapView() {
           api.getReports(),
           api.getOutbreaks()
         ]);
-        setReports(Array.isArray(repData) ? repData : []);
-        setOutbreaks(Array.isArray(obData) ? obData : []);
+        const cleanRep = Array.isArray(repData) ? repData : [];
+        const cleanOb = Array.isArray(obData) ? obData : [];
+        setReports(cleanRep);
+        setOutbreaks(cleanOb);
 
         if (focusLat && focusLng) {
-          setMapCenter([Number(focusLat), Number(focusLng)]);
-          setMapZoom(15);
-        } else if (obData && obData.length > 0 && obData[0].latitude) {
-          setMapCenter([Number(obData[0].latitude), Number(obData[0].longitude)]);
+          const lat = Number(focusLat);
+          const lng = Number(focusLng);
+          if (!isNaN(lat) && !isNaN(lng)) {
+            setMapCenter([lat, lng]);
+            setMapZoom(16);
+          }
+        } else if (focusCaseId) {
+          const found = cleanRep.find(r => 
+            String(r.id).toLowerCase() === String(focusCaseId).toLowerCase() ||
+            String(r.dbId) === String(focusCaseId) ||
+            (String(r.id).replace(/\D/g, '') !== '' && 
+             String(r.id).replace(/\D/g, '') === String(focusCaseId).replace(/\D/g, ''))
+          );
+          if (found && found.location?.lat && found.location?.lng) {
+            setMapCenter([Number(found.location.lat), Number(found.location.lng)]);
+            setMapZoom(16);
+          }
+        } else if (cleanOb.length > 0 && cleanOb[0].latitude) {
+          setMapCenter([Number(cleanOb[0].latitude), Number(cleanOb[0].longitude)]);
           setMapZoom(12);
-        } else if (repData && repData.length > 0 && repData[0].location?.lat) {
-          setMapCenter([Number(repData[0].location.lat), Number(repData[0].location.lng)]);
+        } else if (cleanRep.length > 0 && cleanRep[0].location?.lat) {
+          setMapCenter([Number(cleanRep[0].location.lat), Number(cleanRep[0].location.lng)]);
           setMapZoom(11);
         }
       } catch (err) {
@@ -125,9 +242,20 @@ export default function MapView() {
       }
     }
     loadMapData();
-  }, [focusLat, focusLng]);
+  }, [focusLat, focusLng, focusCaseId]);
 
   const filteredReports = reports.filter((r) => {
+    // ALWAYS preserve the explicitly inspected target case, regardless of urgency/resolved filters
+    const isThisTarget = Boolean(
+      focusCaseId && (
+        String(r.id).toLowerCase() === String(focusCaseId).toLowerCase() ||
+        String(r.dbId) === String(focusCaseId) ||
+        (String(r.id).replace(/\D/g, '') !== '' && 
+         String(r.id).replace(/\D/g, '') === String(focusCaseId).replace(/\D/g, ''))
+      )
+    );
+    if (isThisTarget) return true;
+
     const isResolved = r.status?.toLowerCase() === 'resolved' || r.status?.toLowerCase() === 'treated';
     const isNegative = r.labResult?.toLowerCase() === 'negative' || r.lab_result?.toLowerCase() === 'negative';
 
@@ -203,6 +331,21 @@ export default function MapView() {
               <CountUp end={filteredReports.length} /> Plotted (<CountUp end={filteredReports.filter(r => r.status?.toLowerCase() === 'resolved').length} /> Sentinels)
             </span>
           </div>
+
+          {focusCaseId && (
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+                <span className="truncate">🎯 Focused Pin: <strong className="font-mono text-white">{focusCaseId}</strong></span>
+              </div>
+              <Link
+                to="/map"
+                className="px-2 py-0.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 text-[10px] font-bold border border-emerald-500/30 transition shrink-0"
+              >
+                Reset Map
+              </Link>
+            </div>
+          )}
 
           {/* Dynamic Sector Quick Jumps */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 text-xs">
@@ -544,89 +687,51 @@ export default function MapView() {
                 ? Math.round(rawConf * 100)
                 : Math.round(rawConf);
 
-            const isTarget = focusCaseId && String(rep.id) === String(focusCaseId);
+            const isTarget = Boolean(
+              focusCaseId && (
+                String(rep.id).toLowerCase() === String(focusCaseId).toLowerCase() ||
+                String(rep.dbId) === String(focusCaseId) ||
+                (String(rep.id).replace(/\D/g, '') !== '' && 
+                 String(rep.id).replace(/\D/g, '') === String(focusCaseId).replace(/\D/g, ''))
+              )
+            );
 
             return (
               <span key={rep.id}>
                 {isTarget && (
-                  <Circle
-                    center={pos}
-                    radius={300}
-                    pathOptions={{
-                      color: '#10b981',
-                      fillColor: '#10b981',
-                      fillOpacity: 0.35,
-                      weight: 3,
-                      dashArray: '4, 4'
-                    }}
-                  />
+                  <>
+                    <Circle
+                      center={pos}
+                      radius={350}
+                      pathOptions={{
+                        color: '#10b981',
+                        fillColor: '#10b981',
+                        fillOpacity: 0.22,
+                        weight: 3,
+                        dashArray: '4, 4'
+                      }}
+                    />
+                    <Circle
+                      center={pos}
+                      radius={120}
+                      pathOptions={{
+                        color: '#059669',
+                        fillColor: '#34d399',
+                        fillOpacity: 0.45,
+                        weight: 2
+                      }}
+                    />
+                  </>
                 )}
-                <Marker position={pos} icon={icon}>
-                  <Popup>
-                    <div className="p-3 space-y-2.5 max-w-xs text-slate-100 bg-[#061A14] rounded-2xl border border-emerald-500/20 shadow-2xl">
-                      {isTarget && (
-                        <div className="px-2 py-1 bg-emerald-500/20 border border-emerald-500/40 rounded-lg text-[10px] font-extrabold text-emerald-300 flex items-center gap-1.5 animate-pulse">
-                          <span>🎯</span>
-                          <span>Target Case Selected from Registry</span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
-                      <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/40">
-                        #{rep.id}
-                      </span>
-                      <UrgencyBadge urgency={rep.prediction?.urgency} status={rep.status} size="sm" />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-black text-sm text-white leading-tight">
-                          {rep.prediction?.disease || 'Differential Diagnosis'}
-                        </h4>
-                        <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/40 shrink-0">
-                          {confidencePercent}% AI Match
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        📍 {rep.location?.village || 'Village'}, {rep.location?.district}
-                      </p>
-                    </div>
-
-                    <div className="text-xs bg-slate-900/90 p-2.5 rounded-xl border border-emerald-500/15 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Subject:</span>
-                        <span className="font-bold text-slate-200">
-                          {rep.animalType || 'Livestock'} ({rep.ageYears ? `${rep.ageYears} yrs` : 'Adult'})
-                        </span>
-                      </div>
-                      <div className="flex items-start justify-between gap-1">
-                        <span className="text-slate-400 shrink-0">Symptoms:</span>
-                        <span className="text-right text-rose-300 font-medium">
-                          {Array.isArray(rep.symptoms) && rep.symptoms.length > 0
-                            ? rep.symptoms.slice(0, 3).map(s => String(s).replace(/_/g, ' ')).join(', ')
-                            : 'Fever, oral lesions'}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Owner:</span>
-                        <span className="font-semibold text-slate-300">{rep.farmer?.name || 'Local Producer'}</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-1 flex items-center justify-between gap-2">
-                      <StatusBadge status={rep.status} size="sm" />
-                      <Link
-                        to={`/cases/${rep.id}`}
-                        className="px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold transition shadow-md flex items-center gap-1 cursor-pointer"
-                      >
-                        <span>Inspect Case</span>
-                        <span>→</span>
-                      </Link>
-                    </div>
-                  </div>
-                </Popup>
-              </Marker>
-            </span>
-          );
+                <CaseMarker
+                  pos={pos}
+                  icon={icon}
+                  isTarget={isTarget}
+                  rep={rep}
+                  confidencePercent={confidencePercent}
+                />
+              </span>
+            );
         });
         })()}
 

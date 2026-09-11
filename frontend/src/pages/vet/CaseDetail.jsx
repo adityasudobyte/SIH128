@@ -395,7 +395,21 @@ export default function CaseDetail() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
+            {(() => {
+              const caseLat = Number(report.location?.lat) || Number(report.latitude) || (report.location?.district?.toLowerCase().includes('howrah') ? 22.5958 : 18.3975);
+              const caseLng = Number(report.location?.lng) || Number(report.longitude) || (report.location?.district?.toLowerCase().includes('howrah') ? 88.2636 : 74.0970);
+              return (
+                <Link
+                  to={`/map?caseId=${encodeURIComponent(report.id || id)}&lat=${caseLat}&lng=${caseLng}`}
+                  className="px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  title="Locate case on GIS Map"
+                >
+                  <span>📍</span>
+                  <span>GIS Map</span>
+                </Link>
+              );
+            })()}
             <UrgencyBadge urgency={prediction?.urgency} status={report.status} size="md" />
             <StatusBadge status={report.status} size="md" />
           </div>
@@ -1013,13 +1027,22 @@ export default function CaseDetail() {
                 </div>
               </div>
 
-              <Link
-                to="/map"
-                className="w-full py-2.5 bg-slate-100 dark:bg-[#061A14] hover:bg-slate-200 dark:hover:bg-[#0B251D] text-emerald-700 dark:text-emerald-400 border border-slate-200 dark:border-emerald-500/20 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-              >
-                <span>🗺️</span>
-                <span>View on Geospatial Map</span>
-              </Link>
+              {(() => {
+                const caseLat = Number(report.location?.lat) || Number(report.latitude) || (report.location?.district?.toLowerCase().includes('howrah') ? 22.5958 : 18.3975);
+                const caseLng = Number(report.location?.lng) || Number(report.longitude) || (report.location?.district?.toLowerCase().includes('howrah') ? 88.2636 : 74.0970);
+                const targetUrl = `/map?caseId=${encodeURIComponent(report.id || id)}&lat=${caseLat}&lng=${caseLng}`;
+
+                return (
+                  <Link
+                    to={targetUrl}
+                    className="w-full py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs group"
+                  >
+                    <span>📍</span>
+                    <span>Inspect Case on GIS Map</span>
+                    <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+                  </Link>
+                );
+              })()}
             </div>
 
             {/* Clinical Notes Card */}
