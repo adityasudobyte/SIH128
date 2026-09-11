@@ -9,10 +9,10 @@ export default function LoginPage() {
   const initialRole = searchParams.get('role') === 'vet' ? 'vet' : 'farmer';
   const [role, setRole] = useState(initialRole);
 
-  const [phone, setPhone] = useState(initialRole === 'vet' ? '+91 99999 00001' : '+91 98301 12233');
+  const [phone, setPhone] = useState(initialRole === 'vet' ? '+91 98220 11001' : '+91 98301 12234');
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
-  const [district, setDistrict] = useState(initialRole === 'vet' ? 'Howrah' : 'Howrah');
+  const [district, setDistrict] = useState('Pune');
 
   const [otpSent, setOtpSent] = useState(false);
   const [serverOtpHint, setServerOtpHint] = useState('');
@@ -49,11 +49,11 @@ export default function LoginPage() {
     if (paramRole === 'vet' || paramRole === 'farmer') {
       setRole(paramRole);
       if (paramRole === 'vet') {
-        setPhone('+91 99999 00001');
-        setDistrict('Howrah');
+        setPhone('+91 98220 11001');
+        setDistrict('Pune');
       } else {
-        setPhone('+91 98301 12233');
-        setDistrict('Howrah');
+        setPhone('+91 98301 12234');
+        setDistrict('Pune');
       }
     }
   }, [searchParams]);
@@ -290,7 +290,7 @@ export default function LoginPage() {
                   onChange={(e) => setDistrict(e.target.value)}
                   className="w-full bg-white dark:bg-[#061A14] border border-slate-300 dark:border-emerald-500/30 rounded-2xl px-4 py-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 cursor-pointer transition-colors"
                 >
-                  {(demoDirectory.districts?.length ? demoDirectory.districts : ['Howrah', 'Pune', 'Satara']).map(distName => (
+                  {['Pune', 'Satara', 'Ahmednagar', 'Howrah'].map(distName => (
                     <option key={distName} value={distName}>
                       {distName} District Sector
                     </option>
@@ -377,43 +377,7 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Demo Directory ({role === 'vet' ? 'Veterinary Officers' : 'Livestock Farmers'})
-            </span>
-            <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full font-mono font-semibold">
-              Live DB
-            </span>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
-            {((role === 'vet' ? demoDirectory.vets : demoDirectory.farmers) || []).map(p => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => handleQuickLogin(p.role, p.district, p.phone)}
-                disabled={loading}
-                className="p-3 rounded-2xl bg-slate-50 dark:bg-[#061A14] hover:bg-slate-100 dark:hover:bg-emerald-500/10 border border-slate-200 dark:border-emerald-500/20 text-slate-900 dark:text-white text-xs font-semibold transition-all flex flex-col items-start gap-1 cursor-pointer text-left group shadow-xs"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate max-w-[130px]">
-                    {p.role === 'vet' ? '🩺' : '🌾'} {p.name}
-                  </span>
-                  {p.district && (
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded-full font-mono shrink-0">
-                      {p.district}
-                    </span>
-                  )}
-                </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between w-full">
-                  <span>{p.block ? `Taluka ${p.block}` : (p.role === 'vet' ? 'Field Officer' : 'Farmer')}</span>
-                  <span className="font-mono">{p.phone}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
 
         <div className="text-center pt-2 border-t border-slate-200 dark:border-slate-700">
           <Link to="/" className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline font-bold transition-colors">
