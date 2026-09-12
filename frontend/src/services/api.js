@@ -145,10 +145,7 @@ function toUIUrgency(dbUrgency) {
 function normalizeReport(item, mlAnalysis = null) {
   if (!item) return null;
 
-  let rawDisease = item.predicted_disease || mlAnalysis?.display_disease || mlAnalysis?.predicted_disease;
-  if (rawDisease && (rawDisease.toLowerCase() === 'lumpy_virus' || rawDisease.toLowerCase() === 'lsd' || rawDisease.toLowerCase() === 'lumpy skin disease')) {
-    rawDisease = 'lumpy_skin_disease';
-  }
+  const rawDisease = item.predicted_disease || mlAnalysis?.display_disease || mlAnalysis?.predicted_disease;
   const isUnknown = !rawDisease || 
                     rawDisease.toLowerCase() === 'unknown' || 
                     rawDisease.toLowerCase().includes('review') ||
@@ -333,7 +330,6 @@ export const api = {
   },
 
   async submitReport(payload) {
-    clearApiCache();
     const body = {
       animal_type: payload.animalType || 'cattle',
       age_years: Number(payload.ageYears) || 3,
@@ -355,7 +351,6 @@ export const api = {
       body: JSON.stringify(body)
     });
 
-    clearApiCache();
     const normalized = normalizeReport(res.data, res.ml_analysis);
     if (normalized) {
       normalized.outbreakStatus = res.outbreak_status;

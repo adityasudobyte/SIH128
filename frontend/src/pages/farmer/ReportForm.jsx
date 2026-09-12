@@ -138,31 +138,9 @@ export default function ReportForm() {
     const previewUrl = URL.createObjectURL(file);
     setPhotoPreview(previewUrl);
 
-    // Client-side downsampling for instant upload without network lag
     const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const maxDim = 1024;
-        let { width, height } = img;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
-          }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
-        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
-        setPhotoUrl(compressedBase64);
-      };
-      img.src = event.target.result;
+    reader.onloadend = () => {
+      setPhotoUrl(reader.result);
     };
     reader.readAsDataURL(file);
   };

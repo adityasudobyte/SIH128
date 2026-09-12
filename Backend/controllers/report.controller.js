@@ -70,7 +70,7 @@ exports.createReport = async (req, res, next) => {
 
         visionResult = vResult;
         if (visionResult && visionResult.predicted_disease && visionResult.predicted_disease !== 'unknown') {
-          visionPrediction = mlService.normalizeDiseaseName ? mlService.normalizeDiseaseName(visionResult.predicted_disease) : visionResult.predicted_disease;
+          visionPrediction = visionResult.predicted_disease;
         }
       } catch (imgErr) {
         console.warn(`[Report Controller] Image processing error (failing gracefully): ${imgErr.message}`);

@@ -53,7 +53,7 @@ exports.verifyOtp = async (req, res, next) => {
     let user = await User.findByPhone(cleanPhone);
 
     if (!user) {
-
+      
       user = await User.createFarmer({
         name,
         phone: cleanPhone,

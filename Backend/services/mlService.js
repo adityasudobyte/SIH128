@@ -152,15 +152,6 @@ function normalizeUrgency(urgency) {
   return 'medium';
 }
 
-function normalizeDiseaseName(name) {
-  if (!name) return 'unknown';
-  const clean = String(name).trim().toLowerCase();
-  if (clean === 'lumpy_virus' || clean === 'lsd' || clean === 'lumpy skin disease' || clean === 'lumpy_skin') {
-    return 'lumpy_skin_disease';
-  }
-  return clean;
-}
-
 async function predictImage(imageBuffer, filename = 'image.png', mimetype = 'image/png') {
   if (!imageBuffer) return null;
 
@@ -170,7 +161,7 @@ async function predictImage(imageBuffer, filename = 'image.png', mimetype = 'ima
     formData.append('file', blob, filename);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3500); 
+    const timeoutId = setTimeout(() => controller.abort(), 25000); 
 
     const response = await fetch(`${ML_SERVICE_URL}/predict-image`, {
       method: 'POST',
@@ -228,7 +219,7 @@ async function analyzeSymptoms({
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3500); 
+    const timeoutId = setTimeout(() => controller.abort(), 25000); 
 
     const response = await fetch(`${ML_SERVICE_URL}/analyze-symptoms`, {
       method: 'POST',
@@ -259,40 +250,10 @@ async function analyzeSymptoms({
   let geospatialTriggerRequired = false;
 
   if (mlResponse && mlResponse.prediction) {
-    predictedDisease = normalizeDiseaseName(mlResponse.prediction.disease || 'unknown');
+    predictedDisease = mlResponse.prediction.disease || 'unknown';
     diseaseConfidence = typeof mlResponse.prediction.confidence_score === 'number' 
       ? mlResponse.prediction.confidence_score 
       : 0.50;
-    
-    // Correlate clinical_model_class when Python ML model classified symptoms
-    if (predictedDisease === 'unknown') {
-      const altClass = mlResponse.prediction.clinical_model_class || mlResponse.prediction.secondary_suspected_condition;
-      if (altClass && altClass !== 'unknown' && altClass !== 'healthy') {
-        const normAlt = normalizeDiseaseName(altClass);
-        if (
-          (normAlt === 'lumpy_skin_disease' && (symptomFlags.skin_nodules || symptomFlags.swelling)) ||
-          (normAlt === 'foot_and_mouth' && (symptomFlags.mouth_blisters || symptomFlags.hoof_blisters || (symptomFlags.salivation && symptomFlags.lameness))) ||
-          (normAlt === 'anthrax' && symptomFlags.breathing_issues)
-        ) {
-          predictedDisease = normAlt;
-          diseaseConfidence = 0.95;
-          geospatialTriggerRequired = true;
-          if (normAlt === 'lumpy_skin_disease') {
-            advisory = {
-              en: "Suspected Lumpy Skin Disease. Isolate animal, apply antiseptic ointment on lesions, and control vector mosquitoes/flies.",
-              mr: "लम्पी त्वचा रोग (LSD) संशयित. जनावराला वेगळे ठेवा, जखमांवर मलम लावा आणि डास-माश्यांचे नियंत्रण करा.",
-              hi: "लम्पी स्किन डिजीज (LSD) संदिग्ध। पशु को अलग रखें, घावों पर एंटीसेप्टिक लगाएं।"
-            };
-          } else if (normAlt === 'foot_and_mouth') {
-            advisory = {
-              en: "Suspected Foot & Mouth Disease. Quarantine infected animals immediately, disinfect shed with sodium carbonate 4%, and restrict herd movement.",
-              mr: "लाळ्या खुरकूत (FMD) संशयित. जनावरांना त्वरित वेगळे करा, गोठा निर्जंतुक करा आणि हालचाल थांबवा.",
-              hi: "खुरपका-मुंहपका (FMD) संदिग्ध। प्रभावित पशुओं को तुरंत अलग करें और बाड़े को कीटाणुरहित करें।"
-            };
-          }
-        }
-      }
-    }
     
     if (mlResponse.urgency_assessment && mlResponse.urgency_assessment.level) {
       predictedUrgency = normalizeUrgency(mlResponse.urgency_assessment.level);
@@ -325,7 +286,7 @@ async function analyzeSymptoms({
     
     const s = symptomFlags;
     if (vision_prediction && vision_prediction !== 'unknown') {
-      predictedDisease = normalizeDiseaseName(vision_prediction);
+      predictedDisease = vision_prediction;
       diseaseConfidence = 0.85;
       predictedUrgency = 'high';
       if (vision_prediction === 'foot_and_mouth') {
@@ -365,7 +326,7 @@ async function analyzeSymptoms({
       geospatialTriggerRequired = false;
     } else if (s.mouth_blisters || s.hoof_blisters || (s.salivation && s.lameness)) {
       predictedDisease = 'foot_and_mouth';
-      diseaseConfidence = 0.95;
+      diseaseConfidence = 0.88;
       predictedUrgency = 'critical';
       advisory = {
         en: "Suspected Foot & Mouth Disease. Quarantine infected animals immediately, disinfect shed with sodium carbonate 4%, and restrict herd movement.",
@@ -375,7 +336,7 @@ async function analyzeSymptoms({
       geospatialTriggerRequired = true;
     } else if (s.skin_nodules || (s.swelling && s.fever)) {
       predictedDisease = 'lumpy_skin_disease';
-      diseaseConfidence = 0.95;
+      diseaseConfidence = 0.84;
       predictedUrgency = 'critical';
       advisory = {
         en: "Suspected Lumpy Skin Disease. Isolate animal, apply antiseptic ointment on lesions, and control vector mosquitoes/flies.",
@@ -385,7 +346,7 @@ async function analyzeSymptoms({
       geospatialTriggerRequired = true;
     } else if (s.breathing_issues && (s.fever || s.lethargy)) {
       predictedDisease = 'anthrax';
-      diseaseConfidence = 0.95;
+      diseaseConfidence = 0.79;
       predictedUrgency = 'critical';
       advisory = {
         en: "CRITICAL: Urgent veterinary intervention needed. Do not open carcasses. Disinfect area with 10% formalin.",
@@ -627,7 +588,6 @@ module.exports = {
   normalizeSpecies,
   normalizeVaccination,
   normalizeUrgency,
-  normalizeDiseaseName,
   calculateNodeUrgency,
   isTruthy,
   ALL_ML_SYMPTOMS

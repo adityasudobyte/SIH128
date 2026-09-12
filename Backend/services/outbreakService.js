@@ -1,13 +1,10 @@
 const db = require('../config/db');
 const Outbreak = require('../models/outbreak.model');
-const mlService = require('./mlService');
 
 const OutbreakService = {
   
   async checkAndTriggerOutbreak(report) {
-    const rawDisease = report.predicted_disease;
-    const predicted_disease = mlService.normalizeDiseaseName ? mlService.normalizeDiseaseName(rawDisease) : rawDisease;
-    const { latitude, longitude, district, block, village } = report;
+    const { predicted_disease, latitude, longitude, district, block, village } = report;
 
     if (!predicted_disease || predicted_disease === 'unknown') {
       return { outbreak_detected: false, reason: 'Disease is unknown or not specified' };
@@ -21,11 +18,7 @@ const OutbreakService = {
         SELECT id, animal_type, predicted_disease, district, block, village, created_at,
                ST_Y(location::geometry) AS latitude, ST_X(location::geometry) AS longitude
         FROM reports
-        WHERE (
-          LOWER(predicted_disease) = LOWER($1) 
-          OR LOWER(COALESCE(confirmed_disease, '')) = LOWER($1)
-          OR (LOWER($1) LIKE 'lumpy%' AND (LOWER(predicted_disease) LIKE 'lumpy%' OR LOWER(COALESCE(confirmed_disease, '')) LIKE 'lumpy%'))
-        )
+        WHERE (LOWER(predicted_disease) = LOWER($1) OR LOWER(COALESCE(confirmed_disease, '')) = LOWER($1))
           AND location IS NOT NULL
           AND status != 'resolved'
           AND COALESCE(lab_result, '') != 'negative'
@@ -44,10 +37,7 @@ const OutbreakService = {
       const fallbackQuery = `
         SELECT id, animal_type, predicted_disease, district, block, village, created_at
         FROM reports
-        WHERE (
-          LOWER(predicted_disease) = LOWER($1)
-          OR (LOWER($1) LIKE 'lumpy%' AND LOWER(predicted_disease) LIKE 'lumpy%')
-        )
+        WHERE predicted_disease = $1
           AND district = $2
           ${block ? 'AND block = $3' : ''}
           AND created_at >= NOW() - INTERVAL '14 days'
@@ -63,10 +53,7 @@ const OutbreakService = {
       
       let resolvedDiseaseId = null;
       try {
-        const dRes = await db.query(
-          "SELECT id FROM diseases WHERE name = $1 OR ($1 LIKE 'lumpy%' AND name LIKE 'lumpy%') ORDER BY (name = 'lumpy_skin_disease') DESC LIMIT 1",
-          [predicted_disease]
-        );
+        const dRes = await db.query('SELECT id FROM diseases WHERE name = $1 LIMIT 1', [predicted_disease]);
         if (dRes.rows.length > 0) {
           resolvedDiseaseId = dRes.rows[0].id;
         }
@@ -123,11 +110,7 @@ const OutbreakService = {
       SELECT COUNT(1)::int AS active_count
       FROM reports
       WHERE (LOWER(district) = LOWER($1) OR district ILIKE $1)
-        AND (
-          LOWER(predicted_disease) = LOWER($2) 
-          OR LOWER(confirmed_disease) = LOWER($2)
-          OR (LOWER($2) LIKE 'lumpy%' AND (LOWER(predicted_disease) LIKE 'lumpy%' OR LOWER(confirmed_disease) LIKE 'lumpy%'))
-        )
+        AND (LOWER(predicted_disease) = LOWER($2) OR LOWER(confirmed_disease) = LOWER($2))
         AND status != 'resolved'
         AND COALESCE(lab_result, '') != 'negative'
     `;
