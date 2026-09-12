@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../services/api';
+import { api, clearApiCache } from '../../services/api';
 import CountUp from '../../components/CountUp';
 
 function formatTimeAgo(dateString) {
@@ -33,6 +33,7 @@ export default function Dashboard() {
     if (isManual) setRefreshing(true);
     else setLoading(true);
     setError(null);
+    clearApiCache();
     const t0 = performance.now();
     try {
       const [repData, obData] = await Promise.all([
@@ -602,7 +603,7 @@ export default function Dashboard() {
           </div>
 
           <div className="space-y-3">
-            {reports.slice(0, 4).map((r, idx) => {
+            {reports.slice(0, 8).map((r, idx) => {
               const isCrit = r.prediction?.urgency === 'critical' || r.prediction?.urgency === 'high';
               const isRes = isCaseResolved(r);
               const dotColor = isRes ? "bg-emerald-500" : isCrit ? "bg-rose-500" : "bg-blue-500";

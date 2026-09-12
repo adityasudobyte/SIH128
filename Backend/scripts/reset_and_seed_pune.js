@@ -157,14 +157,16 @@ async function resetAndSeedPune() {
     const assignedVetId = vetRes.rows[0]?.id || null;
 
     // 5. Seed ACTIVE Outbreak of Foot and Mouth Disease (FMD) in Baramati, Pune (6 active cases across 3 distinct farms)
-    // 5. Seed ACTIVE Outbreak of Foot and Mouth Disease (FMD) in Baramati, Pune (1 case per farmer across 3 distinct farms)
+    // 5. Seed ACTIVE Outbreak of Foot and Mouth Disease (FMD) in Baramati, Pune (4 cases across distinct farms)
     // Suresh Shinde (farmerIds[3]): 1 affected cattle at Malegaon
     // Tanaji Ghadge (farmerIds[4]): 1 affected cattle at Songaon
     // Nitin Jagtap (farmerIds[5]): 1 affected cattle at Kavthe
+    // Rameshwar Jadhav (farmerIds[1]): 1 affected cattle at Supa
     const fmdReports = [
       { farmerIndex: 3, village: 'Malegaon', block: 'Baramati', lat: 18.1332, lng: 74.5106, animal: 'Cattle', age: 4, status: 'reviewed', symptoms: ['mouth_blisters', 'salivation', 'lameness'], onset: 2 },
-      { farmerIndex: 4, village: 'Songaon', block: 'Baramati', lat: 18.1820, lng: 74.5200, animal: 'Cattle', age: 3, status: 'awaiting_lab_report', symptoms: ['mouth_blisters', 'salivation', 'fever'], onset: 3 },
-      { farmerIndex: 5, village: 'Kavthe', block: 'Baramati', lat: 18.1650, lng: 74.5600, animal: 'Cattle', age: 2, status: 'sample_collected', symptoms: ['mouth_blisters', 'lameness'], onset: 2 }
+      { farmerIndex: 4, village: 'Songaon', block: 'Baramati', lat: 18.1820, lng: 74.5200, animal: 'Cattle', age: 3, status: 'reviewed', symptoms: ['mouth_blisters', 'salivation', 'fever'], onset: 3 },
+      { farmerIndex: 5, village: 'Kavthe', block: 'Baramati', lat: 18.1650, lng: 74.5600, animal: 'Cattle', age: 2, status: 'reviewed', symptoms: ['mouth_blisters', 'lameness'], onset: 2 },
+      { farmerIndex: 1, village: 'Supa', block: 'Baramati', lat: 18.1500, lng: 74.5350, animal: 'Cattle', age: 3, status: 'reviewed', symptoms: ['mouth_blisters', 'salivation', 'fever'], onset: 2 }
     ];
 
     for (const fr of fmdReports) {
@@ -174,25 +176,25 @@ async function resetAndSeedPune() {
           reporter_id, animal_type, symptoms, days_since_onset, vaccination_status,
           location, village, block, district,
           predicted_disease, disease_confidence, predicted_urgency,
-          status, created_at, age_years, assigned_vet_id
+          status, created_at, age_years, vet_notes, assigned_vet_id
         ) VALUES (
           $1, $2, $3, $4, 'no',
           ST_SetSRID(ST_MakePoint($5, $6), 4326), $7, $8, 'Pune',
           'foot_and_mouth', 0.94, 'critical',
-          $9, NOW() - INTERVAL '2 days', $10, $11
+          $9, NOW() - INTERVAL '2 days', $10, 'Reviewed by Jurisdictional Veterinary Officer. Ring vaccination active.', $11
         );
       `, [repId, fr.animal, fr.symptoms, fr.onset, fr.lng, fr.lat, fr.village, fr.block, fr.status, fr.age, assignedVetId]);
     }
 
-    // Insert 1 single FMD Outbreak row for Baramati sector (3 cases, status = 'active')
+    // Insert 1 single FMD Outbreak row for Baramati sector (4 cases, status = 'active')
     await db.query(`
       INSERT INTO outbreaks (
         disease_id, district, block, case_count, first_reported_at, status, created_at
       ) VALUES (
-        $1, 'Pune', 'Baramati', 3, NOW() - INTERVAL '4 days', 'active', NOW()
+        $1, 'Pune', 'Baramati', 4, NOW() - INTERVAL '4 days', 'active', NOW()
       );
     `, [fmdId]);
-    console.log('Seeded Active FMD Outbreak in Baramati, Pune (1 case per farmer across 3 farms).');
+    console.log('Seeded Active FMD Outbreak in Baramati, Pune (4 cases all reviewed by Pune vet).');
 
     // 6. Seed EXACTLY 2 Cases of Lumpy Skin Disease (LSD) in Haveli, Pune
     // 2 cases < 3 (NO OUTBREAK RING YET, ONLY ISOLATED PINS)
@@ -208,7 +210,7 @@ async function resetAndSeedPune() {
         symptoms: ['skin_nodules', 'fever', 'nasal_discharge'],
         status: 'reviewed',
         onset: 2,
-        notes: 'Small nodular circumscribed eruptions over neck and brisket. Animal isolated.'
+        notes: 'Reviewed by Jurisdictional Veterinary Officer. Small nodular circumscribed eruptions over neck and brisket. Animal isolated.'
       },
       {
         reporter_id: farmerIds[2] || null,
@@ -219,9 +221,9 @@ async function resetAndSeedPune() {
         lat: 18.4980,
         lng: 74.0750,
         symptoms: ['skin_nodules', 'swelling', 'fever'],
-        status: 'pending',
+        status: 'reviewed',
         onset: 3,
-        notes: 'Suspected nodular dermatitis. Awaiting veterinary triage.'
+        notes: 'Reviewed by Jurisdictional Veterinary Officer. Suspected nodular dermatitis. Antiseptic applied.'
       }
     ];
 
