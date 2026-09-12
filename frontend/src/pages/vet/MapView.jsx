@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-le
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../services/api';
+import { api, clearApiCache } from '../../services/api';
 import CountUp from '../../components/CountUp';
 import UrgencyBadge from '../../components/UrgencyBadge';
 import StatusBadge from '../../components/StatusBadge';
@@ -355,6 +355,7 @@ export default function MapView() {
     async function loadMapData() {
       setLoading(true);
       try {
+        clearApiCache();
         const [repData, obData] = await Promise.all([
           api.getReports(),
           api.getOutbreaks()
@@ -396,6 +397,23 @@ export default function MapView() {
       }
     }
     loadMapData();
+
+    // Auto-sync polling every 10s so newly submitted reports appear without lag
+    const syncInterval = setInterval(async () => {
+      try {
+        clearApiCache();
+        const [freshRep, freshOb] = await Promise.all([
+          api.getReports(),
+          api.getOutbreaks()
+        ]);
+        if (Array.isArray(freshRep)) setReports(freshRep);
+        if (Array.isArray(freshOb)) setOutbreaks(freshOb);
+      } catch {
+        // silent background sync
+      }
+    }, 10000);
+
+    return () => clearInterval(syncInterval);
   }, [focusLat, focusLng, focusCaseId]);
 
   const filteredReports = reports.filter((r) => {
@@ -696,9 +714,13 @@ export default function MapView() {
                 const rDist = String(r.location?.district || '').toLowerCase().trim();
                 const rBlock = String(r.location?.block || '').toLowerCase().trim();
                 
-                const diseaseMatches = !obDis || !rDis || rDis.includes(obDis) || obDis.includes(rDis);
+                const isLsd = (obDis.includes('lumpy') || obDis.includes('lsd')) && (rDis.includes('lumpy') || rDis.includes('lsd'));
+                const isFmd = (obDis.includes('foot') || obDis.includes('fmd')) && (rDis.includes('foot') || rDis.includes('fmd'));
+                const diseaseMatches = !obDis || !rDis || isLsd || isFmd || rDis.includes(obDis) || obDis.includes(rDis);
                 const districtMatches = !obDist || !rDist || rDist.includes(obDist) || obDist.includes(rDist);
-                const blockMatches = !obBlock || rBlock.includes(obBlock) || obBlock.includes(rBlock);
+                // Strict block match: do NOT match empty string against non-empty sector block
+                const isGenericBlock = !obBlock || obBlock === 'central' || obBlock === 'all';
+                const blockMatches = isGenericBlock ? (!rBlock || rDist === obDist) : Boolean(rBlock && (rBlock.includes(obBlock) || obBlock.includes(rBlock)));
                 
                 return diseaseMatches && districtMatches && blockMatches;
               });
@@ -710,11 +732,11 @@ export default function MapView() {
               if (matchingReports.length > 0) {
                 const valid = matchingReports.filter((r) => Number(r.location?.lat) && Number(r.location?.lng));
                 if (valid.length > 0) {
-                  // Compute center across distinct farm premises
+                  // Compute center across distinct farm premises based on exact physical coordinates
                   const distinctFarms = [];
                   const seenFarms = new Set();
                   valid.forEach((r) => {
-                    const farmKey = r.reporterId || r.farmer?.name || `${Number(r.location.lat).toFixed(3)},${Number(r.location.lng).toFixed(3)}`;
+                    const farmKey = `${Number(r.location.lat).toFixed(4)},${Number(r.location.lng).toFixed(4)}`;
                     if (!seenFarms.has(farmKey)) {
                       seenFarms.add(farmKey);
                       distinctFarms.push([Number(r.location.lat), Number(r.location.lng)]);
@@ -853,14 +875,15 @@ export default function MapView() {
             const herdId = rep.herdId || rep.herd_id;
 
             let groupKey = '';
+            const locKey = `${baseLat.toFixed(3)},${baseLng.toFixed(3)}`;
             if (herdId) {
-              groupKey = `herd-${herdId}`;
+              groupKey = `herd-${herdId}-${locKey}`;
             } else if (farmerId) {
-              groupKey = `farmer-${farmerId}`;
+              groupKey = `farmer-${farmerId}-${locKey}`;
             } else if (farmerPhone && String(farmerPhone).replace(/\D/g, '').length >= 10) {
-              groupKey = `phone-${String(farmerPhone).replace(/\D/g, '').slice(-10)}`;
+              groupKey = `phone-${String(farmerPhone).replace(/\D/g, '').slice(-10)}-${locKey}`;
             } else if (farmerName && !farmerName.toLowerCase().includes('local livestock') && !farmerName.toLowerCase().includes('local producer')) {
-              groupKey = `farmer-name-${farmerName.trim().toLowerCase()}`;
+              groupKey = `farmer-name-${farmerName.trim().toLowerCase()}-${locKey}`;
             } else {
               groupKey = `${baseLat.toFixed(4)},${baseLng.toFixed(4)}`;
             }
