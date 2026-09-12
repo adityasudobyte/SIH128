@@ -37,7 +37,11 @@ const Outbreak = {
         (LOWER(r.district) = LOWER(o.district) OR r.district ILIKE o.district) AND
         (o.block IS NULL OR LOWER(r.block) = LOWER(o.block) OR r.block ILIKE o.block) AND
         (o.village IS NULL OR LOWER(r.village) = LOWER(o.village) OR r.village ILIKE o.village) AND
-        (LOWER(r.predicted_disease) = LOWER(d.name) OR LOWER(r.confirmed_disease) = LOWER(d.name))
+        (
+          LOWER(r.predicted_disease) = LOWER(d.name) 
+          OR LOWER(r.confirmed_disease) = LOWER(d.name)
+          OR (LOWER(d.name) LIKE 'lumpy%' AND (LOWER(r.predicted_disease) LIKE 'lumpy%' OR LOWER(r.confirmed_disease) LIKE 'lumpy%'))
+        )
       )
     `;
     const conditions = [];
@@ -45,7 +49,7 @@ const Outbreak = {
 
     if (status) {
       params.push(status);
-      conditions.push(`(CASE WHEN (SELECT COUNT(1) FROM reports r2 WHERE (LOWER(r2.district) = LOWER(o.district) OR r2.district ILIKE o.district) AND (o.village IS NULL OR LOWER(r2.village) = LOWER(o.village)) AND (LOWER(r2.predicted_disease) = LOWER(d.name) OR LOWER(r2.confirmed_disease) = LOWER(d.name)) AND r2.status != 'resolved' AND COALESCE(r2.lab_result, '') != 'negative') < 1 THEN 'resolved' ELSE o.status END) = $${params.length}`);
+      conditions.push(`(CASE WHEN (SELECT COUNT(1) FROM reports r2 WHERE (LOWER(r2.district) = LOWER(o.district) OR r2.district ILIKE o.district) AND (o.village IS NULL OR LOWER(r2.village) = LOWER(o.village)) AND (LOWER(r2.predicted_disease) = LOWER(d.name) OR LOWER(r2.confirmed_disease) = LOWER(d.name) OR (LOWER(d.name) LIKE 'lumpy%' AND (LOWER(r2.predicted_disease) LIKE 'lumpy%' OR LOWER(r2.confirmed_disease) LIKE 'lumpy%'))) AND r2.status != 'resolved' AND COALESCE(r2.lab_result, '') != 'negative') < 1 THEN 'resolved' ELSE o.status END) = $${params.length}`);
     }
 
     if (district) {
@@ -95,7 +99,11 @@ const Outbreak = {
         (LOWER(r.district) = LOWER(o.district) OR r.district ILIKE o.district) AND
         (o.block IS NULL OR LOWER(r.block) = LOWER(o.block) OR r.block ILIKE o.block) AND
         (o.village IS NULL OR LOWER(r.village) = LOWER(o.village) OR r.village ILIKE o.village) AND
-        (LOWER(r.predicted_disease) = LOWER(d.name) OR LOWER(r.confirmed_disease) = LOWER(d.name))
+        (
+          LOWER(r.predicted_disease) = LOWER(d.name) 
+          OR LOWER(r.confirmed_disease) = LOWER(d.name)
+          OR (LOWER(d.name) LIKE 'lumpy%' AND (LOWER(r.predicted_disease) LIKE 'lumpy%' OR LOWER(r.confirmed_disease) LIKE 'lumpy%'))
+        )
       )
       WHERE o.id = $1
       GROUP BY o.id, o.disease_id, d.name, o.district, o.block, o.village, o.first_reported_at, o.status, o.created_at;

@@ -27,7 +27,8 @@ async function uploadImage(image, folder = 'pashuraksha_reports') {
     const result = await cloudinary.uploader.upload(uploadTarget, {
       folder,
       resource_type: 'image',
-      overwrite: true
+      overwrite: true,
+      timeout: 6000
     });
 
     return result.secure_url || null;
