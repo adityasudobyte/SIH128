@@ -13,11 +13,12 @@ exports.getOutbreaks = async (req, res, next) => {
           const mlRisk = await calculateOutbreakRisk({
             latitude: Number(ob.latitude),
             longitude: Number(ob.longitude),
+            district: ob.district,
             disease: ob.disease_name,
             local_cases_reported: Number(ob.case_count) || 1
           });
 
-          const calculatedRadius = mlRisk.metrics?.containment_radius_km ?? (mlRisk.metrics?.risk_zone === 'Red' ? 10 : mlRisk.metrics?.risk_zone === 'Orange' ? 5 : 2);
+          const calculatedRadius = Math.max(mlRisk.metrics?.containment_radius_km ?? (mlRisk.metrics?.risk_zone === 'Red' ? 10 : 5), 5);
           return {
             ...ob,
             latitude: Number(ob.latitude),
@@ -71,11 +72,12 @@ exports.getOutbreakById = async (req, res, next) => {
     const mlRisk = await calculateOutbreakRisk({
       latitude: Number(outbreak.latitude),
       longitude: Number(outbreak.longitude),
+      district: outbreak.district,
       disease: outbreak.disease_name,
       local_cases_reported: Number(outbreak.case_count) || 1
     });
 
-    const calculatedRadius = mlRisk.metrics?.containment_radius_km ?? (mlRisk.metrics?.risk_zone === 'Red' ? 10 : mlRisk.metrics?.risk_zone === 'Orange' ? 5 : 2);
+    const calculatedRadius = Math.max(mlRisk.metrics?.containment_radius_km ?? (mlRisk.metrics?.risk_zone === 'Red' ? 10 : 5), 5);
     const enriched = {
       ...outbreak,
       latitude: Number(outbreak.latitude),

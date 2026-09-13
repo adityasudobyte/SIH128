@@ -44,6 +44,21 @@ const SYMPTOM_MAP = {
   reduced_milk: 'milk_drop'
 };
 
+function canonicalizeDisease(name) {
+  if (!name) return 'unknown';
+  const s = String(name).toLowerCase().trim();
+  if (s.includes('lumpy') || s === 'lsd') return 'lumpy_skin_disease';
+  if (s.includes('foot') || s === 'fmd') return 'foot_and_mouth';
+  if (s.includes('anthrax')) return 'anthrax';
+  if (s.includes('blackleg') || s.includes('black_quarter')) return 'blackleg';
+  if (s.includes('pneumonia')) return 'pneumonia';
+  if (s.includes('brucellosis')) return 'brucellosis';
+  if (s.includes('mastitis')) return 'mastitis';
+  if (s.includes('enteritis')) return 'enteritis';
+  if (s.includes('healthy')) return 'healthy';
+  return s;
+}
+
 const ALL_ML_SYMPTOMS = [
   'fever', 'mouth_blisters', 'hoof_blisters', 'lameness',
   'salivation', 'skin_nodules', 'swelling', 'nasal_discharge',
@@ -250,10 +265,24 @@ async function analyzeSymptoms({
   let geospatialTriggerRequired = false;
 
   if (mlResponse && mlResponse.prediction) {
-    predictedDisease = mlResponse.prediction.disease || 'unknown';
-    diseaseConfidence = typeof mlResponse.prediction.confidence_score === 'number' 
+    let diseaseCandidate = mlResponse.prediction.disease || 'unknown';
+    let confCandidate = typeof mlResponse.prediction.confidence_score === 'number' 
       ? mlResponse.prediction.confidence_score 
       : 0.50;
+
+    // If the python model returned 'unknown' due to a strict threshold,
+    // but the underlying clinical model classified a high-consequence outbreak disease (LSD/FMD/Anthrax) with confidence >= 0.65:
+    if (diseaseCandidate === 'unknown' && mlResponse.prediction.clinical_model_class) {
+      const altClass = canonicalizeDisease(mlResponse.prediction.clinical_model_class);
+      const altConf = Number(mlResponse.prediction.clinical_model_confidence) || 0;
+      if (altConf >= 0.65 && (altClass === 'lumpy_skin_disease' || altClass === 'foot_and_mouth' || altClass === 'anthrax')) {
+        diseaseCandidate = altClass;
+        confCandidate = altConf;
+      }
+    }
+
+    predictedDisease = canonicalizeDisease(diseaseCandidate);
+    diseaseConfidence = confCandidate;
     
     if (mlResponse.urgency_assessment && mlResponse.urgency_assessment.level) {
       predictedUrgency = normalizeUrgency(mlResponse.urgency_assessment.level);
@@ -277,26 +306,44 @@ async function analyzeSymptoms({
       if (predictedUrgency !== 'critical') {
         predictedUrgency = 'high';
       }
+    } else if (predictedDisease === 'lumpy_skin_disease') {
+      advisory = {
+        en: "Suspected Lumpy Skin Disease. Isolate animal, apply antiseptic ointment on lesions, and control vector mosquitoes/flies.",
+        mr: "लम्पी त्वचा रोग (LSD) संशयित. जनावराला वेगळे ठेवा, जखमांवर मलम लावा आणि डास-माश्यांचे नियंत्रण करा.",
+        hi: "लम्पी स्किन डिजीज (LSD) संदिग्ध। पशु को अलग रखें, घावों पर एंटीसेप्टिक लगाएं।"
+      };
+      geospatialTriggerRequired = true;
+      if (predictedUrgency !== 'critical') predictedUrgency = 'critical';
+    } else if (predictedDisease === 'foot_and_mouth') {
+      advisory = {
+        en: "Suspected Foot & Mouth Disease. Quarantine infected animals immediately, disinfect shed with sodium carbonate 4%, and restrict herd movement.",
+        mr: "लाळ्या खुरकूत (FMD) संशयित. जनावरांना त्वरित वेगळे करा, गोठा निर्जंतुक करा आणि हालचाल थांबवा.",
+        hi: "खुरपका-मुंहपका (FMD) संदिग्ध। प्रभावित पशुओं को तुरंत अलग करें और बाड़े को कीटाणुरहित करें।"
+      };
+      geospatialTriggerRequired = true;
+      if (predictedUrgency !== 'critical') predictedUrgency = 'critical';
     } else if (mlResponse.advisory) {
       advisory = mlResponse.advisory;
     }
 
-    geospatialTriggerRequired = Boolean(mlResponse.geospatial_trigger_required);
+    if (mlResponse.geospatial_trigger_required) {
+      geospatialTriggerRequired = true;
+    }
   } else {
     
     const s = symptomFlags;
     if (vision_prediction && vision_prediction !== 'unknown') {
-      predictedDisease = vision_prediction;
+      predictedDisease = canonicalizeDisease(vision_prediction);
       diseaseConfidence = 0.85;
       predictedUrgency = 'high';
-      if (vision_prediction === 'foot_and_mouth') {
+      if (predictedDisease === 'foot_and_mouth') {
         advisory = {
           en: "Suspected Foot & Mouth Disease (Vision Primary). Quarantine infected animals immediately, disinfect shed with sodium carbonate 4%, and restrict herd movement.",
           mr: "लाळ्या खुरकूत (FMD) संशयित (दृष्टी आधारित). जनावरांना त्वरित वेगळे करा, गोठा निर्जंतुक करा आणि हालचाल थांबवा.",
           hi: "खुरपका-मुंहपका (FMD) संदिग्ध (दृष्टि आधारित)। प्रभावित पशुओं को तुरंत अलग करें और बाड़े को कीटाणुरहित करें।"
         };
         geospatialTriggerRequired = true;
-      } else if (vision_prediction === 'lumpy_virus' || vision_prediction === 'lumpy_skin_disease') {
+      } else if (predictedDisease === 'lumpy_skin_disease') {
         advisory = {
           en: "Suspected Lumpy Skin Disease (Vision Primary). Isolate animal, apply antiseptic ointment on lesions, and control vector mosquitoes/flies.",
           mr: "लम्पी त्वचा रोग (LSD) संशयित (दृष्टी आधारित). जनावराला वेगळे ठेवा, जखमांवर मलम लावा आणि डास-माश्यांचे नियंत्रण करा.",
@@ -326,7 +373,7 @@ async function analyzeSymptoms({
       geospatialTriggerRequired = false;
     } else if (s.mouth_blisters || s.hoof_blisters || (s.salivation && s.lameness)) {
       predictedDisease = 'foot_and_mouth';
-      diseaseConfidence = 0.88;
+      diseaseConfidence = 0.92;
       predictedUrgency = 'critical';
       advisory = {
         en: "Suspected Foot & Mouth Disease. Quarantine infected animals immediately, disinfect shed with sodium carbonate 4%, and restrict herd movement.",
@@ -336,7 +383,7 @@ async function analyzeSymptoms({
       geospatialTriggerRequired = true;
     } else if (s.skin_nodules || (s.swelling && s.fever)) {
       predictedDisease = 'lumpy_skin_disease';
-      diseaseConfidence = 0.84;
+      diseaseConfidence = 0.91;
       predictedUrgency = 'critical';
       advisory = {
         en: "Suspected Lumpy Skin Disease. Isolate animal, apply antiseptic ointment on lesions, and control vector mosquitoes/flies.",
@@ -346,7 +393,7 @@ async function analyzeSymptoms({
       geospatialTriggerRequired = true;
     } else if (s.breathing_issues && (s.fever || s.lethargy)) {
       predictedDisease = 'anthrax';
-      diseaseConfidence = 0.79;
+      diseaseConfidence = 0.89;
       predictedUrgency = 'critical';
       advisory = {
         en: "CRITICAL: Urgent veterinary intervention needed. Do not open carcasses. Disinfect area with 10% formalin.",
@@ -455,10 +502,10 @@ function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, p
         mr: "कोणतीही लक्षणे आढळली नाहीत. जनावर निरोगी आहे.",
         hi: "कोई प्रतिकूल लक्षण नहीं मिले। पशु स्वस्थ है।"
       };
-    } else if (diseaseConfidence < 0.94 && predictedDisease !== 'healthy') {
+    } else if (diseaseConfidence < 0.65 && predictedDisease !== 'healthy') {
       predictedDisease = 'unknown';
       advisory = {
-        en: "Clinical Review Needed: Diagnostic confidence is below automated threshold (0.94). Isolate animal, provide hydration, and arrange an on-site clinical examination by a registered veterinarian.",
+        en: "Clinical Review Needed: Diagnostic confidence is below automated threshold. Isolate animal, provide hydration, and arrange an on-site clinical examination by a registered veterinarian.",
         hi: "नैदानिक समीक्षा आवश्यक: स्वचालित नैदानिक सीमा अपर्याप्त है। पशु को अलग रखें, स्वच्छ पानी दें और पंजीकृत पशु चिकित्सक से प्रत्यक्ष जांच करवाएं।",
         mr: "वैद्यकीय तपासणी आवश्यक: अचूक निदानासाठी पशुवैद्यकीय अधिकाऱ्यांमार्फत प्रत्यक्ष तपासणी आवश्यक आहे. जनावराला वेगळे ठेवा आणि स्वच्छ पाणी द्या."
       };
@@ -488,11 +535,13 @@ function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, p
   };
 }
 
-async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases_reported = 1 }) {
-  const normalizedDisease = (disease || 'foot_and_mouth').toLowerCase().replace(/\s+/g, '_');
+async function calculateOutbreakRisk({ latitude, longitude, district, disease, local_cases_reported = 1 }) {
+  const canonical = canonicalizeDisease(disease || 'foot_and_mouth');
+  const normalizedDisease = canonical.toLowerCase().replace(/\s+/g, '_');
   const lat = Number(latitude) || (normalizedDisease.includes('howrah') ? 22.5958 : 18.5204);
   const lng = Number(longitude) || (normalizedDisease.includes('howrah') ? 88.2636 : 73.8567);
   const cases = Number(local_cases_reported) || 1;
+  const resolvedDistrict = district || (lat > 20 ? 'Howrah' : 'Pune');
 
   if (ML_SERVICE_URL) {
     try {
@@ -505,6 +554,7 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
         body: JSON.stringify({
           latitude: lat,
           longitude: lng,
+          district: resolvedDistrict,
           disease: normalizedDisease,
           local_cases_reported: cases
         }),
@@ -514,6 +564,8 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
 
       if (response.ok) {
         const data = await response.json();
+        const minRadius = cases >= 3 ? 5 : 2;
+        const apiRadius = data.metrics?.containment_radius_km !== undefined ? Number(data.metrics.containment_radius_km) : minRadius;
         return {
           source: 'ml_service',
           geospatial_data: data.geospatial_data || { lat, lng },
@@ -524,9 +576,9 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
             surveillance_density_score: Math.min(100, cases * 10)
           },
           metrics: {
-            final_risk_score: data.metrics?.final_risk_score || 50,
-            risk_zone: data.metrics?.risk_zone || 'Orange',
-            containment_radius_km: data.metrics?.containment_radius_km !== undefined ? Number(data.metrics.containment_radius_km) : 5
+            final_risk_score: data.metrics?.final_risk_score || (cases >= 3 ? 65 : 40),
+            risk_zone: data.metrics?.risk_zone || (cases >= 3 ? 'Orange' : 'Yellow'),
+            containment_radius_km: Math.max(apiRadius, minRadius)
           },
           advisory: data.advisory || 'Initiate ring vaccination and active sector containment.'
         };
@@ -541,14 +593,14 @@ async function calculateOutbreakRisk({ latitude, longitude, disease, local_cases
   const finalScore = Math.round((surveillanceScore * 0.6) + (environmentalScore * 0.4));
   
   let zone = 'Yellow';
-  let radiusKm = 2;
+  let radiusKm = cases >= 3 ? 5 : 2;
   let advisoryText = 'Moderate surveillance concern. Monitor nearby herds and verify new reports promptly.';
 
-  if (finalScore >= 75) {
+  if (finalScore >= 75 || cases >= 5) {
     zone = 'Red';
     radiusKm = 10;
     advisoryText = 'High surveillance priority. Escalate to veterinary/public-health authorities and investigate the local cluster.';
-  } else if (finalScore >= 50) {
+  } else if (finalScore >= 50 || cases >= 3) {
     zone = 'Orange';
     radiusKm = 5;
     advisoryText = 'Elevated risk. Increase veterinary surveillance, verify reported cases, and strengthen movement/biosecurity controls.';
@@ -584,6 +636,7 @@ module.exports = {
   predictImage,
   analyzeSymptoms,
   calculateOutbreakRisk,
+  canonicalizeDisease,
   normalizeSymptoms,
   normalizeSpecies,
   normalizeVaccination,

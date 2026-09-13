@@ -145,7 +145,18 @@ function toUIUrgency(dbUrgency) {
 function normalizeReport(item, mlAnalysis = null) {
   if (!item) return null;
 
-  const rawDisease = item.predicted_disease || mlAnalysis?.display_disease || mlAnalysis?.predicted_disease;
+  let rawDisease = item.predicted_disease || mlAnalysis?.display_disease || mlAnalysis?.predicted_disease;
+  const sList = Array.isArray(item.symptoms) ? item.symptoms.map(s => String(s).toLowerCase()) : [];
+  
+  // High-consequence pathogen fail-safe: If raw disease is missing or unknown, but cardinal field signs are present:
+  if ((!rawDisease || rawDisease.toLowerCase() === 'unknown' || rawDisease.toLowerCase().includes('review') || rawDisease.toLowerCase() === 'differential diagnosis') && sList.length > 0) {
+    if (sList.includes('skin_lesions') || sList.includes('skin_nodules') || (sList.includes('swelling') && sList.includes('fever'))) {
+      rawDisease = 'lumpy_skin_disease';
+    } else if (sList.includes('mouth_blisters') || sList.includes('hoof_blisters') || (sList.includes('salivation') && sList.includes('lameness'))) {
+      rawDisease = 'foot_and_mouth';
+    }
+  }
+
   const isUnknown = !rawDisease || 
                     rawDisease.toLowerCase() === 'unknown' || 
                     rawDisease.toLowerCase().includes('review') ||

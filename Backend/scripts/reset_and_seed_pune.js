@@ -23,9 +23,9 @@ async function resetAndSeedPune() {
     `);
 
     const fmdRes = await db.query(`SELECT id FROM diseases WHERE name = 'foot_and_mouth' LIMIT 1;`);
-    const lsdRes = await db.query(`SELECT id FROM diseases WHERE name = 'lumpy_skin_disease' OR name = 'lumpy_virus' ORDER BY id ASC LIMIT 1;`);
+    const lsdRes = await db.query(`SELECT id FROM diseases WHERE name = 'lumpy_skin_disease' LIMIT 1;`);
     const fmdId = fmdRes.rows[0]?.id || 2;
-    const lsdId = lsdRes.rows[0]?.id || 1;
+    const lsdId = lsdRes.rows[0]?.id || 8;
 
     // 3. Seed/Update Pune Veterinary Officers
     const puneVets = [
