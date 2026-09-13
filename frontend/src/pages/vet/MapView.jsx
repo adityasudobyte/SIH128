@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -566,8 +566,8 @@ export default function MapView() {
                 const act = Number(ob.activeCases !== undefined ? ob.activeCases : (ob.caseCount || ob.casesCount || 0));
                 const blockLabel = ob.village || ob.block || ob.district || 'Sector';
                 const diseaseShort = (ob.diseaseName || ob.disease || 'Alert').replace(/_/g, ' ').split(' ')[0];
-                const lat = Number(ob.latitude) || (String(ob.district).toLowerCase().includes('howrah') ? 22.6089 : 18.4350);
-                const lng = Number(ob.longitude) || (String(ob.district).toLowerCase().includes('howrah') ? 88.3095 : 73.7650);
+                const lat = Number(ob.latitude) || (String(ob.district).toLowerCase().includes('howrah') ? 22.5958 : 18.5204);
+                const lng = Number(ob.longitude) || (String(ob.district).toLowerCase().includes('howrah') ? 88.2636 : 73.8567);
 
                 const isRed = act >= 3;
                 const borderClass = isRed 
@@ -771,91 +771,112 @@ export default function MapView() {
                 return null;
               }
 
-              const isRed = activeCount >= 3;
-              const zoneBadgeText = isRed ? 'Red Zone • Active Quarantine' : 'Orange Zone • Buffer Surveillance';
-              const zoneColor = isRed ? '#ef4444' : '#f97316';
-              const zoneBadgeClass = isRed ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-orange-500/20 text-orange-300 border-orange-500/40';
+              // Dual Biosecurity Rings (National Veterinary Action Plan):
+              // 1. Inner Core Quarantine Zone (5 km) around epicenter: absolute livestock movement prohibition.
+              // 2. Outer Surveillance & Ring Vaccination Buffer: dynamically sized to enclose all farm cases in the sector.
+              const dynamicSurveillanceRadiusKm = maxFarmDistKm > 0
+                ? Math.max(10, Math.ceil(maxFarmDistKm + 2.5))
+                : (Number(ob.radiusKm || ob.radius_km) || 10);
+              const coreQuarantineRadiusKm = 5;
 
-              // National Biosecurity Standard: Strictly enforced 10km containment ring radius
-              const isHowrahOb = String(ob.district || '').toLowerCase().includes('howrah');
-              let radiusKm = isHowrahOb ? 4.5 : 10;
+              let popupAdvisory = ob.advisory;
+              if (!popupAdvisory || popupAdvisory.toLowerCase().includes('low current')) {
+                popupAdvisory = `ACTIVE EPIDEMIC PROTOCOL: Strict 5 km animal movement prohibition & ring vaccination zone enforced across ${distinctFarms.length || 3} sector premises.`;
+              }
 
               return (
-                <Circle
-                  key={ob.id}
-                  center={coords}
-                  radius={radiusKm * 1000}
-                  pathOptions={{
-                    color: zoneColor,
-                    fillColor: zoneColor,
-                    fillOpacity: 0.14,
-                    weight: 2,
-                    dashArray: '6, 6'
-                  }}
-                >
-                  <Popup>
-                    <div className="p-3 space-y-2.5 max-w-xs text-slate-100 bg-[#061A14] rounded-2xl border border-emerald-500/20 shadow-2xl">
-                      <div className="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
-                        <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/40">
-                          {ob.id}
-                        </span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${zoneBadgeClass}`}>
-                          {zoneBadgeText}
-                        </span>
-                      </div>
+                <React.Fragment key={ob.id}>
+                  {/* Outer Ring: Ring Vaccination & Active Surveillance Buffer */}
+                  <Circle
+                    center={coords}
+                    radius={dynamicSurveillanceRadiusKm * 1000}
+                    pathOptions={{
+                      color: '#f59e0b',
+                      fillColor: '#f59e0b',
+                      fillOpacity: 0.08,
+                      weight: 2,
+                      dashArray: '8, 8'
+                    }}
+                  />
 
-                      <div className="space-y-1.5">
-                        <h4 className="font-black text-sm text-white leading-tight">
-                          {ob.diseaseName || ob.disease}
-                        </h4>
-
-                        {/* Both Active and Treated Cases Displayed */}
-                        <div className="flex items-center gap-2 pt-0.5">
-                          <span className="text-[11px] font-bold text-rose-300 bg-rose-950/80 px-2 py-0.5 rounded-lg border border-rose-800/40 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
-                            <span><CountUp end={activeCount} /> Active</span>
+                  {/* Inner Ring: Core Quarantine Containment Zone */}
+                  <Circle
+                    center={coords}
+                    radius={coreQuarantineRadiusKm * 1000}
+                    pathOptions={{
+                      color: '#ef4444',
+                      fillColor: '#ef4444',
+                      fillOpacity: 0.18,
+                      weight: 2.5
+                    }}
+                  >
+                    <Popup>
+                      <div className="p-3.5 space-y-2.5 max-w-xs text-slate-100 bg-[#061A14] rounded-2xl border border-emerald-500/20 shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-emerald-500/20 pb-1.5">
+                          <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/40">
+                            {ob.id}
                           </span>
-                          <span className="text-[11px] font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-lg border border-emerald-800/40 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                            <span><CountUp end={resolvedCount} /> Treated</span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded border bg-rose-500/20 text-rose-300 border-rose-500/40">
+                            Red Zone • Active Quarantine
                           </span>
                         </div>
 
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          📍 {ob.village || ob.block || 'Central'}, {ob.district}
-                        </p>
-                        <div className="text-slate-400 text-[10px] flex items-center gap-1">
-                          <span>🛡️</span>
-                          <span className="font-semibold text-emerald-300">{radiusKm} km</span>
-                          <span>quarantine containment buffer</span>
-                        </div>
-                      </div>
+                        <div className="space-y-1.5">
+                          <h4 className="font-black text-sm text-white leading-tight">
+                            {ob.diseaseName || ob.disease}
+                          </h4>
 
-                      {ob.liveWeather && (
-                        <div className="text-[10px] text-emerald-300 bg-emerald-950/70 px-2.5 py-1.5 rounded-xl border border-emerald-500/30 flex items-center justify-between font-mono">
-                          <span>🌡️ {ob.liveWeather.temperature || '30°C'}</span>
-                          <span>💧 {ob.liveWeather.humidity || '75%'}</span>
-                          <span>🌧️ {ob.liveWeather.rainfall || '0.0mm'}</span>
-                        </div>
-                      )}
+                          {/* Both Active and Treated Cases Displayed */}
+                          <div className="flex items-center gap-2 pt-0.5">
+                            <span className="text-[11px] font-bold text-rose-300 bg-rose-950/80 px-2 py-0.5 rounded-lg border border-rose-800/40 flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+                              <span><CountUp end={activeCount} /> Active</span>
+                            </span>
+                            <span className="text-[11px] font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-lg border border-emerald-800/40 flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              <span><CountUp end={resolvedCount} /> Treated</span>
+                            </span>
+                          </div>
 
-                      {ob.advisory && (
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            📍 {ob.village || ob.block || 'Central'}, {ob.district}
+                          </p>
+                          <div className="text-[10px] space-y-1 text-slate-300 bg-slate-900/60 p-2 rounded-xl border border-slate-800 font-mono">
+                            <div className="flex items-center gap-1.5 text-rose-400 font-bold">
+                              <span>🔴 Core Quarantine:</span>
+                              <span>{coreQuarantineRadiusKm} km</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-amber-400 font-bold">
+                              <span>🟡 Ring Surveillance:</span>
+                              <span>{dynamicSurveillanceRadiusKm} km</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {ob.liveWeather && (
+                          <div className="text-[10px] text-emerald-300 bg-emerald-950/70 px-2.5 py-1.5 rounded-xl border border-emerald-500/30 flex items-center justify-between font-mono">
+                            <span>🌡️ {ob.liveWeather.temperature || '30°C'}</span>
+                            <span>💧 {ob.liveWeather.humidity || '75%'}</span>
+                            <span>🌧️ {ob.liveWeather.rainfall || '0.0mm'}</span>
+                          </div>
+                        )}
+
                         <div className="text-[10px] text-slate-300 italic bg-emerald-950/40 p-2 rounded-xl border border-emerald-500/20">
-                          📋 {ob.advisory}
+                          📋 {popupAdvisory}
                         </div>
-                      )}
 
-                      <div className="pt-1">
-                        <Link
-                          to={`/cases?disease=${encodeURIComponent(ob.diseaseName || ob.disease || '')}&outbreak=${encodeURIComponent(ob.id || '')}&district=${encodeURIComponent(ob.district || '')}`}
-                          className="w-full py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold text-center block transition shadow-md cursor-pointer"
-                        >
-                          Inspect Cluster Cases in Registry →
-                        </Link>
+                        <div className="pt-1">
+                          <Link
+                            to={`/cases?disease=${encodeURIComponent(ob.diseaseName || ob.disease || '')}&outbreak=${encodeURIComponent(ob.id || '')}&district=${encodeURIComponent(ob.district || '')}`}
+                            className="w-full py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold text-center block transition shadow-md cursor-pointer"
+                          >
+                            Inspect Cluster Cases in Registry →
+                          </Link>
+                        </div>
                       </div>
-                    </div>
-                  </Popup>
-                </Circle>
+                    </Popup>
+                  </Circle>
+                </React.Fragment>
               );
             });
         })()}

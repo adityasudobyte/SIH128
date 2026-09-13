@@ -534,8 +534,9 @@ function generateClinicalEvidence({ symptomsFlags, species, vaccinationStatus, p
 async function calculateOutbreakRisk({ latitude, longitude, district, disease, local_cases_reported = 1 }) {
   const canonical = canonicalizeDisease(disease || 'foot_and_mouth');
   const normalizedDisease = canonical.toLowerCase().replace(/\s+/g, '_');
-  const lat = Number(latitude) || (normalizedDisease.includes('howrah') ? 22.5958 : 18.5204);
-  const lng = Number(longitude) || (normalizedDisease.includes('howrah') ? 88.2636 : 73.8567);
+  const isHowrahDist = String(district || '').toLowerCase().includes('howrah');
+  const lat = Number(latitude) || (isHowrahDist ? 22.5958 : 18.5204);
+  const lng = Number(longitude) || (isHowrahDist ? 88.2636 : 73.8567);
   const cases = Number(local_cases_reported) || 1;
   const resolvedDistrict = district || (lat > 20 ? 'Howrah' : 'Pune');
 
@@ -562,6 +563,10 @@ async function calculateOutbreakRisk({ latitude, longitude, district, disease, l
         const data = await response.json();
         const minRadius = cases >= 3 ? 5 : 2;
         const apiRadius = data.metrics?.containment_radius_km !== undefined ? Number(data.metrics.containment_radius_km) : minRadius;
+        let effectiveAdvisory = data.advisory;
+        if (cases >= 3 && (!effectiveAdvisory || effectiveAdvisory.toLowerCase().includes('low current'))) {
+          effectiveAdvisory = `ACTIVE OUTBREAK: Strict 5 km animal movement prohibition & ring vaccination zone enforced across ${cases} sector premises.`;
+        }
         return {
           source: 'ml_service',
           geospatial_data: data.geospatial_data || { lat, lng },
@@ -576,7 +581,7 @@ async function calculateOutbreakRisk({ latitude, longitude, district, disease, l
             risk_zone: data.metrics?.risk_zone || (cases >= 3 ? 'Orange' : 'Yellow'),
             containment_radius_km: Math.max(apiRadius, minRadius)
           },
-          advisory: data.advisory || 'Initiate ring vaccination and active sector containment.'
+          advisory: effectiveAdvisory || 'Initiate ring vaccination and active sector containment.'
         };
       }
     } catch (err) {

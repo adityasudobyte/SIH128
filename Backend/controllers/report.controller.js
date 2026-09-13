@@ -115,26 +115,30 @@ exports.createReport = async (req, res, next) => {
       if (!reportDistrict && req.user.district) reportDistrict = req.user.district;
     }
 
-    if ((reportLat === undefined || reportLat === null) && (reportLng === undefined || reportLng === null)) {
-      const locKey = `${reportVillage || ''} ${reportBlock || ''} ${reportDistrict || ''}`.toLowerCase();
-      if (locKey.includes('khadakwasla') || locKey.includes('haveli')) {
-        reportLat = 18.4350;
-        reportLng = 73.7650;
-      } else if (locKey.includes('bally')) {
-        reportLat = 22.6500;
-        reportLng = 88.3400;
-      } else if (locKey.includes('howrah')) {
-        reportLat = 22.5958;
-        reportLng = 88.2636;
-      } else if (locKey.includes('baramati')) {
-        reportLat = 18.1519;
-        reportLng = 74.5778;
-      } else if (locKey.includes('daund')) {
-        reportLat = 18.4650;
-        reportLng = 74.5820;
-      } else if (locKey.includes('shirur')) {
-        reportLat = 18.8256;
-        reportLng = 74.3789;
+    if ((reportLat === undefined || reportLat === null || isNaN(Number(reportLat))) &&
+        (reportLng === undefined || reportLng === null || isNaN(Number(reportLng)))) {
+      const queryParts = [reportVillage, reportBlock, reportDistrict, 'India'].filter(Boolean).map(s => String(s).trim()).filter(Boolean);
+      if (queryParts.length > 1) {
+        try {
+          const q = encodeURIComponent(queryParts.join(', '));
+          const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=${q}`, {
+            headers: { 'User-Agent': 'PashuRaksha-DynamicGIS/2.0' },
+            signal: AbortSignal.timeout(3000)
+          });
+          if (geoRes.ok) {
+            const geoData = await geoRes.json();
+            if (Array.isArray(geoData) && geoData.length > 0 && geoData[0].lat && geoData[0].lon) {
+              reportLat = Number(Number(geoData[0].lat).toFixed(4));
+              reportLng = Number(Number(geoData[0].lon).toFixed(4));
+            }
+          }
+        } catch (geoErr) {
+          console.warn('[Dynamic Geocoding Notice]', geoErr.message);
+        }
+      }
+      if (reportLat === undefined || reportLat === null || isNaN(Number(reportLat))) {
+        reportLat = String(reportDistrict).toLowerCase().includes('howrah') ? 22.5958 : 18.5204;
+        reportLng = String(reportDistrict).toLowerCase().includes('howrah') ? 88.2636 : 73.8567;
       }
     }
 
