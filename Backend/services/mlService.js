@@ -1,8 +1,4 @@
-
-const ML_SERVICE_URL = process.env.ML_SERVICE_URL;
-if (!ML_SERVICE_URL) {
-  console.warn('[Config Warning] ML_SERVICE_URL is not defined in environment variables (.env). ML inference calls will fail over to offline mode.');
-}
+const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'https://livestock-ml-service.onrender.com';
 
 const SYMPTOM_MAP = {
   fever: 'fever',
@@ -234,7 +230,7 @@ async function analyzeSymptoms({
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000); 
+    const timeoutId = setTimeout(() => controller.abort(), 7000); 
 
     const response = await fetch(`${ML_SERVICE_URL}/analyze-symptoms`, {
       method: 'POST',

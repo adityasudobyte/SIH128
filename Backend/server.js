@@ -30,6 +30,7 @@ app.get('/api/health', async (req, res) => {
     const result = await db.query('SELECT NOW() AS current_time');
     res.status(200).json({
       status: 'healthy',
+      version: '2.5.1-lsd-live',
       message: 'PashuRaksha Backend is online and connected to Neon PostgreSQL',
       timestamp: result.rows[0].current_time
     });
