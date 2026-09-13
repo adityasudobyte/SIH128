@@ -13,6 +13,7 @@ const SYMPTOM_MAP = {
   limping: 'lameness',
   salivation: 'salivation',
   excessive_salivation: 'salivation',
+  drooling: 'salivation',
   skin_nodules: 'skin_nodules',
   skin_lesions: 'skin_nodules',
   lumps: 'skin_nodules',
@@ -265,17 +266,6 @@ async function analyzeSymptoms({
     let confCandidate = typeof mlResponse.prediction.confidence_score === 'number' 
       ? mlResponse.prediction.confidence_score 
       : 0.50;
-
-    // If the python model returned 'unknown' due to a strict threshold,
-    // but the underlying clinical model classified a high-consequence outbreak disease (LSD/FMD/Anthrax) with confidence >= 0.65:
-    if (diseaseCandidate === 'unknown' && mlResponse.prediction.clinical_model_class) {
-      const altClass = canonicalizeDisease(mlResponse.prediction.clinical_model_class);
-      const altConf = Number(mlResponse.prediction.clinical_model_confidence) || 0;
-      if (altConf >= 0.65 && (altClass === 'lumpy_skin_disease' || altClass === 'foot_and_mouth' || altClass === 'anthrax')) {
-        diseaseCandidate = altClass;
-        confCandidate = altConf;
-      }
-    }
 
     predictedDisease = canonicalizeDisease(diseaseCandidate);
     diseaseConfidence = confCandidate;
