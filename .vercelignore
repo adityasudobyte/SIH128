@@ -12,8 +12,10 @@ scratch/
 *.tmp
 *.bak
 *.csv
-PASHURAKSHA_*
-PashuRaksha*
+PASHURAKSHA_*.md
+PashuRaksha*.md
+PashuRaksha*.html
+PashuRaksha*.pdf
 generate_*.js
 PROJECT_CHANGES_AND_FEATURES.md
 bug_report*.md
