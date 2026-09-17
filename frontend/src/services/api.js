@@ -232,6 +232,7 @@ function normalizeReport(item, mlAnalysis = null) {
       phone: item.farmer_phone || '',
       farmSize: `${(item.animal_type || 'CATTLE').toUpperCase()} Unit`
     },
+    earTag: item.ear_tag || item.earTag || '',
     prediction: {
       disease: isUnknown ? 'Clinical Review Needed' : disease,
       diseaseCode: isUnknown ? 'REVW' : (item.predicted_disease || 'HEALTH').toUpperCase().slice(0, 4),
@@ -330,20 +331,25 @@ export const api = {
   },
 
   async submitReport(payload) {
+    clearApiCache();
     const body = {
-      animal_type: payload.animalType || 'cattle',
-      age_years: Number(payload.ageYears) || 3,
+      animal_type: payload.animal_type || payload.animalType || payload.species || 'cattle',
+      species: payload.species || payload.animal_type || payload.animalType || 'cattle',
+      ear_tag: payload.ear_tag || payload.earTag || '',
+      age_years: Number(payload.age_years || payload.ageYears) || 3.5,
       symptoms: payload.symptoms || [],
-      days_since_onset: Number(payload.daysSinceOnset) || 1,
-      vaccination_status: payload.vaccinationStatus || 'no',
-      lat: payload.location?.lat || payload.lat || 22.5958,
-      lng: payload.location?.lng || payload.lng || 88.2636,
-      village: payload.location?.village || payload.village || '',
-      block: payload.location?.block || payload.block || '',
-      taluka: payload.location?.block || payload.block || '',
-      district: payload.location?.district || payload.district || '',
-      photo_base64: payload.photoUrl && payload.photoUrl.startsWith('data:') ? payload.photoUrl : null,
-      photo_url: payload.photoUrl && !payload.photoUrl.startsWith('data:') ? payload.photoUrl : null
+      days_since_onset: Number(payload.days_since_onset || payload.daysSinceOnset) || 1,
+      vaccination_status: payload.vaccination_status || payload.vaccinationStatus || 'no',
+      lat: payload.latitude || payload.lat || payload.location?.lat || 18.5204,
+      lng: payload.longitude || payload.lng || payload.location?.lng || 73.8567,
+      village: payload.village || payload.location?.village || '',
+      block: payload.block || payload.location?.block || '',
+      taluka: payload.taluka || payload.block || payload.location?.block || '',
+      district: payload.district || payload.location?.district || '',
+      farmer_name: payload.farmer_name || payload.farmerName || '',
+      farmer_phone: payload.farmer_phone || payload.farmerPhone || '',
+      photo_base64: payload.photo_base64 || (payload.photoUrl && payload.photoUrl.startsWith('data:') ? payload.photoUrl : null),
+      photo_url: payload.photo_url || (payload.photoUrl && !payload.photoUrl.startsWith('data:') ? payload.photoUrl : null)
     };
 
     const res = await authFetch('/api/reports', {
@@ -356,6 +362,10 @@ export const api = {
       normalized.outbreakStatus = res.outbreak_status;
     }
     return normalized;
+  },
+
+  async createReport(payload) {
+    return this.submitReport(payload);
   },
 
   async getReports() {

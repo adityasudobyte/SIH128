@@ -120,10 +120,14 @@ function AppLayout() {
       {/* Main Scrollable Viewport */}
       <div
         id="app-main-scroller"
-        className="flex-1 min-w-0 h-full overflow-y-auto bg-transparent flex flex-col relative z-10"
+        className={`flex-1 min-w-0 h-full overflow-y-auto flex flex-col relative z-10 ${
+          isFarmerRoute ? 'bg-[#FAF7F0] text-slate-900' : 'bg-transparent'
+        }`}
       >
         <div className="relative z-40 shrink-0">
-          <Navbar darkMode={darkMode} onToggleTheme={() => setDarkMode((value) => !value)} />
+          {!isFarmerRoute && (
+            <Navbar darkMode={darkMode} onToggleTheme={() => setDarkMode((value) => !value)} />
+          )}
           
           {location.pathname === '/login' && (
             <div className="bg-amber-950/70 border-b border-amber-500/30 px-3 py-1 text-center text-[11px] font-mono text-amber-200/90 flex items-center justify-center gap-2">
@@ -228,8 +232,8 @@ function AppLayout() {
           </Routes>
         </main>
 
-        {/* Global Government Footer (Rendered on all pages except full-bleed Map) */}
-        {!isMapRoute && <Footer />}
+        {/* Global Government Footer (Rendered on all pages except full-bleed Map and Farmer Mobile) */}
+        {!isMapRoute && !isFarmerRoute && <Footer />}
       </div>
 
       {isFarmerRoute && !isLandingOrLogin && <FarmerBottomNav />}

@@ -6,7 +6,7 @@ export const translations = {
   en: {
     
     appTitle: "PashuRaksha (पशुरक्षा)",
-    appSubtitle: "National AI Animal Health & Epidemic Surveillance",
+    appSubtitle: "National AI Animal Health & Epidemic Surveillance Network",
     farmerPortal: "Farmer Portal",
     vetPortal: "Vet Officer Portal",
     switchMode: "Switch Mode",
@@ -36,7 +36,7 @@ export const translations = {
     telemetryEngineLive: "AI Tele-Triage Engine // Live",
     pillDifferentialTriage: "Automated Differential Triage",
     pillTelephonyDispatch: "Instant 1962 Telephony Dispatch",
-    pillInaphAttribution: "INAPH UID & Geo Attribution",
+    pillInaphAttribution: "PashuRaksha UID & Geo Attribution",
     animalType: "Animal Species",
     selectAnimal: "Select Species",
     cattle: "Cattle (गाय)",
@@ -190,7 +190,7 @@ export const translations = {
     searchHerdPlaceholder: "Search by Ear Tag ID or Name...",
     logVaccine: "Log Vaccine",
     deleteAnimalPrompt: "Are you sure you want to remove this animal from your registered herd?",
-    inaphTagLabel: "Bharat Pashudhan (INAPH) Ear Tag",
+    inaphTagLabel: "PashuRaksha 12-Digit Tag (पशुरक्षा टॅग)",
     tagHelper: "12 Digits (Luhn Verified)",
     verifiedUid: "Verified UID",
     initialVaccineRecord: "Initial Vaccine Record",
@@ -209,8 +209,8 @@ export const translations = {
   },
   mr: {
     
-    appTitle: "पशुस्वास्थ्य",
-    appSubtitle: "पशु रोग पाळत व नियंत्रण प्रणाली (महाराष्ट्र शासन)",
+    appTitle: "पशुरक्षा",
+    appSubtitle: "पशु रोग पाळत व संसर्ग नियंत्रण प्रणाली",
     farmerPortal: "शेतकरी पोर्टल",
     vetPortal: "पशुवैद्यकीय अधिकारी पोर्टल",
     switchMode: "मोड बदला",
@@ -240,7 +240,7 @@ export const translations = {
     telemetryEngineLive: "एआय टेलि-ट्रायज प्रणाली // सज्ज",
     pillDifferentialTriage: "स्वयंचलित एआय रोग निदान",
     pillTelephonyDispatch: "१९६२ थेट पशुवैद्यकीय संदेश",
-    pillInaphAttribution: "भारत पशुधन (INAPH) व जीपीएस जोडणी",
+    pillInaphAttribution: "पशुरक्षा टॅग व जीपीएस जोडणी",
     animalType: "जनावराचा प्रकार",
     selectAnimal: "प्रकार निवडा",
     cattle: "गाय (Cattle)",
@@ -389,7 +389,7 @@ export const translations = {
     searchHerdPlaceholder: "कानाचा टॅग किंवा नाव शोधा...",
     logVaccine: "लस नोंदवा",
     deleteAnimalPrompt: "तुम्हाला हे जनावर खरोखर काढून टाकायचे आहे का?",
-    inaphTagLabel: "भारत पशुधन (INAPH) कानाचा बिल्ला",
+    inaphTagLabel: "पशुरक्षा १२-अंकी कानाचा बिल्ला (Tag)",
     tagHelper: "१२ अंकी (प्रमाणित)",
     verifiedUid: "प्रमाणित युआयडी",
     initialVaccineRecord: "सुरुवातीची लस नोंद",
@@ -408,8 +408,8 @@ export const translations = {
   },
   hi: {
     
-    appTitle: "पशुस्वास्थ्य",
-    appSubtitle: "पशु रोग निगरानी एवं नियंत्रण प्रणाली (महाराष्ट्र सरकार)",
+    appTitle: "पशुरक्षा",
+    appSubtitle: "पशु रोग निगरानी एवं नियंत्रण प्रणाली",
     farmerPortal: "किसान पोर्टल",
     vetPortal: "पशु चिकित्सा अधिकारी पोर्टल",
     switchMode: "मोड बदलें",
@@ -439,7 +439,7 @@ export const translations = {
     telemetryEngineLive: "एआई टेली-ट्राइएज इंजन // लाइव",
     pillDifferentialTriage: "स्वचालित एआई रोग ट्राइएज",
     pillTelephonyDispatch: "१९६२ त्वरित पशु चिकित्सा अलर्ट",
-    pillInaphAttribution: "भारत पशुधन (INAPH) व जीपीएस संरेखण",
+    pillInaphAttribution: "पशुरक्षा टैग व जीपीएस संरेखण",
     animalType: "पशु का प्रकार",
     selectAnimal: "प्रकार चुनें",
     cattle: "गाय (Cattle)",
@@ -588,7 +588,7 @@ export const translations = {
     searchHerdPlaceholder: "कान का टैग या नाम खोजें...",
     logVaccine: "टीका दर्ज करें",
     deleteAnimalPrompt: "क्या आप वाकई इस पशु को अपनी रजिस्ट्री से हटाना चाहते हैं?",
-    inaphTagLabel: "भारत पशुधन (INAPH) कान का टैग",
+    inaphTagLabel: "पशुरक्षा १२-अंकीय कान का टैग",
     tagHelper: "12 अंक (प्रमाणित)",
     verifiedUid: "प्रमाणित यूआईडी",
     initialVaccineRecord: "प्रारंभिक टीकाकरण रिकॉर्ड",
@@ -624,7 +624,7 @@ export function LanguageProvider({ children }) {
   };
 
   return (
-    <LanguageContext.Provider value={{ lang, changeLanguage, t }}>
+    <LanguageContext.Provider value={{ lang, changeLanguage, setLang: changeLanguage, t }}>
       {children}
     </LanguageContext.Provider>
   );
