@@ -94,16 +94,16 @@ export default function FarmerTabs({ title = "PashuRaksha" }) {
         </div>
       </div>
 
-      {/* 5. Desktop Navigation Tabs (Visible on md+ screens only) */}
+      {/* 5. Desktop Navigation Tabs (Visible on md+ screens only - Centered) */}
       <div className="hidden md:block border-t border-slate-200 bg-slate-50">
-        <div className="max-w-4xl mx-auto px-4 flex items-center gap-6 h-12">
+        <div className="max-w-4xl mx-auto px-4 flex items-center justify-center gap-8 h-12">
           {desktopLinks.map(link => {
             const isActive = location.pathname === link.to;
             return (
               <NavLink
                 key={link.key}
                 to={link.to}
-                className={`text-sm font-bold border-b-2 py-3 px-1 transition ${
+                className={`text-sm font-bold border-b-2 py-3 px-3 transition cursor-pointer ${
                   isActive
                     ? 'border-[#15803D] text-[#15803D]'
                     : 'border-transparent text-slate-600 hover:text-slate-900'

@@ -4,7 +4,10 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import FarmerTabs from '../../components/FarmerTabs';
-import { CattleIcon, BuffaloIcon, GoatIcon, SheepIcon } from '../../components/AnimalIcons';
+import cattleImg from '../../assets/cattle.jpg';
+import buffaloImg from '../../assets/buffalo.jpg';
+import goatImg from '../../assets/goat.jpg';
+import sheepImg from '../../assets/sheep.jpg';
 
 export default function ReportForm() {
   const { lang } = useLanguage();
@@ -525,36 +528,37 @@ export default function ReportForm() {
             {/* 2x2 / 4-card Grid */}
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { id: 'cattle', name: lang === 'hi' ? 'गाय / गोवंश' : lang === 'mr' ? 'गाय / गोवंश' : 'Cow / Cattle', Icon: CattleIcon },
-                { id: 'buffalo', name: lang === 'hi' ? 'भैंस' : lang === 'mr' ? 'म्हैस' : 'Buffalo', Icon: BuffaloIcon },
-                { id: 'goat', name: lang === 'hi' ? 'बकरी' : lang === 'mr' ? 'शेळी' : 'Goat', Icon: GoatIcon },
-                { id: 'sheep', name: lang === 'hi' ? 'भेड़' : lang === 'mr' ? 'मेंढी' : 'Sheep', Icon: SheepIcon }
+                { id: 'cattle', name: lang === 'hi' ? 'गाय / गोवंश' : lang === 'mr' ? 'गाय / गोवंश' : 'Cow / Cattle', img: cattleImg },
+                { id: 'buffalo', name: lang === 'hi' ? 'भैंस' : lang === 'mr' ? 'म्हैस' : 'Buffalo', img: buffaloImg },
+                { id: 'goat', name: lang === 'hi' ? 'बकरी' : lang === 'mr' ? 'शेळी' : 'Goat', img: goatImg },
+                { id: 'sheep', name: lang === 'hi' ? 'भेड़' : lang === 'mr' ? 'मेंढी' : 'Sheep', img: sheepImg }
               ].map((animal) => {
                 const isSelected = animalType === animal.id;
-                const { Icon } = animal;
                 return (
                   <button
                     key={animal.id}
                     type="button"
                     onClick={() => handleSelectAnimal(animal.id)}
-                    className={`rounded-2xl p-3.5 flex flex-col items-center justify-center text-center transition-all cursor-pointer border relative shadow-xs ${
+                    className={`rounded-2xl p-3 flex flex-col items-center justify-center text-center transition-all cursor-pointer border relative shadow-xs ${
                       isSelected
-                        ? 'bg-[#15803D] text-white border-2 border-[#15803D] shadow-sm'
+                        ? 'bg-[#F0FDF4] border-2 border-[#15803D] shadow-sm'
                         : 'bg-white text-slate-900 border-slate-200 hover:border-slate-300 hover:bg-slate-50/50'
                     }`}
                   >
                     {isSelected && (
-                      <span className="absolute top-2 right-2 w-4 h-4 rounded-full bg-white text-[#15803D] flex items-center justify-center text-[10px] font-bold shadow-2xs">
+                      <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-[#15803D] text-white flex items-center justify-center text-[11px] font-bold shadow-2xs z-10">
                         ✓
                       </span>
                     )}
-                    <div className="w-14 h-11 flex items-center justify-center mb-2">
-                      <Icon
-                        className="w-full h-full object-contain transition-transform group-hover:scale-105"
-                        fill={isSelected ? '#ffffff' : '#1e293b'}
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden mb-2 border border-slate-200 shadow-2xs bg-slate-100 shrink-0">
+                      <img
+                        src={animal.img}
+                        alt={animal.name}
+                        className="w-full h-full object-cover object-center transition-transform hover:scale-105 duration-300"
+                        loading="eager"
                       />
                     </div>
-                    <div className={`text-xs sm:text-sm font-extrabold leading-tight ${isSelected ? 'text-white' : 'text-slate-900'}`}>
+                    <div className={`text-xs sm:text-sm font-extrabold leading-tight ${isSelected ? 'text-[#15803D]' : 'text-slate-900'}`}>
                       {animal.name}
                     </div>
                   </button>
