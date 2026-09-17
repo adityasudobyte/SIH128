@@ -58,8 +58,8 @@ export default function Dashboard() {
   }, []);
 
   const officerName = user?.name || 'Jurisdictional Veterinary Officer';
-  const assignedDistrict = user?.district || 'Pune';
-  const assignedBlock = user?.block || 'Purandhar';
+  const assignedDistrict = user?.district || 'Your District';
+  const assignedBlock = user?.block || 'Your Block';
   const activeSectorDistrict = reports.length > 0 && (reports[0].location?.district || reports[0].district)
     ? (reports[0].location?.district || reports[0].district)
     : assignedDistrict;
@@ -77,8 +77,8 @@ export default function Dashboard() {
   const redOutbreaks = activeOutbreaks.filter(o => Number(o.activeCases || o.casesCount || 0) >= 3);
   const orangeOutbreaks = activeOutbreaks.filter(o => Number(o.activeCases || o.casesCount || 0) < 3);
 
-  // Farm Holdings in the active outbreak sector (Baramati FMD: 3 farms)
-  const outbreakFarmHoldings = reports.filter(r => (r.prediction?.disease || '').toLowerCase().includes('foot')).length || 3;
+  // Farm Holdings in the active outbreak sector
+  const outbreakFarmHoldings = reports.filter(r => (r.prediction?.disease || '').toLowerCase().includes('foot')).length || 0;
 
   // Distinct Farm Holdings affected / under active surveillance
   const distinctFarms = new Set();
@@ -86,7 +86,7 @@ export default function Dashboard() {
     const key = r.reporterId || r.farmer?.id || r.farmer?.name || `${Number(r.location?.lat).toFixed(3)},${Number(r.location?.lng).toFixed(3)}`;
     if (key) distinctFarms.add(key);
   });
-  const totalFarmHoldings = distinctFarms.size || 5;
+  const totalFarmHoldings = distinctFarms.size || 0;
 
   // Samples in Lab / PCR Pipeline
   const pendingLabSamples = reports.filter(r => {
@@ -101,7 +101,7 @@ export default function Dashboard() {
     .map(c => c <= 1 ? c * 100 : c);
   const avgAiConfidence = validConfidences.length > 0
     ? Math.round(validConfidences.reduce((a, b) => a + b, 0) / validConfidences.length)
-    : 94;
+    : 0;
 
   const criticalReports = reports.filter(r => 
     (r.prediction?.urgency === 'critical' || r.prediction?.urgency === 'high') && !isCaseResolved(r)
@@ -469,11 +469,11 @@ export default function Dashboard() {
               <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
-              <span>Malegaon, Songaon & Kavthe Holdings</span>
+              <span>{(() => { const villages = [...new Set(reports.map(r => r.village || r.location?.village).filter(Boolean))]; return villages.length > 0 ? villages.slice(0, 3).join(', ') + ' Holdings' : 'Affected Holdings'; })()}</span>
             </div>
           </div>
           <div className="text-[10px] text-slate-400 dark:text-slate-500 pt-1 border-t border-slate-100 dark:border-emerald-950/40">
-            Baramati Biosecurity Cordon
+            {assignedBlock} Biosecurity Cordon
           </div>
         </div>
 
@@ -628,7 +628,7 @@ export default function Dashboard() {
                       <span className="text-[10px] text-slate-400 shrink-0 font-mono">{time}</span>
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {r.animalType || 'Livestock'} • Sector: {r.village || r.location?.village || r.location?.district || 'Purandhar'} (Confidence: <CountUp end={displayConf} />%)
+                      {r.animalType || 'Livestock'} • Sector: {r.village || r.location?.village || r.location?.district || 'Unknown'} (Confidence: <CountUp end={displayConf} />%)
                     </div>
                   </div>
                 </div>
@@ -742,7 +742,7 @@ export default function Dashboard() {
                 ? 'Satara'
                 : isAhmednagarSec
                   ? 'Ahmednagar'
-                  : 'Pune';
+                  : assignedDistrict;
 
             const sectorRingName = hasActiveRing
               ? `${sectorPrefix} Sector Ring Alpha (${primaryOb.diseaseName || primaryOb.disease_name || 'Epizootic'})`

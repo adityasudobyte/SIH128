@@ -502,7 +502,7 @@ export default function CaseTable() {
                       </td>
                       <td className="p-4 text-slate-600 dark:text-slate-400">
                         <div className="font-semibold text-slate-900 dark:text-white">{item.location?.village || item.village || 'Field Sector'}</div>
-                        <div className="text-[10px]">{item.location?.district || item.district || 'Purandhar'}</div>
+                        <div className="text-[10px]">{item.location?.district || item.district || '—'}</div>
                       </td>
                       <td className="p-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">

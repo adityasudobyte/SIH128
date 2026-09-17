@@ -451,8 +451,8 @@ export default function MapView() {
     return true;
   });
 
-  const assignedDistrict = user?.district || 'Pune';
-  const assignedBlock = user?.block || 'Haveli';
+  const assignedDistrict = user?.district || 'Your District';
+  const assignedBlock = user?.block || 'Your Block';
 
   const mySectorReports = reports.filter(r => {
     const d = String(r.location?.district || r.district || '').toLowerCase();

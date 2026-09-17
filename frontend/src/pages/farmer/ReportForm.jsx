@@ -18,41 +18,31 @@ export default function ReportForm() {
   // 1. Livestock Species
   const [animalType, setAnimalType] = useState('cattle');
   const [hasEarTag, setHasEarTag] = useState(true);
-  const [earTag, setEarTag] = useState('1002 9481 0293');
+  const [earTag, setEarTag] = useState('');
   const [ageYears, setAgeYears] = useState(3.5);
   const [vaccinationStatus, setVaccinationStatus] = useState('yes'); // 'yes', 'no', 'unsure'
   const [daysSinceOnset, setDaysSinceOnset] = useState(2);
 
-  const defaultTagMap = {
-    cattle: '1002 9481 0293',
-    buffalo: '1002 8840 1920',
-    goat: '1002 7712 4019',
-    sheep: '1002 6541 3320'
-  };
+  // No default tags — user enters their own INAPH tag
 
   const handleSelectAnimal = (animalId) => {
     setAnimalType(animalId);
-    if (hasEarTag) {
-      if (!earTag || Object.values(defaultTagMap).includes(earTag)) {
-        setEarTag(defaultTagMap[animalId] || '');
-      }
-    }
   };
 
   // 2. All 15 ML Server Symptoms (All visible simultaneously, clean single-language)
-  const [selectedSymptoms, setSelectedSymptoms] = useState(['fever', 'mouth_blisters']);
+  const [selectedSymptoms, setSelectedSymptoms] = useState([]);
 
   // 3. Photo & Lesion Capture
   const [photoPayload, setPhotoPayload] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
 
   // 4. Geolocation & Address
-  const [locationText, setLocationText] = useState('Pune, Maharashtra - GPS Locked');
-  const [farmerName, setFarmerName] = useState(() => user?.name || 'Tukaram Shinde');
-  const [farmerPhone, setFarmerPhone] = useState(() => user?.phone || '+91 98301 12235');
-  const [village, setVillage] = useState(() => user?.village || 'Uruli Kanchan');
-  const [block, setBlock] = useState(() => user?.block || 'Haveli');
-  const [district, setDistrict] = useState(() => user?.district || 'Pune');
+  const [locationText, setLocationText] = useState('Detecting location...');
+  const [farmerName, setFarmerName] = useState(() => user?.name || '');
+  const [farmerPhone, setFarmerPhone] = useState(() => user?.phone || '');
+  const [village, setVillage] = useState(() => user?.village || '');
+  const [block, setBlock] = useState(() => user?.block || '');
+  const [district, setDistrict] = useState(() => user?.district || '');
   const [lat, setLat] = useState(18.5204);
   const [lng, setLng] = useState(73.8567);
   const [geoDetecting, setGeoDetecting] = useState(false);
@@ -69,7 +59,7 @@ export default function ReportForm() {
       if (user.village) setVillage(user.village);
       if (user.block) setBlock(user.block);
       if (user.district) setDistrict(user.district);
-      setLocationText(`${user.village || 'Pune'}, ${user.district || 'Maharashtra'} - GPS Locked`);
+      setLocationText(`${user.village || user.district || 'Your Area'}, ${user.district || 'India'} - GPS Locked`);
       if (user.district?.toLowerCase() === 'howrah') {
         setLat(22.5958);
         setLng(88.2636);
@@ -111,7 +101,7 @@ export default function ReportForm() {
               if (autoV) setVillage(autoV);
               if (autoB) setBlock(autoB);
               if (autoD) setDistrict(autoD.replace(/\s+District$/i, ''));
-              setLocationText(`${autoV || autoB || 'Pune'}, ${autoD || 'Maharashtra'} - GPS Locked`);
+              setLocationText(`${autoV || autoB || 'Detected'}, ${autoD || 'India'} - GPS Locked`);
             }
           }
         } catch (revErr) {
@@ -259,11 +249,11 @@ export default function ReportForm() {
       days_since_onset: Number(daysSinceOnset) || 2,
       latitude: lat,
       longitude: lng,
-      village: village || "Uruli Kanchan",
-      block: block || "Haveli",
-      district: district || "Pune",
-      farmer_name: farmerName || "Tukaram Shinde",
-      farmer_phone: farmerPhone || "+91 98301 12235",
+      village: village || '',
+      block: block || '',
+      district: district || '',
+      farmer_name: farmerName || '',
+      farmer_phone: farmerPhone || '',
       photo_base64: photoPayload
     };
 
@@ -373,8 +363,8 @@ export default function ReportForm() {
             days_since_onset: daysSinceOnset,
             latitude: lat,
             longitude: lng,
-            village: village || "Uruli Kanchan",
-            district: district || "Pune",
+            village: village || '',
+            district: district || '',
             created_at: new Date().toISOString()
           },
           symptoms: selectedSymptoms,
@@ -913,7 +903,7 @@ export default function ReportForm() {
                     type="text"
                     value={farmerName}
                     onChange={(e) => setFarmerName(e.target.value)}
-                    placeholder="Tukaram Shinde"
+                    placeholder="Your Name / तुमचे नाव"
                     className="w-full bg-[#FAF7F0] border border-slate-300 rounded-lg p-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#15803D]"
                   />
                 </div>
@@ -952,7 +942,7 @@ export default function ReportForm() {
                     type="text"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="Pune"
+                    placeholder="District / जिल्हा"
                     className="w-full bg-[#FAF7F0] border border-slate-300 rounded-lg p-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#15803D]"
                   />
                 </div>

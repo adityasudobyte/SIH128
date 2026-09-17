@@ -185,7 +185,7 @@ export default function HerdLookup() {
                       </h2>
 
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        📍 {[herd.village, herd.block ? `Taluka ${herd.block}` : null, herd.district].filter(Boolean).join(', ') || 'Purandhar, Pune'} • 📞 <strong className="text-slate-800 dark:text-slate-200">{herd.phone || herd.ownerPhone || "On File"}</strong>
+                        📍 {[herd.village, herd.block ? `Taluka ${herd.block}` : null, herd.district].filter(Boolean).join(', ') || 'Location unavailable'} • 📞 <strong className="text-slate-800 dark:text-slate-200">{herd.phone || herd.ownerPhone || "On File"}</strong>
                       </p>
                     </div>
                   </div>

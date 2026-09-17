@@ -9,14 +9,14 @@ export default function ReportResult() {
   const navigate = useNavigate();
 
   const report = location.state?.report || {
-    id: 'CAS-8F92-2026',
-    predicted_disease: 'foot_and_mouth',
-    disease_confidence: 94,
-    predicted_urgency: 'critical',
-    district: 'Pune'
+    id: 'N/A',
+    predicted_disease: 'unknown',
+    disease_confidence: 0,
+    predicted_urgency: 'moderate',
+    district: ''
   };
 
-  const caseId = report.id || 'CAS-8F92-2026';
+  const caseId = report.id || 'N/A';
   const confidence = location.state?.confidence || report.disease_confidence || report.prediction?.confidence || 92;
   const earTag = location.state?.earTag || report.ear_tag || report.earTag || 'UNTAGGED';
   const isUntagged = !earTag || earTag === 'UNTAGGED' || String(earTag).toLowerCase().includes('untagged');
@@ -268,7 +268,7 @@ export default function ReportResult() {
         <div className="flex items-center justify-between text-xs font-bold text-slate-700 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-xs">
           <span>{lang === 'hi' ? 'केस टोकन' : lang === 'mr' ? 'केस टोकन' : 'Case Token'}: <span className="font-mono text-slate-900 font-extrabold">{caseId}</span></span>
           <span className="text-[11px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md font-bold">
-            {report.district || 'Pune'} Sector
+            {report.district || 'Your District'} Sector
           </span>
         </div>
 

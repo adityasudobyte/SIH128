@@ -269,7 +269,7 @@ export default function MyReports() {
               symptoms: Array.isArray(rep.symptoms) && rep.symptoms.length > 0
                 ? rep.symptoms
                 : ['fever', 'mouth_blisters', 'salivation'],
-              assignedVetName: isPending ? null : (rep.assignedVetName || rep.attending_vet || (hasDoctorNotes ? 'Dr. R. Kulkarni (MVSc)' : null)),
+              assignedVetName: isPending ? null : (rep.assignedVetName || rep.attending_vet || (hasDoctorNotes ? 'Assigned Vet' : null)),
               vetNotes: isPending ? null : cleanNotes,
               generalAdvisory: getDynamicAdvisory(disease, lang),
               prescriptions: isPending ? null : getStandardPrescriptionForDisease(disease)
@@ -310,8 +310,10 @@ export default function MyReports() {
         localReports.forEach(addUnique);
         // 2. Live backend API reports
         formattedLive.forEach(addUnique);
-        // 3. Baseline historical records
-        baselineReports.forEach(addUnique);
+        // 3. Baseline historical records (only as demo fallback if farmer has no reports)
+        if (combined.length === 0) {
+          baselineReports.forEach(addUnique);
+        }
 
         // STRICT SORTING: Active cases first, resolved cases strictly at bottom, newest first within each group
         const sorted = combined.sort((a, b) => {
@@ -494,7 +496,7 @@ export default function MyReports() {
 
       {/* Main Content Area */}
       <main className="max-w-md mx-auto px-4 py-3.5 space-y-4">
-        {/* Profile Card strictly matching designs/06_farmer_reports.jpg */}
+        {/* Profile Card dynamically rendered from authenticated session */}
         <div className="bg-white rounded-2xl p-4 border border-[#E5E0D8] shadow-xs space-y-2.5">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
@@ -504,7 +506,7 @@ export default function MyReports() {
               <div>
                 <div className="flex items-center gap-1.5">
                   <h2 className="text-base font-bold text-slate-900 leading-tight">
-                    {lang === 'hi' ? 'तुकाराम शिंदे' : lang === 'mr' ? 'तुकाराम शिंदे' : 'Tukaram Shinde'}
+                    {user?.name || (lang === 'hi' ? 'पशुपालक सदस्य' : lang === 'mr' ? 'पशुपालक सदस्य' : 'Livestock Farmer')}
                   </h2>
                   <span className="bg-[#15803D] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
                     {lang === 'hi' ? 'पशुपालक' : lang === 'mr' ? 'पशुपालक' : 'Livestock Farmer'}
@@ -512,7 +514,7 @@ export default function MyReports() {
                   <span className="text-emerald-600 text-xs">✓</span>
                 </div>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Baramati, Pune, Maharashtra
+                  {[user?.village, user?.block, user?.district].filter(Boolean).join(', ') || 'Location not set'}
                 </p>
               </div>
             </div>
@@ -522,7 +524,7 @@ export default function MyReports() {
             <div className="flex items-center gap-1 text-slate-700">
               <span>{lang === 'hi' ? 'पशु आधार आईडी:' : lang === 'mr' ? 'पशु आधार आयडी:' : 'Pashu Aadhaar ID:'}</span>
               <span className="bg-slate-900 text-white font-mono font-bold px-1.5 py-0.5 rounded text-[11px]">
-                PA-PUN-99214
+                {user?.id ? `PA-${String(user.district || 'MH').slice(0, 3).toUpperCase()}-${String(user.id).padStart(5, '0')}` : 'PA-MH-00001'}
               </span>
             </div>
             <span className="text-emerald-700 text-[11px] font-bold flex items-center gap-0.5">
@@ -760,7 +762,7 @@ export default function MyReports() {
                         </span>
                       </span>
                       <span className="text-[10px] bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full text-[#15803D] font-bold">
-                        {report.assignedVetName || "Dr. R. Kulkarni (MVSc)"}
+                        {report.assignedVetName || "Assigned Veterinarian"}
                       </span>
                     </div>
                     {/* Direct text, clean without inverted commas, preserving line breaks for multi-line dosages & messages */}
@@ -1025,7 +1027,7 @@ export default function MyReports() {
                   {/* Attending Doctor Sign-off */}
                   <div className="border-t pt-3 flex items-center justify-between text-xs text-slate-700">
                     <div>
-                      <span className="block font-bold text-slate-900">{selectedCase.assignedVetName || "Dr. R. Kulkarni (MVSc)"}</span>
+                      <span className="block font-bold text-slate-900">{selectedCase.assignedVetName || "Assigned Veterinarian"}</span>
                       <span className="text-[10px] text-slate-500">Registered Veterinary Practitioner (VCI Reg: MH-8841)</span>
                     </div>
                     <div className="text-right">

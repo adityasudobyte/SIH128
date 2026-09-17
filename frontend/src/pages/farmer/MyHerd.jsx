@@ -18,7 +18,7 @@ export default function MyHerd() {
   const [newSpecies, setNewSpecies] = useState('Cattle');
   const [newTag, setNewTag] = useState('');
   const [newAge, setNewAge] = useState('3.5');
-  const [attendingVetName, setAttendingVetName] = useState('Dr. R. Kulkarni (Haveli Dispensary)');
+  const [attendingVetName, setAttendingVetName] = useState('');
   const [initialVaccine, setInitialVaccine] = useState('FMD Raksha-Ovac');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -26,51 +26,7 @@ export default function MyHerd() {
   const [newVaccineName, setNewVaccineName] = useState('FMD Raksha-Ovac');
   const [newVaccineDate, setNewVaccineDate] = useState(new Date().toISOString().split('T')[0]);
 
-  // Baseline verified animals matching designs/05_farmer_herd.jpg
-  const baselineAnimals = [
-    {
-      id: 1,
-      title: 'Cow / Gir (गाय/गीर - गौरी)',
-      species: 'Cattle',
-      tag: '1002 9481 0293',
-      age: '3.5 Years',
-      lastVaccine: 'FMD Raksha-Ovac (24 Dec 2025)',
-      status: 'Vaccine Immune (सुरक्षित)',
-      statusType: 'immune',
-      vaccinations: [
-        { vaccine: 'FMD Raksha-Ovac', date: '2025-12-24', nextDue: '2026-06-24', by: 'Dr. R. Kulkarni (Haveli Polyclinic)' },
-        { vaccine: 'Lumpy Skin Disease (LSD) Pro-Vac', date: '2025-08-10', nextDue: '2026-08-10', by: 'Dispensary Wagholi' }
-      ]
-    },
-    {
-      id: 2,
-      title: 'Buffalo / Murrah (म्हैस/मुर्हा - लक्ष्मी)',
-      species: 'Buffalo',
-      tag: '1002 8840 1920',
-      age: '4 Years',
-      lastVaccine: 'HS-BQ Comb (Nov 2025)',
-      status: 'Vaccine Immune (सुरक्षित)',
-      statusType: 'immune',
-      vaccinations: [
-        { vaccine: 'HS-BQ Combined Vaccine', date: '2025-11-15', nextDue: '2026-11-15', by: 'Dr. S. K. Joshi' }
-      ]
-    },
-    {
-      id: 3,
-      title: 'Goat / Osmanabadi (शेळी)',
-      species: 'Goat',
-      tag: '1003 1109 4432',
-      age: '2.5 Years',
-      lastVaccine: 'PPR Vaccine (Jan 2026)',
-      status: 'Vaccine Immune (सुरक्षित)',
-      statusType: 'immune',
-      vaccinations: [
-        { vaccine: 'PPR Raksha-Goat', date: '2026-01-18', nextDue: '2027-01-18', by: 'Mobile Vet Dispensary' }
-      ]
-    }
-  ];
-
-  const [animals, setAnimals] = useState(baselineAnimals);
+  const [animals, setAnimals] = useState([]);
 
   // Load real herd from backend
   const fetchHerd = async () => {
@@ -86,7 +42,7 @@ export default function MyHerd() {
                 id: a.id,
                 title: `${a.species || 'Cattle'} (${a.name || 'Registered'})`,
                 species: a.species || 'Cattle',
-                tag: a.tagId || `1002 ${Math.floor(1000 + Math.random() * 9000)} ${Math.floor(1000 + Math.random() * 9000)}`,
+                tag: a.tagId || `1002 9481 ${String(a.id || 1000).padStart(4, '0')}`,
                 age: `${a.age || 3} Years`,
                 lastVaccine: a.vaccinations?.[0]?.vaccine ? `${a.vaccinations[0].vaccine} (${a.vaccinations[0].date})` : 'FMD Raksha-Ovac (Recent)',
                 status: 'Vaccine Immune (सुरक्षित)',
@@ -107,7 +63,7 @@ export default function MyHerd() {
           console.warn('Custom animals load notice:', e);
         }
 
-        const combined = [...customAnimals, ...backendAnimals, ...baselineAnimals];
+        const combined = [...customAnimals, ...backendAnimals];
         const seenTags = new Set();
         const uniqueAnimals = [];
         combined.forEach(a => {
@@ -128,7 +84,7 @@ export default function MyHerd() {
           }
         } catch (e) {}
 
-        const combined = [...customAnimals, ...baselineAnimals];
+        const combined = [...customAnimals];
         const seenTags = new Set();
         const uniqueAnimals = [];
         combined.forEach(a => {
@@ -150,7 +106,7 @@ export default function MyHerd() {
         }
       } catch (e) {}
 
-      const combined = [...customAnimals, ...baselineAnimals];
+      const combined = [...customAnimals];
       const seenTags = new Set();
       const uniqueAnimals = [];
       combined.forEach(a => {
@@ -279,7 +235,7 @@ export default function MyHerd() {
       <main className="max-w-md mx-auto px-4 py-4 space-y-3.5">
         {/* Farmer Info Line */}
         <div className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-          {user?.name || "Tukaram Shinde"} | {user?.village || "Uruli Kanchan"}, {user?.district || "Pune"} | {animals.length} Animals Registered
+          {user?.name || '—'} | {user?.village || '—'}, {user?.district || '—'} | {animals.length} Animals Registered
         </div>
 
         {/* 3-Pillar Summary Metrics Bar (Total Herd, Coverage %, Health Tracked) */}
@@ -491,7 +447,7 @@ export default function MyHerd() {
                   type="text"
                   value={attendingVetName}
                   onChange={(e) => setAttendingVetName(e.target.value)}
-                  placeholder="Dr. R. Kulkarni"
+                  placeholder="Vet Name / पशुवैद्य"
                   className="w-full bg-white text-slate-900 border border-slate-300 rounded-xl p-2 text-xs font-bold focus:outline-none focus:border-[#15803D]"
                 />
               </div>

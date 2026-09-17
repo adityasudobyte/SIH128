@@ -215,8 +215,8 @@ async function analyzeSymptoms({
 
   const payload = {
     species: normalizedSpecies,
-    age_years: Number(age_years) || 3,
-    days_since_onset: Number(days_since_onset) || 1,
+    age_years: Math.round(Number(age_years)) || 3,
+    days_since_onset: Math.round(Number(days_since_onset)) || 1,
     vaccination_status: mlVaccination,
     ...symptomFlags,
     vision_prediction: vision_prediction || null,
