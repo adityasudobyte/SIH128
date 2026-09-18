@@ -317,8 +317,7 @@ export default function Dashboard() {
     if (analyticsSearch.trim()) {
       const q = analyticsSearch.toLowerCase().trim();
       const compactQ = q.replace(/[\s-_]/g, '');
-      const fallbackTag = r.dbId ? String(100294800000 + Number(r.dbId)) : String(100294810290 + (Number(r.id) || idx || 0));
-      const rawTag = String(r.earTag || r.inaphTag || r.tagId || fallbackTag).toLowerCase();
+      const rawTag = String(r.earTag || r.inaphTag || r.tagId || '').toLowerCase();
       const compactTag = rawTag.replace(/[\s-_]/g, '');
       const tagMatch = rawTag.includes(q) || compactTag.includes(compactQ) || rawTag.includes(compactQ);
       const vil = (r.location?.village || r.village || '').toLowerCase();
@@ -825,7 +824,7 @@ export default function Dashboard() {
                 const isResolved = s.includes('resolved') || s.includes('treated');
                 const urgency = (r.prediction?.urgency || r.urgency || 'critical').toLowerCase();
                 const disease = r.prediction?.disease || r.diseaseName || 'Epizootic Disease';
-                const tag = r.inaphTag || r.tagId || (r.dbId ? String(100294800000 + Number(r.dbId)) : `1002 9481 029${idx}`);
+                const tag = r.earTag || r.inaphTag || r.tagId || 'UNTAGGED';
 
                 return (
                   <Marker

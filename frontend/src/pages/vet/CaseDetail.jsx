@@ -397,7 +397,11 @@ export default function CaseDetail() {
   const { prediction } = report;
   const currentStageIndex = getStageIndex(report.rawStatus || report.status);
   const labResult = (report.labResult || 'pending').toLowerCase();
-  const rawTag = report.inaphTag || report.tagId || `1002 ${String(report.id || 1000).padStart(8, '0')}`;
+  const rawTagValue = String(report.earTag || report.ear_tag || report.inaphTag || report.tagId || '').trim();
+  const isUntagged = !rawTagValue || rawTagValue.toUpperCase() === 'UNTAGGED';
+  const rawTag = isUntagged
+    ? 'UNTAGGED'
+    : rawTagValue.replace(/\s+/g, '').replace(/(\d{4})(\d{4})(\d{4})/, '$1 $2 $3');
 
   const caseLat = Number(report.location?.lat) || Number(report.latitude) || (report.location?.district?.toLowerCase().includes('howrah') ? 22.5958 : 18.3975);
   const caseLng = Number(report.location?.lng) || Number(report.longitude) || (report.location?.district?.toLowerCase().includes('howrah') ? 88.2636 : 74.0970);
@@ -904,17 +908,19 @@ export default function CaseDetail() {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="text-[10px] uppercase font-bold text-slate-500">12-Digit INAPH Ear Tag</div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-base font-black text-slate-900">
-                      {rawTag}
+                    <span className={`font-mono ${isUntagged ? 'text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg' : 'text-base font-black text-slate-900'}`}>
+                      {isUntagged ? '⚠️ UNTAGGED (No Ear Tag Attached)' : `🏷️ ${rawTag}`}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyTag(rawTag)}
-                      className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
-                      title="Copy INAPH Ear Tag"
-                    >
-                      {copiedTag ? "✓ Copied" : "📋 Copy"}
-                    </button>
+                    {!isUntagged && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopyTag(rawTag)}
+                        className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
+                        title="Copy INAPH Ear Tag"
+                      >
+                        {copiedTag ? "✓ Copied" : "📋 Copy"}
+                      </button>
+                    )}
                   </div>
                   <div className="text-xs text-slate-600">
                     Owner: <strong className="text-slate-900">{report.farmer?.name || "Dnyaneshwar Shinde (Wagholi Dairy Farm)"}</strong>, {report.location?.village || report.village || "Wagholi"}

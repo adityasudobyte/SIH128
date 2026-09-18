@@ -18,8 +18,11 @@ export default function ReportResult() {
 
   const caseId = report.id || 'N/A';
   const confidence = location.state?.confidence || report.disease_confidence || report.prediction?.confidence || 92;
-  const earTag = location.state?.earTag || report.ear_tag || report.earTag || 'UNTAGGED';
-  const isUntagged = !earTag || earTag === 'UNTAGGED' || String(earTag).toLowerCase().includes('untagged');
+  const rawEarTag = location.state?.earTag || report.ear_tag || report.earTag || 'UNTAGGED';
+  const isUntagged = !rawEarTag || rawEarTag === 'UNTAGGED' || String(rawEarTag).toLowerCase().includes('untagged');
+  const earTag = isUntagged
+    ? 'UNTAGGED'
+    : String(rawEarTag).replace(/\s+/g, '').replace(/(\d{4})(\d{4})(\d{4})/, '$1 $2 $3');
   const animalType = location.state?.animalType || report.animal_type || report.species || 'cattle';
   const vaccinationStatus = location.state?.vaccinationStatus || report.vaccination_status || report.vaccinationStatus || 'yes';
   const daysSinceOnset = location.state?.daysSinceOnset || report.days_since_onset || report.daysSinceOnset || 2;

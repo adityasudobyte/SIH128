@@ -22,6 +22,7 @@ const Report = {
     herd_id,
     animal_id,
     animal_type,
+    ear_tag = null,
     symptoms,
     age_years = null,
     days_since_onset,
@@ -63,24 +64,28 @@ const Report = {
       ? Number(age_years)
       : null;
 
+    const cleanEarTag = (ear_tag && typeof ear_tag === 'string' && ear_tag.trim().length > 0 && ear_tag.trim().toUpperCase() !== 'UNTAGGED')
+      ? ear_tag.trim()
+      : null;
+
     let queryText;
     let params;
 
     if (latitude !== undefined && longitude !== undefined && latitude !== null && longitude !== null) {
       queryText = `
         INSERT INTO reports (
-          reporter_id, herd_id, animal_id, animal_type, symptoms,
+          reporter_id, herd_id, animal_id, animal_type, ear_tag, symptoms,
           age_years, days_since_onset, vaccination_status, onset_date, location,
           village, block, district, photo_url, predicted_disease,
           disease_confidence, predicted_urgency, status, vet_notes, created_at
         )
         VALUES (
-          $1, $2, $3, $4, $5,
-          $6, $7, $8, $9, ST_SetSRID(ST_MakePoint($10, $11), 4326),
-          $12, $13, $14, $15, $16,
-          $17, $18, $19, $20, NOW()
+          $1, $2, $3, $4, $5, $6,
+          $7, $8, $9, $10, ST_SetSRID(ST_MakePoint($11, $12), 4326),
+          $13, $14, $15, $16, $17,
+          $18, $19, $20, $21, NOW()
         )
-        RETURNING id, reporter_id, herd_id, animal_id, animal_type, symptoms,
+        RETURNING id, reporter_id, herd_id, animal_id, animal_type, ear_tag, symptoms,
                   age_years, days_since_onset, vaccination_status, onset_date,
                   ST_Y(location::geometry) AS latitude, ST_X(location::geometry) AS longitude,
                   village, block, district, photo_url, predicted_disease,
@@ -91,6 +96,7 @@ const Report = {
         herd_id || null,
         animal_id || null,
         animal_type,
+        cleanEarTag,
         symptomsArray,
         cleanAgeYears,
         days_since_onset || null,
@@ -111,18 +117,18 @@ const Report = {
     } else {
       queryText = `
         INSERT INTO reports (
-          reporter_id, herd_id, animal_id, animal_type, symptoms,
+          reporter_id, herd_id, animal_id, animal_type, ear_tag, symptoms,
           age_years, days_since_onset, vaccination_status, onset_date,
           village, block, district, photo_url, predicted_disease,
           disease_confidence, predicted_urgency, status, vet_notes, created_at
         )
         VALUES (
-          $1, $2, $3, $4, $5,
-          $6, $7, $8, $9,
-          $10, $11, $12, $13, $14,
-          $15, $16, $17, $18, NOW()
+          $1, $2, $3, $4, $5, $6,
+          $7, $8, $9, $10,
+          $11, $12, $13, $14, $15,
+          $16, $17, $18, $19, NOW()
         )
-        RETURNING id, reporter_id, herd_id, animal_id, animal_type, symptoms,
+        RETURNING id, reporter_id, herd_id, animal_id, animal_type, ear_tag, symptoms,
                   age_years, days_since_onset, vaccination_status, onset_date,
                   NULL AS latitude, NULL AS longitude,
                   village, block, district, photo_url, predicted_disease,
@@ -133,6 +139,7 @@ const Report = {
         herd_id || null,
         animal_id || null,
         animal_type,
+        cleanEarTag,
         symptomsArray,
         cleanAgeYears,
         days_since_onset || null,
@@ -156,7 +163,10 @@ const Report = {
 
   async findAll({ reporter_id, herd_id, animal_id, status, district, disease, limit = 50, offset = 0 } = {}) {
     let queryText = `
-      SELECT r.id, r.reporter_id, r.herd_id, r.animal_id, r.animal_type, r.symptoms,
+      SELECT r.id, r.reporter_id, r.herd_id, r.animal_id, r.animal_type,
+             COALESCE(r.ear_tag, a.tag_id) AS ear_tag,
+             COALESCE(r.ear_tag, a.tag_id) AS animal_tag,
+             r.symptoms,
              r.age_years, r.days_since_onset, r.vaccination_status, r.onset_date,
              ST_Y(r.location::geometry) AS latitude, ST_X(r.location::geometry) AS longitude,
              r.village, r.block, r.district, r.photo_url, r.predicted_disease,
@@ -172,6 +182,7 @@ const Report = {
              u_ref.name AS referred_by_name,
              u_ent.name AS entered_by_name
       FROM reports r
+      LEFT JOIN animals a ON r.animal_id = a.id
       LEFT JOIN users u ON r.reporter_id = u.id
       LEFT JOIN users u_vet ON r.assigned_vet_id = u_vet.id
       LEFT JOIN users u_col ON r.collected_by_id = u_col.id
@@ -219,7 +230,10 @@ const Report = {
 
   async findById(id) {
     const queryText = `
-      SELECT r.id, r.reporter_id, r.herd_id, r.animal_id, r.animal_type, r.symptoms,
+      SELECT r.id, r.reporter_id, r.herd_id, r.animal_id, r.animal_type,
+             COALESCE(r.ear_tag, a.tag_id) AS ear_tag,
+             COALESCE(r.ear_tag, a.tag_id) AS animal_tag,
+             r.symptoms,
              r.age_years, r.days_since_onset, r.vaccination_status, r.onset_date,
              ST_Y(r.location::geometry) AS latitude, ST_X(r.location::geometry) AS longitude,
              r.village, r.block, r.district, r.photo_url, r.predicted_disease,
@@ -229,7 +243,7 @@ const Report = {
              r.collection_date, r.collected_by_id, r.lab_name, r.referral_number,
              r.referral_date, r.referred_by_id, r.result_date, r.entered_by_id,
              r.result_notes,
-             a.tag_id AS animal_tag, a.species AS animal_species,
+             a.tag_id AS db_animal_tag, a.species AS animal_species,
              h.animal_count AS herd_size,
              u.name AS farmer_name, u.phone AS farmer_phone,
              u_vet.name AS assigned_vet_name, u_vet.phone AS assigned_vet_phone,

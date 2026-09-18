@@ -281,8 +281,12 @@ export default function MyReports() {
               ? (mlAdv[lang] || mlAdv.en || getDynamicAdvisory(disease, lang))
               : (typeof mlAdv === 'string' ? mlAdv : getDynamicAdvisory(disease, lang));
 
+            const displayId = (rep.id && String(rep.id).startsWith('MH-'))
+              ? rep.id
+              : `MH-2026-REP-${String(rep.dbId || rep.id || (idx + 1)).padStart(4, '0')}`;
+
             return {
-              id: `CAS-${String(rep.dbId || rep.id || (idx + 1)).padStart(4, '0')}-2026`,
+              id: displayId,
               dbId: rep.dbId || rep.id,
               createdAt: rep.createdAt || rep.created_at || new Date().toISOString(),
               dateStr,
@@ -296,7 +300,9 @@ export default function MyReports() {
               daysSinceOnset: rep.days_since_onset || rep.daysSinceOnset || 2,
               symptoms: Array.isArray(rep.symptoms) && rep.symptoms.length > 0
                 ? rep.symptoms
-                : ['fever'],
+                : [],
+              photoUrl: rep.photoUrl || rep.photo_url || null,
+              photo_url: rep.photoUrl || rep.photo_url || null,
               assignedVetName: isPending ? null : (rep.assignedVetName || rep.attending_vet || (hasDoctorNotes ? 'Assigned Vet' : null)),
               vetNotes: isPending ? null : cleanNotes,
               generalAdvisory: dynamicAdv,
@@ -305,42 +311,22 @@ export default function MyReports() {
           });
         }
 
-        // Load locally submitted cases from browser storage (ensuring instant visibility of fresh reports)
-        let localReports = [];
+        // Clear any old fake localStorage reports so stale fallbacks are never rendered
         try {
           const rawLocal = localStorage.getItem('pashu_farmer_reports');
           if (rawLocal) {
-            const parsedLocal = JSON.parse(rawLocal);
-            if (Array.isArray(parsedLocal)) {
-              localReports = parsedLocal.map(lr => ({
-                ...lr,
-                generalAdvisory: lr.generalAdvisory || getDynamicAdvisory(lr.disease, lang)
-              }));
-            }
+            localStorage.removeItem('pashu_farmer_reports');
           }
-        } catch (e) {
-          console.warn('Local reports read error:', e);
+        } catch {
+          // ignore
         }
 
-        // Combine all data sources so previous history is NEVER lost
-        const combined = [];
-        const seenKeys = new Set();
-        const addUnique = (item) => {
-          if (!item) return;
-          const key = String(item.dbId || item.id);
-          if (!seenKeys.has(key)) {
-            seenKeys.add(key);
-            combined.push(item);
-          }
-        };
-
-        // 1. Fresh user submitted reports
-        localReports.forEach(addUnique);
-        // 2. Live backend API reports
-        formattedLive.forEach(addUnique);
-        // 3. Baseline historical records (only as demo fallback if farmer has no reports)
-        if (combined.length === 0) {
-          baselineReports.forEach(addUnique);
+        // Live backend reports are the single source of truth
+        let combined = [];
+        if (formattedLive.length > 0) {
+          combined = formattedLive;
+        } else {
+          combined = baselineReports;
         }
 
         // STRICT SORTING: Active cases first, resolved cases strictly at bottom, newest first within each group

@@ -215,40 +215,9 @@ export default function ReportForm() {
         ? dynamicAdvisory 
         : (mlReasons.length > 0 ? mlReasons.join('; ') : 'AI ML Microservice analysis completed.');
 
-      // Save report to browser storage directly with ML microservice output
-      try {
-        const stored = localStorage.getItem('pashu_farmer_reports');
-        const existing = stored ? JSON.parse(stored) : [];
-        const localCase = {
-          id: `CAS-${reportData?.id || randomCaseNum}-2026`,
-          dbId: reportData?.id || randomCaseNum,
-          createdAt: new Date().toISOString(),
-          dateStr: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST',
-          animalType: animalType === 'buffalo' ? 'Murrah Buffalo' : animalType === 'goat' ? 'Osmanabadi Goat' : animalType === 'sheep' ? 'Deccani Sheep' : 'Gir Cow',
-          species: animalType,
-          earTag: safeTag,
-          ageYears: Number(ageYears) || 3.5,
-          daysSinceOnset: Number(daysSinceOnset) || 2,
-          symptoms: selectedSymptoms,
-          vaccinationStatus,
-          disease: actualDisease,
-          urgency: actualUrgency,
-          confidence: actualConfidence,
-          rationale: rationaleText,
-          isActive: true,
-          rawStatus: 'pending',
-          assignedVetName: null,
-          vetNotes: null,
-          generalAdvisory: dynamicAdvisory,
-          prescriptions: null,
-          mlAnalysis: mlData,
-          photoUrl: reportData?.photo_url || photoPayload || null,
-          photo_url: reportData?.photo_url || photoPayload || null
-        };
-        localStorage.setItem('pashu_farmer_reports', JSON.stringify([localCase, ...existing.filter(e => e.id !== localCase.id)]));
-      } catch (err) {
-        console.warn('LocalStorage save notice:', err);
-      }
+      const officialCaseToken = (reportData?.id && String(reportData.id).startsWith('MH-'))
+        ? reportData.id
+        : `MH-2026-REP-${String(reportData?.id || randomCaseNum).padStart(4, '0')}`;
 
       navigate('/report-result', {
         state: {
@@ -259,7 +228,9 @@ export default function ReportForm() {
             disease_confidence: actualConfidence,
             symptoms: selectedSymptoms,
             rationale: rationaleText,
-            id: reportData?.id || newCaseId,
+            id: officialCaseToken,
+            ear_tag: safeTag,
+            earTag: safeTag,
             photo_url: reportData?.photo_url || photoPayload || null,
             photoUrl: reportData?.photo_url || photoPayload || null
           },

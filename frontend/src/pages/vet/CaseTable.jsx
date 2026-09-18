@@ -197,8 +197,7 @@ export default function CaseTable() {
 
     const idMatch = String(item.id || '').toLowerCase().includes(cleanQ) || String(item.dbId || '').includes(cleanQ);
 
-    const fallbackTag = item.dbId ? String(100294800000 + Number(item.dbId)) : String(100294810290 + (Number(item.id) || idx || 0));
-    const rawTag = String(item.earTag || item.inaphTag || item.tagId || fallbackTag).toLowerCase();
+    const rawTag = String(item.earTag || item.inaphTag || item.tagId || '').toLowerCase();
     const compactTag = rawTag.replace(/[\s-_]/g, '');
     const tagMatch = rawTag.includes(cleanQ) || compactTag.includes(compactQ) || rawTag.includes(compactQ);
 
@@ -880,8 +879,11 @@ export default function CaseTable() {
                                      (clusterExpanded && isClusterMatch);
                   const isMyCase = user && (Number(item.assignedVetId) === Number(user.id) || (item.assignedVetName && user.name && item.assignedVetName.toLowerCase().includes(user.name.toLowerCase())));
                   
-                  const rawTag = String(item.earTag || item.inaphTag || item.tagId || (item.dbId ? 100294800000 + Number(item.dbId) : 100294810290 + idx));
-                  const tag = rawTag.replace(/\s+/g, '').replace(/(\d{4})(\d{4})(\d{4})/, '$1 $2 $3');
+                  const rawTag = String(item.earTag || item.inaphTag || item.tagId || '').trim();
+                  const isUntagged = !rawTag || rawTag.toUpperCase() === 'UNTAGGED';
+                  const tag = isUntagged
+                    ? 'UNTAGGED'
+                    : rawTag.replace(/\s+/g, '').replace(/(\d{4})(\d{4})(\d{4})/, '$1 $2 $3');
                   const disease = item.prediction?.disease || item.diseaseName || 'Foot & Mouth Disease';
                   const urgency = (item.prediction?.urgency || 'critical').toLowerCase();
                   const confidence = item.prediction?.confidence 
@@ -913,16 +915,22 @@ export default function CaseTable() {
                           #{item.id}
                         </div>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className="font-mono text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                            🏷️ {tag}
+                          <span className={`font-mono text-[11px] font-medium px-1.5 py-0.5 rounded border ${
+                            isUntagged 
+                              ? 'text-amber-700 bg-amber-50 border-amber-200 font-semibold' 
+                              : 'text-slate-600 bg-slate-100 border-slate-200'
+                          }`}>
+                            {isUntagged ? '⚠️ UNTAGGED' : `🏷️ ${tag}`}
                           </span>
-                          <button
-                            onClick={(e) => handleCopyTag(e, tag)}
-                            title="Copy 12-Digit INAPH Tag"
-                            className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer text-xs transition"
-                          >
-                            {copiedTag === tag ? '✓' : '📋'}
-                          </button>
+                          {!isUntagged && (
+                            <button
+                              onClick={(e) => handleCopyTag(e, tag)}
+                              title="Copy 12-Digit INAPH Tag"
+                              className="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer text-xs transition"
+                            >
+                              {copiedTag === tag ? '✓' : '📋'}
+                            </button>
+                          )}
                         </div>
                       </td>
 
