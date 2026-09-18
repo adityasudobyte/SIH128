@@ -122,8 +122,38 @@ export default function ReportForm() {
     setPhotoPreview(URL.createObjectURL(file));
 
     const reader = new FileReader();
-    reader.onloadend = () => {
-      setPhotoPayload(reader.result);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_DIM = 1024;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_DIM) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          }
+        } else {
+          if (height > MAX_DIM) {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+        setPhotoPayload(compressedBase64);
+      };
+      img.onerror = () => {
+        setPhotoPayload(event.target.result);
+      };
+      img.src = event.target.result;
     };
     reader.readAsDataURL(file);
   };
@@ -149,11 +179,12 @@ export default function ReportForm() {
     const newCaseId = `CAS-${randomCaseNum}-2026`;
 
     // 15-Symptom Comprehensive Syndromic Inference Engine (Aligned with ICAR/NADCP standards)
-    const s = selectedSymptoms;
-    let inferredDisease = 'Bovine Viral Pyrexia';
-    let inferredUrgency = 'MODERATE';
+    let inferredDisease = photoPayload ? 'Suspected Lesion (Image Assessment)' : 'Bovine Viral Pyrexia';
+    let inferredUrgency = photoPayload ? 'HIGH' : 'MODERATE';
     let inferredConfidence = 85;
-    let clinicalRationale = '';
+    let clinicalRationale = photoPayload
+      ? (lang === 'hi' ? 'अपलोड की गई तस्वीर का एआई विजन मॉडल द्वारा विश्लेषण किया जा रहा है।' : lang === 'mr' ? 'अपलोड केलेल्या फोटोचे एआय व्हिजन मॉडेलद्वारे विश्लेषण केले जात आहे.' : 'AI vision model is assessing uploaded pathological lesion photo.')
+      : '';
 
     if (s.includes('skin_nodules')) {
       inferredDisease = 'LUMPY SKIN DISEASE';
