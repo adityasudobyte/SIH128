@@ -24,7 +24,9 @@ export default function ReportResult() {
   const vaccinationStatus = location.state?.vaccinationStatus || report.vaccination_status || report.vaccinationStatus || 'yes';
   const daysSinceOnset = location.state?.daysSinceOnset || report.days_since_onset || report.daysSinceOnset || 2;
   const ageYears = report.age_years || location.state?.ageYears || 3.5;
-  const symptoms = location.state?.symptoms || report.symptoms || ['fever', 'mouth_blisters'];
+  const symptoms = Array.isArray(location.state?.symptoms)
+    ? location.state.symptoms
+    : (Array.isArray(report.symptoms) ? report.symptoms : []);
   const customRationale = location.state?.rationale || report.rationale || '';
 
   const mlResult = location.state?.mlResult || {};
@@ -332,26 +334,41 @@ export default function ReportResult() {
         <section className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-800">
-              {lang === 'hi' ? 'आपके द्वारा चुने गए लक्षण' : lang === 'mr' ? 'तुम्ही नोंदवलेली लक्षणे' : 'Evaluated Symptoms'}
+              {lang === 'hi' ? 'मूल्यांकन किए गए लक्षण' : lang === 'mr' ? 'तपासलेली लक्षणे' : 'Evaluated Clinical Signs'}
             </span>
             <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-bold">
-              {symptoms.length} {lang === 'hi' ? 'लक्षण' : lang === 'mr' ? 'लक्षणे' : 'symptoms'}
+              {symptoms.length > 0
+                ? `${symptoms.length} ${lang === 'hi' ? 'लक्षण' : lang === 'mr' ? 'लक्षणे' : 'symptoms'}`
+                : (lang === 'hi' ? 'फोटो आधारित विश्लेषण' : lang === 'mr' ? 'फोटो आधारित विश्लेषण' : 'Vision Diagnostic')}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5 pt-0.5">
-            {symptoms.map((symId) => {
-              const symInfo = symptomDict[symId] || { hi: symId, mr: symId, en: symId, icon: '🔍' };
-              const label = symInfo[lang] || symInfo.en;
-              return (
-                <span
-                  key={symId}
-                  className="inline-flex items-center gap-1 text-xs font-bold bg-[#FAF7F0] border border-amber-300/80 text-slate-900 px-2.5 py-1 rounded-lg shadow-2xs"
-                >
-                  <span>{symInfo.icon}</span>
-                  <span>{label}</span>
+            {symptoms.length > 0 ? (
+              symptoms.map((symId) => {
+                const symInfo = symptomDict[symId] || { hi: symId, mr: symId, en: symId, icon: '🔍' };
+                const label = symInfo[lang] || symInfo.en;
+                return (
+                  <span
+                    key={symId}
+                    className="inline-flex items-center gap-1 text-xs font-bold bg-[#FAF7F0] border border-amber-300/80 text-slate-900 px-2.5 py-1 rounded-lg shadow-2xs"
+                  >
+                    <span>{symInfo.icon}</span>
+                    <span>{label}</span>
+                  </span>
+                );
+              })
+            ) : (
+              <div className="text-xs text-emerald-800 bg-emerald-50/80 border border-emerald-300/70 px-3 py-1.5 rounded-xl font-medium flex items-center gap-2">
+                <span>📸</span>
+                <span>
+                  {lang === 'hi'
+                    ? 'अपलोड की गई तस्वीर का स्वचालित विजन विश्लेषण (कोई अतिरिक्त लक्षण चयनित नहीं)'
+                    : lang === 'mr'
+                    ? 'अपलोड केलेल्या फोटोचे स्वयंचलित व्हिजन विश्लेषण (अतिरिक्त लक्षणे निवडलेली नाहीत)'
+                    : 'Image-Only Diagnostic Assessment (Inference derived from uploaded clinical photograph)'}
                 </span>
-              );
-            })}
+              </div>
+            )}
           </div>
         </section>
 

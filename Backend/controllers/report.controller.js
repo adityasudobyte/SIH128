@@ -149,6 +149,7 @@ exports.createReport = async (req, res, next) => {
       vaccination_status,
       symptoms: dbSymptoms,
       vision_prediction: visionPrediction,
+      vision_confidence: visionResult && visionResult.confidence !== undefined ? visionResult.confidence : null,
       lat: reportLat,
       lng: reportLng,
       village: reportVillage,
