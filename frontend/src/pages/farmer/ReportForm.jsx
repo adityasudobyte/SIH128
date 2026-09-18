@@ -178,97 +178,6 @@ export default function ReportForm() {
     const randomCaseNum = Math.floor(1000 + Math.random() * 9000);
     const newCaseId = `CAS-${randomCaseNum}-2026`;
 
-    // 15-Symptom Comprehensive Syndromic Inference Engine (Aligned with ICAR/NADCP standards)
-    let inferredDisease = photoPayload ? 'Suspected Lesion (Image Assessment)' : 'Bovine Viral Pyrexia';
-    let inferredUrgency = photoPayload ? 'HIGH' : 'MODERATE';
-    let inferredConfidence = 85;
-    let clinicalRationale = photoPayload
-      ? (lang === 'hi' ? 'अपलोड की गई तस्वीर का एआई विजन मॉडल द्वारा विश्लेषण किया जा रहा है।' : lang === 'mr' ? 'अपलोड केलेल्या फोटोचे एआय व्हिजन मॉडेलद्वारे विश्लेषण केले जात आहे.' : 'AI vision model is assessing uploaded pathological lesion photo.')
-      : '';
-
-    if (s.includes('skin_nodules')) {
-      inferredDisease = 'LUMPY SKIN DISEASE';
-      inferredUrgency = 'CRITICAL';
-      inferredConfidence = (s.includes('fever') || s.includes('swelling')) ? 96 : 92;
-      clinicalRationale = lang === 'hi' 
-        ? 'त्वचा पर सख्त गांठें एवं सूजन लम्पी त्वचा रोग (LSD) के विशिष्ट नैदानिक लक्षण हैं।'
-        : lang === 'mr'
-        ? 'त्वचेवर कडक गाठी व सूज ही लम्पी त्वचा रोगाची (LSD) प्रमुख वैशिष्ट्ये आहेत.'
-        : 'Circumscribed cutaneous nodules across the hide represent pathognomonic lesions of Capripoxvirus (Lumpy Skin Disease).';
-    } else if (s.includes('mouth_blisters') || s.includes('hoof_blisters')) {
-      inferredDisease = 'Foot-and-Mouth Disease (FMD)';
-      inferredUrgency = 'CRITICAL';
-      inferredConfidence = (s.includes('mouth_blisters') && s.includes('hoof_blisters')) ? 96 : 92;
-      clinicalRationale = lang === 'hi'
-        ? 'मुंह में छाले / व्रण एवं खुरों में घाव खुरपका-मुंहपका (FMD) रोग की 92%+ पुष्टि करते हैं।'
-        : lang === 'mr'
-        ? 'तोंडात फोड / व्रण व खुरातील जखमा हे लाळ्या खुरकूत (FMD) आजाराचे थेट लक्षण आहे.'
-        : 'Epitheliotropic vesicular lesions on dental pad and interdigital hoof cleft indicate Aphthovirus (Foot-and-Mouth Disease).';
-    } else if (s.includes('salivation') && s.includes('lameness')) {
-      inferredDisease = 'Foot-and-Mouth Disease (FMD)';
-      inferredUrgency = 'CRITICAL';
-      inferredConfidence = 89;
-      clinicalRationale = lang === 'hi'
-        ? 'अत्यधिक लार बहना और लंगड़ापन खुरपका-मुंहपका की द्वितीयक अवस्था का संकेत है।'
-        : lang === 'mr'
-        ? 'सतत लाळ गळणे व लंगडणे हे लाळ्या खुरकूत आजाराचे स्पष्ट लक्षण आहे.'
-        : 'Profuse ropy salivation accompanied by lameness aligns with subacute Foot-and-Mouth Disease.';
-    } else if ((animalType === 'goat' || animalType === 'sheep') && (s.includes('diarrhea') || s.includes('nasal_discharge') || s.includes('coughing'))) {
-      inferredDisease = 'Peste des Petits Ruminants (PPR)';
-      inferredUrgency = 'CRITICAL';
-      inferredConfidence = 91;
-      clinicalRationale = lang === 'hi'
-        ? 'बकरियों में दस्त के साथ नाक से स्राव पीपीआर (बकरियों की महामारी) की पुष्टि करता है।'
-        : lang === 'mr'
-        ? 'शेळ्या-मेंढ्यांमध्ये पातळ जुलाब व नाकातून स्त्राव हे पीपीआर (PPR) आजाराचे लक्षण आहे.'
-        : 'Catarrhal nasal discharge with acute scour in small ruminants indicates Morbillivirus (PPR).';
-    } else if (s.includes('breathing_issues') || s.includes('coughing')) {
-      inferredDisease = 'Bovine Respiratory Disease (Pneumonia)';
-      inferredUrgency = s.includes('breathing_issues') ? 'CRITICAL' : 'HIGH';
-      inferredConfidence = 88;
-      clinicalRationale = lang === 'hi'
-        ? 'सांस लेने में अत्यधिक तकलीफ एवं लगातार खांसी गंभीर श्वसन तंत्र संक्रमण (न्यूमोनिया) दर्शाती है।'
-        : lang === 'mr'
-        ? 'वेगाने श्वास घेणे (धाप) व सतत खोकला हा तीव्र श्वसनदाह / न्यूमोनियाचा संशय दर्शवतो.'
-        : 'Labored breathing (dyspnea) with persistent cough indicates acute lower respiratory tract consolidation.';
-    } else if (s.includes('diarrhea')) {
-      inferredDisease = 'Acute Bovine Enteritis / Scours';
-      inferredUrgency = 'HIGH';
-      inferredConfidence = 86;
-      clinicalRationale = lang === 'hi'
-        ? 'लगातार पतला गोबर गंभीर आंत्रशोथ एवं इलेक्ट्रोलाइट्स की कमी का संकेत है।'
-        : lang === 'mr'
-        ? 'तीव्र पातळ जुलाब हे आतड्यांचा दाह व निर्जलीकरणाचे (डीहायड्रेशन) लक्षण आहे.'
-        : 'Profuse watery scour without oral lesions indicates acute bacterial/viral enteritis.';
-    } else if (s.includes('milk_drop') && (s.includes('swelling') || s.includes('fever'))) {
-      inferredDisease = 'Acute Bovine Mastitis';
-      inferredUrgency = 'HIGH';
-      inferredConfidence = 90;
-      clinicalRationale = lang === 'hi'
-        ? 'दूध उत्पादन में अचानक गिरावट और सूजन थनैला (मैस्टाइटिस) रोग का संकेत है।'
-        : lang === 'mr'
-        ? 'दूध अचानक कमी होणे व कासेवर सूज हे तीव्र स्तनदाह (मस्टायटिस) आजाराचे लक्षण आहे.'
-        : 'Sudden agalactia accompanied by swelling and pyrexia indicates acute clinical mastitis.';
-    } else if (s.includes('reduced_feed') || s.includes('lethargy')) {
-      inferredDisease = 'Bovine Indigestion & Tympany';
-      inferredUrgency = 'MODERATE';
-      inferredConfidence = 84;
-      clinicalRationale = lang === 'hi'
-        ? 'चारा न खाना एवं सुस्ती रूमेन में अपच या अफारा (पेट फूलना) का संकेत है।'
-        : lang === 'mr'
-        ? 'चारा न खाणे, रवंथ बंद व सुस्त पडणे हे जठरातील अपचन व पोटफुगी दर्शवते.'
-        : 'Suspended rumination and anorexia indicate acute ruminal indigestion or mild bloat.';
-    } else if (s.includes('fever')) {
-      inferredDisease = 'Bovine Viral Pyrexia (Undifferentiated Fever)';
-      inferredUrgency = 'HIGH';
-      inferredConfidence = 78;
-      clinicalRationale = lang === 'hi'
-        ? 'केवल तेज बुखार प्रारंभिक वायरल संक्रमण या किलनी जनित बुखार का संकेत है।'
-        : lang === 'mr'
-        ? 'केवळ तीव्र ताप हा प्राथमिक विषाणूजन्य संसर्ग अथवा गोचीड तापाचा संशय दर्शवतो.'
-        : 'High body temperature without localized vesicular or nodular lesions indicates early systemic viremia.';
-    }
-
     const payload = {
       reporter_id: user?.id || null,
       animal_type: animalType,
@@ -288,72 +197,55 @@ export default function ReportForm() {
       photo_base64: photoPayload
     };
 
-    // Save report to browser storage so it never disappears on refresh
-    try {
-      const stored = localStorage.getItem('pashu_farmer_reports');
-      const existing = stored ? JSON.parse(stored) : [];
-      const localCase = {
-        id: newCaseId,
-        dbId: randomCaseNum,
-        createdAt: new Date().toISOString(),
-        dateStr: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST',
-        animalType: animalType === 'buffalo' ? 'Murrah Buffalo' : animalType === 'goat' ? 'Osmanabadi Goat' : animalType === 'sheep' ? 'Deccani Sheep' : 'Gir Cow',
-        species: animalType,
-        earTag: safeTag,
-        ageYears: Number(ageYears) || 3.5,
-        daysSinceOnset: Number(daysSinceOnset) || 2,
-        symptoms: selectedSymptoms,
-        vaccinationStatus,
-        disease: inferredDisease,
-        urgency: inferredUrgency,
-        confidence: inferredConfidence,
-        rationale: clinicalRationale,
-        isActive: true,
-        rawStatus: 'pending',
-        assignedVetName: null,
-        vetNotes: null,
-        generalAdvisory: null,
-        prescriptions: null
-      };
-      localStorage.setItem('pashu_farmer_reports', JSON.stringify([localCase, ...existing.filter(e => e.id !== newCaseId)]));
-    } catch (err) {
-      console.warn('LocalStorage save notice:', err);
-    }
-
     try {
       const res = await api.createReport(payload);
       const reportData = res?.data || res;
       const mlData = res?.ml_analysis || reportData?.ml_analysis;
       
-      // Respect the ML model's prediction from backend as primary
-      const actualDisease = mlData?.predicted_disease || reportData?.predicted_disease || inferredDisease;
-      const actualUrgency = (mlData?.predicted_urgency || reportData?.predicted_urgency || inferredUrgency).toUpperCase();
+      // Dynamic extraction directly from ML microservice
+      const actualDisease = mlData?.predicted_disease || reportData?.predicted_disease || 'unknown';
+      const actualUrgency = (mlData?.predicted_urgency || reportData?.predicted_urgency || 'MEDIUM').toUpperCase();
       const actualConfidence = mlData?.disease_confidence !== undefined 
         ? Math.round(Number(mlData.disease_confidence) * (mlData.disease_confidence <= 1 ? 100 : 1))
-        : (reportData?.disease_confidence || inferredConfidence);
-      const actualAdvisory = mlData?.advisory?.[lang] || mlData?.advisory?.en || null;
+        : 90;
+      
+      const dynamicAdvisory = mlData?.advisory?.[lang] || mlData?.advisory?.en || mlData?.advisory || null;
+      const mlReasons = mlData?.reasons || mlData?.evidence || [];
+      const rationaleText = typeof dynamicAdvisory === 'string' 
+        ? dynamicAdvisory 
+        : (mlReasons.length > 0 ? mlReasons.join('; ') : 'AI ML Microservice analysis completed.');
 
-      // Update the locally stored report with the actual ML prediction
+      // Save report to browser storage directly with ML microservice output
       try {
         const stored = localStorage.getItem('pashu_farmer_reports');
-        if (stored) {
-          let existing = JSON.parse(stored);
-          existing = existing.map(item => {
-            if (item.id === newCaseId || item.dbId === reportData?.id) {
-              return {
-                ...item,
-                disease: actualDisease,
-                urgency: actualUrgency,
-                confidence: actualConfidence,
-                mlAdvisory: actualAdvisory
-              };
-            }
-            return item;
-          });
-          localStorage.setItem('pashu_farmer_reports', JSON.stringify(existing));
-        }
-      } catch (storageErr) {
-        console.warn('Update local storage with ML result error:', storageErr);
+        const existing = stored ? JSON.parse(stored) : [];
+        const localCase = {
+          id: `CAS-${reportData?.id || randomCaseNum}-2026`,
+          dbId: reportData?.id || randomCaseNum,
+          createdAt: new Date().toISOString(),
+          dateStr: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST',
+          animalType: animalType === 'buffalo' ? 'Murrah Buffalo' : animalType === 'goat' ? 'Osmanabadi Goat' : animalType === 'sheep' ? 'Deccani Sheep' : 'Gir Cow',
+          species: animalType,
+          earTag: safeTag,
+          ageYears: Number(ageYears) || 3.5,
+          daysSinceOnset: Number(daysSinceOnset) || 2,
+          symptoms: selectedSymptoms,
+          vaccinationStatus,
+          disease: actualDisease,
+          urgency: actualUrgency,
+          confidence: actualConfidence,
+          rationale: rationaleText,
+          isActive: true,
+          rawStatus: 'pending',
+          assignedVetName: null,
+          vetNotes: null,
+          generalAdvisory: dynamicAdvisory,
+          prescriptions: null,
+          mlAnalysis: mlData
+        };
+        localStorage.setItem('pashu_farmer_reports', JSON.stringify([localCase, ...existing.filter(e => e.id !== localCase.id)]));
+      } catch (err) {
+        console.warn('LocalStorage save notice:', err);
       }
 
       navigate('/report-result', {
@@ -364,12 +256,12 @@ export default function ReportForm() {
             predicted_urgency: actualUrgency,
             disease_confidence: actualConfidence,
             symptoms: selectedSymptoms,
-            rationale: actualAdvisory || clinicalRationale,
+            rationale: rationaleText,
             id: reportData?.id || newCaseId
           },
           mlResult: mlData || reportData,
           symptoms: selectedSymptoms,
-          rationale: actualAdvisory || clinicalRationale,
+          rationale: rationaleText,
           confidence: actualConfidence,
           earTag: safeTag,
           animalType,
@@ -378,35 +270,14 @@ export default function ReportForm() {
         }
       });
     } catch (err) {
-      console.warn('Fallback to standard clinical assessment display:', err.message);
-      navigate('/report-result', {
-        state: {
-          report: {
-            id: newCaseId,
-            predicted_disease: inferredDisease,
-            disease_confidence: inferredConfidence,
-            predicted_urgency: inferredUrgency,
-            animal_type: animalType,
-            symptoms: selectedSymptoms,
-            rationale: clinicalRationale,
-            age_years: Number(ageYears) || 3.5,
-            vaccination_status: vaccinationStatus,
-            days_since_onset: daysSinceOnset,
-            latitude: lat,
-            longitude: lng,
-            village: village || '',
-            district: district || '',
-            created_at: new Date().toISOString()
-          },
-          symptoms: selectedSymptoms,
-          rationale: clinicalRationale,
-          confidence: inferredConfidence,
-          earTag: safeTag,
-          animalType,
-          vaccinationStatus,
-          daysSinceOnset
-        }
-      });
+      console.error('ML Analysis Submission Error:', err);
+      setErrorMsg(
+        lang === 'hi'
+          ? `एमएल माइक्रोसर्विस त्रुटि: ${err.message}`
+          : lang === 'mr'
+          ? `एमएल मायक्रोसर्व्हिस त्रुटी: ${err.message}`
+          : `ML Microservice Error: ${err.message}`
+      );
     } finally {
       setLoading(false);
     }

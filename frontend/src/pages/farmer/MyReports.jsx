@@ -252,7 +252,8 @@ export default function MyReports() {
               minute: '2-digit'
             }) + ' IST');
 
-            const disease = rep.prediction?.disease || rep.predicted_disease || 'Foot-and-Mouth Disease (FMD)';
+            const rawDis = rep.prediction?.disease || rep.predicted_disease || rep.disease || 'Clinical Assessment Needed';
+            const disease = String(rawDis).replace(/_/g, ' ').toUpperCase();
             const urgency = (rep.prediction?.urgency || rep.predicted_urgency || 'CRITICAL').toUpperCase();
             const rawStatus = (rep.rawStatus || rep.status || 'pending').toLowerCase();
             const resolved = rawStatus === 'resolved' || rawStatus === 'treated';
@@ -275,6 +276,11 @@ export default function MyReports() {
             const isPending = (rawStatus === 'pending' || !rawStatus) && !hasDoctorNotes;
             const effectiveRawStatus = (hasDoctorNotes && rawStatus === 'pending') ? 'reviewed' : rawStatus;
 
+            const mlAdv = rep.prediction?.advisories;
+            const dynamicAdv = (mlAdv && typeof mlAdv === 'object')
+              ? (mlAdv[lang] || mlAdv.en || getDynamicAdvisory(disease, lang))
+              : (typeof mlAdv === 'string' ? mlAdv : getDynamicAdvisory(disease, lang));
+
             return {
               id: `CAS-${String(rep.dbId || rep.id || (idx + 1)).padStart(4, '0')}-2026`,
               dbId: rep.dbId || rep.id,
@@ -285,15 +291,15 @@ export default function MyReports() {
               urgency,
               isActive: !resolved,
               rawStatus: effectiveRawStatus,
-              earTag: rep.ear_tag || rep.earTag || '1002 9481 0293',
+              earTag: rep.ear_tag || rep.earTag || 'UNTAGGED',
               ageYears: rep.age_years || rep.ageYears || 3.5,
               daysSinceOnset: rep.days_since_onset || rep.daysSinceOnset || 2,
               symptoms: Array.isArray(rep.symptoms) && rep.symptoms.length > 0
                 ? rep.symptoms
-                : ['fever', 'mouth_blisters', 'salivation'],
+                : ['fever'],
               assignedVetName: isPending ? null : (rep.assignedVetName || rep.attending_vet || (hasDoctorNotes ? 'Assigned Vet' : null)),
               vetNotes: isPending ? null : cleanNotes,
-              generalAdvisory: getDynamicAdvisory(disease, lang),
+              generalAdvisory: dynamicAdv,
               prescriptions: isPending ? null : getStandardPrescriptionForDisease(disease)
             };
           });

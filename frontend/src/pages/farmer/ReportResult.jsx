@@ -27,12 +27,23 @@ export default function ReportResult() {
   const symptoms = location.state?.symptoms || report.symptoms || ['fever', 'mouth_blisters'];
   const customRationale = location.state?.rationale || report.rationale || '';
 
+  const mlResult = location.state?.mlResult || {};
   const rawDisease = String(
+    mlResult.predicted_disease || 
     report.predicted_disease || 
     report.prediction?.disease || 
-    location.state?.mlResult?.disease || 
-    'foot_and_mouth'
-  ).toLowerCase();
+    mlResult.disease || 
+    'unknown'
+  ).toLowerCase().trim();
+
+  const rawUrgency = String(
+    mlResult.predicted_urgency || 
+    report.predicted_urgency || 
+    report.prediction?.urgency || 
+    'moderate'
+  ).toLowerCase().trim();
+
+  const isCritical = rawUrgency === 'critical' || rawUrgency === 'high';
 
   // Symptom Localization Dictionary
   const symptomDict = {
@@ -53,160 +64,165 @@ export default function ReportResult() {
     milk_drop: { hi: 'दूध उत्पादन में गिरावट', mr: 'दूध उत्पादनात घट', en: 'Sudden Milk Drop', icon: '🥛' }
   };
 
-  // Dynamic Disease Name mapping & Advisories in current selected language
-  const getDiseaseInfo = () => {
-    if (rawDisease.includes('lumpy') || rawDisease.includes('nodule') || rawDisease.includes('lsd')) {
-      return {
-        name: lang === 'hi' ? 'लम्पी त्वचा रोग (LSD)' : lang === 'mr' ? 'लम्पी त्वचा रोग (LSD)' : 'Lumpy Skin Disease (LSD)',
-        urgency: 'critical',
-        defaultRationale: lang === 'hi'
-          ? 'त्वचा पर गोल सख्त गांठें एवं सूजन कैप्रीपॉक्स वायरस (LSD) के विशिष्ट नैदानिक प्रमाण हैं।'
-          : lang === 'mr'
-          ? 'त्वचेवरील गोल कडक गाठी व सूज ही लम्पी त्वचा रोगाची (कॅप्रीपॉक्सव्हायरस) प्रमुख लक्षणे आहेत.'
-          : 'Circumscribed cutaneous nodules across the hide represent pathognomonic lesions of Capripoxvirus (Lumpy Skin Disease).',
-        advisories: [
-          lang === 'hi' 
-            ? 'बीमार पशु को अन्य स्वस्थ पशुओं से तुरंत अलग हवादार व सूखे बाड़े में रखें।'
-            : lang === 'mr'
-            ? 'बाधित जनावराला इतर निरोगी जनावरांपासून तात्काळ कोरड्या व हवेशीर गोठ्यात वेगळे करा.'
-            : 'Strictly quarantine the affected animal in a dry, well-ventilated shed.',
-          lang === 'hi'
-            ? 'मक्खियों, मच्छरों और किलनी से बचाव के लिए बाड़े में नीम के पत्तों का धुआं करें।'
-            : lang === 'mr'
-            ? 'डास, माश्या आणि गोचीड नियंत्रणासाठी कडुलिंबाच्या पाल्याची धुरी करा किंवा सुरक्षित कीटकनाशक वापरा.'
-            : 'Control vector flies and mosquitoes using neem leaf smoke or approved repellents.',
-          lang === 'hi'
-            ? 'त्वचा की गांठों पर हल्दी और नीम के तेल का लेप लगाएं; सुपाच्य हरा चारा व ताजा पानी दें।'
-            : lang === 'mr'
-            ? 'त्वचेवरील गाठींवर हळद व कडुनिंबाच्या तेलाचा लेप लावा; मऊ चारा व भरपूर स्वच्छ पाणी द्या.'
-            : 'Apply topical neem and turmeric on skin nodules; provide soft fodder and fresh water.'
-        ]
-      };
+  const DISEASE_DICT = {
+    foot_and_mouth: {
+      en: 'Foot-and-Mouth Disease (FMD)',
+      hi: 'खुरपका-मुंहपका रोग (FMD)',
+      mr: 'लाळ्या खुरकूत रोग (FMD)'
+    },
+    lumpy_skin_disease: {
+      en: 'Lumpy Skin Disease (LSD)',
+      hi: 'लम्पी त्वचा रोग (LSD)',
+      mr: 'लम्पी त्वचा रोग (LSD)'
+    },
+    pneumonia: {
+      en: 'Bovine Respiratory Disease (Pneumonia)',
+      hi: 'बोवाइन न्यूमोनिया (श्वसनदाह)',
+      mr: 'बोव्हाइन न्यूमोनिया / श्वसनदाह'
+    },
+    blackleg: {
+      en: 'Blackleg (Black Quarter)',
+      hi: 'ब्लैकलेग (लंगड़ा बुखार / जहरबाद)',
+      mr: 'ब्लॅकलेग (फऱ्या रोग)'
+    },
+    anthrax: {
+      en: 'Anthrax (Splenic Fever)',
+      hi: 'एंथ्रेक्स (गिल्टी रोग)',
+      mr: 'अँथ्रॅक्स (काळपुळी)'
+    },
+    brucellosis: {
+      en: 'Bovine Brucellosis',
+      hi: 'बोवाइन ब्रुसेलोसिस',
+      mr: 'ब्रुसेलोसिस (संसर्गजन्य गर्भपात)'
+    },
+    mastitis: {
+      en: 'Mastitis (Udder Infection)',
+      hi: 'मस्टाइटिस (थनैला रोग)',
+      mr: 'मस्टायटिस (स्तनदाह)'
+    },
+    enteritis: {
+      en: 'Infectious Enteritis / Scours',
+      hi: 'संक्रामक एंटराइटिस (दस्त)',
+      mr: 'संसर्गजन्य अतिसार / हगवण'
+    },
+    peste_des_petits_ruminants: {
+      en: 'Peste des Petits Ruminants (PPR)',
+      hi: 'पीपीआर (बकरियों की महामारी)',
+      mr: 'पेस्टे डेस पेटिट्स रुमिनंट्स (PPR)'
     }
-
-    if (rawDisease.includes('ppr') || rawDisease.includes('peste') || (animalType === 'goat' || animalType === 'sheep')) {
-      return {
-        name: lang === 'hi' ? 'पीपीआर (बकरियों की महामारी)' : lang === 'mr' ? 'पेस्टे डेस पेटिट्स रुमिनंट्स (PPR)' : 'Peste des Petits Ruminants (PPR)',
-        urgency: 'critical',
-        defaultRationale: lang === 'hi'
-          ? 'छोटे जुगाली करने वाले पशुओं में दस्त व नासिका स्राव मोरबिलीवायरस (PPR) का संकेत है।'
-          : lang === 'mr'
-          ? 'शेळ्या-मेंढ्यांमधील तीव्र पातळ जुलाब व नाकातून स्त्राव हा पीपीआर संसर्गाचा संकेत आहे.'
-          : 'Catarrhal oculonasal discharge with acute scour in small ruminants points to Morbillivirus (PPR).',
-        advisories: [
-          lang === 'hi'
-            ? 'संक्रमित बकरियों/भेड़ों को झुंड से तुरंत अलग बाड़े में रखें।'
-            : lang === 'mr'
-            ? 'बाधित शेळ्या-मेंढ्यांना इतर कळपापासून तात्काळ वेगळे करा.'
-            : 'Quarantine infected sheep and goats from the flock immediately.',
-          lang === 'hi'
-            ? 'नाक और आंखों से बहने वाले स्राव को गुनगुने पानी और साफ कपड़े से साफ करें।'
-            : lang === 'mr'
-            ? 'नाका-तोंडातील स्त्राव कोमट पाण्याने स्वच्छ पुसून घ्या.'
-            : 'Clean nasal and ocular discharge gently with warm saline solution.',
-          lang === 'hi'
-            ? 'पशु को ओआरएस (ORS) या हल्का गुनगुना पानी दें; सार्वजनिक चरागाहों में न भेजें।'
-            : lang === 'mr'
-            ? 'जनावरास जलसंजीवनी (ORS) किंवा गुळ-पाण्याचे द्रावण पाजा; चराऊ कुरणात पाठवू नका.'
-            : 'Administer warm electrolyte fluid (ORS); strictly avoid common grazing pastures.'
-        ]
-      };
-    }
-
-    if (rawDisease.includes('respiratory') || rawDisease.includes('pneumonia')) {
-      return {
-        name: lang === 'hi' ? 'बोवाइन रेस्पिरेटरी डिजीज (न्यूमोनिया)' : lang === 'mr' ? 'तीव्र श्वसनदाह / न्यूमोनिया' : 'Bovine Respiratory Disease (Pneumonia)',
-        urgency: 'critical',
-        defaultRationale: lang === 'hi'
-          ? 'तेज सांस लेना (धाप) और लगातार खांसी फेफड़ों में गंभीर संक्रमण का संकेत है।'
-          : lang === 'mr'
-          ? 'वेगाने श्वास घेणे (धाप) व खोकला हा फुफ्फुसातील गंभीर संसर्गाचा पुरावा आहे.'
-          : 'Labored breathing with persistent coughing indicates severe lower respiratory tract consolidation.',
-        advisories: [
-          lang === 'hi' ? 'पशु को ठंडी हवा और नमी से बचाएं, सूखे स्थान पर रखें।' : lang === 'mr' ? 'जनावराला थंड वारे आणि दमट हवेपासून दूर कोरड्या जागेत ठेवा.' : 'Keep animal in a dry, draft-free sheltered enclosure.',
-          lang === 'hi' ? 'गले और छाती पर गर्म सिकाई करें; सुपाच्य गुनगुना दलिया दें।' : lang === 'mr' ? 'छाती व मानेला हलकी उब द्या; कोमट पाणी व पातळ पेज द्या.' : 'Provide warm drinking water and easily digestible gruel.',
-          lang === 'hi' ? '1962 पशु चिकित्सक के आने तक चलने-फिरने से रोकें।' : lang === 'mr' ? 'डॉक्टर येईपर्यंत जनावराची हालचाल पूर्ण थांबवा.' : 'Keep animal calm and resting until veterinary arrival.'
-        ]
-      };
-    }
-
-    if (rawDisease.includes('indigestion') || rawDisease.includes('tympany') || rawDisease.includes('bloat')) {
-      return {
-        name: lang === 'hi' ? 'अपच एवं अफारा (पेट फूलना)' : lang === 'mr' ? 'जनावरांमधील अपचन व पोटफुगी' : 'Bovine Indigestion & Tympany',
-        urgency: 'moderate',
-        defaultRationale: lang === 'hi'
-          ? 'चारा न खाना एवं जुगाली बंद होना रूमेन में अपच और गैस भरने का संकेत है।'
-          : lang === 'mr'
-          ? 'चारा न खाणे व रवंथ बंद होणे हे जठरातील अपचन व वायू (गॅस) साचल्याचे लक्षण आहे.'
-          : 'Suspended rumination and anorexia indicate acute ruminal indigestion or mild bloat.',
-        advisories: [
-          lang === 'hi'
-            ? 'भारी दाना व पचने में कठिन खुराक देना तुरंत बंद करें।'
-            : lang === 'mr'
-            ? 'धान्य किंवा पचायला जड असणारा खुराक देणे तात्काळ थांबवा.'
-            : 'Immediately suspend heavy grain concentrate and fermentable feed.',
-          lang === 'hi'
-            ? 'पशु को धीरे-धीरे टहलाएं और बाईं कोख पर हल्की मालिश करें।'
-            : lang === 'mr'
-            ? 'जनावराला हळूहळू चालवा आणि डाव्या कुशीला हलका मसाज करा.'
-            : 'Encourage slow walking and gentle massage of the left flank.',
-          lang === 'hi'
-            ? 'पशु को ताजा पानी दें और डॉक्टर के आने तक आराम करने दें।'
-            : lang === 'mr'
-            ? 'जनावरास स्वच्छ पिण्याचे पाणी द्या आणि डॉक्टरांच्या भेटीपर्यंत शांत ठेवा.'
-            : 'Offer clean drinking water and keep the animal resting in shade.'
-        ]
-      };
-    }
-
-    if (rawDisease.includes('pyrexia') || rawDisease.includes('fever')) {
-      return {
-        name: lang === 'hi' ? 'बोवाइन वायरल पायरेक्सिया (अति तीव्र बुखार)' : lang === 'mr' ? 'तीव्र विषाणूजन्य ताप (पायरेक्सिया)' : 'Bovine Viral Pyrexia (Acute Fever)',
-        urgency: 'high',
-        defaultRationale: lang === 'hi'
-          ? 'बिना छालों या गांठों के केवल तेज बुखार प्रारंभिक वायरल अथवा प्रोटोजोअल संक्रमण दर्शाता है।'
-          : lang === 'mr'
-          ? 'फोड किंवा गाठींशिवाय केवळ तीव्र ताप हा प्राथमिक विषाणूजन्य अथवा गोचीड तापाचा संशय दर्शवतो.'
-          : 'Systemic pyrexia without pathognomonic vesicular lesions indicates early viral infection or tick-borne disease.',
-        advisories: [
-          lang === 'hi' ? 'पशु के सिर व शरीर पर ठंडा पानी डालें और छायादार बाड़े में रखें।' : lang === 'mr' ? 'जनावराच्या कपाळावर थंड पाण्याच्या पट्ट्या ठेवा व थंड सावलीत बांधा.' : 'Apply cold water compresses on forehead and house in well-ventilated shade.',
-          lang === 'hi' ? 'इलेक्ट्रोलाइट्स युक्त ताजा पानी प्रचुर मात्रा में दें।' : lang === 'mr' ? 'भरपूर स्वच्छ पिण्याचे पाणी व इलेक्ट्रॉल द्या.' : 'Ensure continuous access to fresh water with electrolytes.',
-          lang === 'hi' ? 'पशु चिकित्सक के आने तक कोई भी एंटीबायोटिक अपने मन से न दें।' : lang === 'mr' ? 'डॉक्टरांच्या सल्ल्याशिवाय स्वतः कोणतेही प्रतिजैविक (अँटीबायोटिक) देऊ नका.' : 'Do not self-medicate with scheduled drugs before physical examination.'
-        ]
-      };
-    }
-
-    // Default: Foot-and-Mouth Disease (FMD)
-    return {
-      name: lang === 'hi' ? 'खुरपका-मुंहपका रोग (FMD)' : lang === 'mr' ? 'लाळ्या खुरकूत रोग (FMD)' : 'Foot-and-Mouth Disease (FMD)',
-      urgency: 'critical',
-      defaultRationale: lang === 'hi'
-        ? 'मुंह/जीभ पर छाले एवं खुरों में घाव खुरपका-मुंहपका (FMD) के एफथोवायरस संक्रमण की स्पष्ट पुष्टि करते हैं।'
-        : lang === 'mr'
-        ? 'जीभ, तोंडात फोड / व्रण व खुरातील जखमा हे लाळ्या खुरकूत (FMD) आजाराचे थेट लक्षण आहे.'
-        : 'Epitheliotropic vesicles on oral mucosa and interdigital cleft indicate Aphthovirus (Foot-and-Mouth Disease).',
-      advisories: [
-        lang === 'hi'
-          ? 'बीमार पशु को अन्य स्वस्थ पशुओं से तुरंत अलग (क्वारंटीन) करें।'
-          : lang === 'mr'
-          ? 'आजारी जनावराला इतर निरोगी जनावरांपासून ताबडतोब वेगळे (Quarantine) करा.'
-          : 'Immediately isolate the sick animal from the rest of the healthy herd.',
-        lang === 'hi'
-          ? 'मुंह और खुरों के छालों को पोटेशियम परमैंगनेट (KMnO4) या फिटकरी के पानी से दिन में दो बार धोएं।'
-          : lang === 'mr'
-          ? 'तोंड व खूर पोटॅशियम परमँगनेट (KMnO4) किंवा तुरटीच्या पाण्याने दिवसातून २ वेळा स्वच्छ धुवा.'
-          : 'Gently cleanse oral ulcers and foot lesions twice daily with mild KMnO4 or alum solution.',
-        lang === 'hi'
-          ? 'पशु को मुलायम हरा चारा और पर्याप्त साफ पानी दें; चलना-फिरना सीमित रखें।'
-          : lang === 'mr'
-          ? 'जनावराला मऊ हिरवा चारा व भरपूर स्वच्छ पाणी द्या; जनावरांची हालचाल तात्काळ मर्यादित करा.'
-          : 'Provide soft green fodder and fresh water; strictly restrict animal movement.'
-      ]
-    };
   };
 
-  const diseaseInfo = getDiseaseInfo();
-  const rationaleText = customRationale || diseaseInfo.defaultRationale;
+  const getDiseaseDisplayName = () => {
+    for (const [key, trans] of Object.entries(DISEASE_DICT)) {
+      if (rawDisease === key || rawDisease.includes(key) || key.includes(rawDisease)) {
+        return trans[lang] || trans.en;
+      }
+    }
+    if (rawDisease.includes('lumpy') || rawDisease.includes('lsd')) {
+      return DISEASE_DICT.lumpy_skin_disease[lang] || DISEASE_DICT.lumpy_skin_disease.en;
+    }
+    if (rawDisease.includes('foot') || rawDisease.includes('fmd')) {
+      return DISEASE_DICT.foot_and_mouth[lang] || DISEASE_DICT.foot_and_mouth.en;
+    }
+    if (rawDisease.includes('pneumonia') || rawDisease.includes('respiratory')) {
+      return DISEASE_DICT.pneumonia[lang] || DISEASE_DICT.pneumonia.en;
+    }
+    if (rawDisease === 'unknown' || !rawDisease) {
+      return lang === 'hi' ? 'नैदानिक परीक्षण आवश्यक' : lang === 'mr' ? 'वैद्यकीय तपासणी आवश्यक' : 'Clinical Assessment Required';
+    }
+    return rawDisease
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+  };
+
+  // Pure dynamic ML evidence / rationale extraction
+  const mlEvidence = Array.isArray(mlResult.evidence) && mlResult.evidence.length > 0
+    ? mlResult.evidence
+    : Array.isArray(mlResult.reasons) && mlResult.reasons.length > 0
+    ? mlResult.reasons
+    : Array.isArray(report.prediction?.evidence) && report.prediction.evidence.length > 0
+    ? report.prediction.evidence
+    : [];
+
+  const getRationaleText = () => {
+    if (customRationale) return customRationale;
+    if (mlEvidence.length > 0) return mlEvidence.join('. ');
+    if (rawDisease.includes('lumpy') || rawDisease.includes('lsd')) {
+      return lang === 'hi'
+        ? 'त्वचा पर गोल सख्त गांठें एवं सूजन कैप्रीपॉक्स वायरस (LSD) के विशिष्ट नैदानिक प्रमाण हैं।'
+        : lang === 'mr'
+        ? 'त्वचेवरील गोल कडक गाठी व सूज ही लम्पी त्वचा रोगाची (कॅप्रीपॉक्सव्हायरस) प्रमुख लक्षणे आहेत.'
+        : 'Cutaneous circumscribed nodules across the hide represent clinical indicators of Lumpy Skin Disease.';
+    }
+    if (rawDisease.includes('pneumonia') || rawDisease.includes('respiratory')) {
+      return lang === 'hi'
+        ? 'सांस लेने में तकलीफ (धाप) और लगातार खांसी फेफड़ों में गंभीर संक्रमण (न्यूमोनिया) का संकेत है।'
+        : lang === 'mr'
+        ? 'वेगाने श्वास घेणे (धाप) व खोकला हा फुफ्फुसातील गंभीर संसर्गाचा (न्यूमोनिया) पुरावा आहे.'
+        : 'Labored breathing with persistent coughing indicates acute respiratory tract infection / pneumonia.';
+    }
+    if (rawDisease.includes('foot') || rawDisease.includes('fmd')) {
+      return lang === 'hi'
+        ? 'मुंह/जीभ पर छाले एवं खुरों में घाव खुरपका-मुंहपका (FMD) संक्रमण की पुष्टि करते हैं।'
+        : lang === 'mr'
+        ? 'जीभ, तोंडात फोड व खुरातील जखमा हे लाळ्या खुरकूत (FMD) आजाराचे थेट लक्षण आहे.'
+        : 'Vesicular lesions on oral mucosa and interdigital cleft indicate Foot-and-Mouth Disease.';
+    }
+    return lang === 'hi'
+      ? 'एमएल माइक्रोसर्विस द्वारा लक्षणों का प्रत्यक्ष नैदानिक विश्लेषण किया गया है।'
+      : lang === 'mr'
+      ? 'एमएल मायक्रोसर्व्हिसद्वारे लक्षणांचे थेट नैदानिक विश्लेषण करण्यात आले आहे.'
+      : 'Automated ML syndromic microservice evaluation completed.';
+  };
+
+  // Pure dynamic ML advisory extraction
+  const mlAdvisoryObj = mlResult.advisory || report.prediction?.advisories;
+  let dynamicAdvisories = [];
+  if (mlAdvisoryObj) {
+    if (typeof mlAdvisoryObj === 'object' && !Array.isArray(mlAdvisoryObj)) {
+      const localized = mlAdvisoryObj[lang] || mlAdvisoryObj.en;
+      if (Array.isArray(localized)) dynamicAdvisories = localized;
+      else if (typeof localized === 'string') dynamicAdvisories = [localized];
+    } else if (Array.isArray(mlAdvisoryObj)) {
+      dynamicAdvisories = mlAdvisoryObj;
+    } else if (typeof mlAdvisoryObj === 'string') {
+      dynamicAdvisories = [mlAdvisoryObj];
+    }
+  }
+
+  const getAdvisories = () => {
+    if (dynamicAdvisories.length > 0) return dynamicAdvisories;
+    if (rawDisease.includes('lumpy') || rawDisease.includes('lsd')) {
+      return [
+        lang === 'hi' ? 'बीमार पशु को तुरंत अन्य पशुओं से अलग हवादार व सूखे बाड़े में रखें।' : lang === 'mr' ? 'बाधित जनावराला इतर निरोगी जनावरांपासून तात्काळ कोरड्या व हवेशीर गोठ्यात वेगळे करा.' : 'Strictly quarantine the affected animal in a dry, well-ventilated shed.',
+        lang === 'hi' ? 'मक्खियों, मच्छरों और किलनी से बचाव के लिए बाड़े में नीम के पत्तों का धुआं करें।' : lang === 'mr' ? 'डास, माश्या आणि गोचीड नियंत्रणासाठी कडुलिंबाच्या पाल्याची धुरी करा.' : 'Control vector flies and mosquitoes using neem leaf smoke or approved repellents.',
+        lang === 'hi' ? 'त्वचा की गांठों पर हल्दी और नीम के तेल का लेप लगाएं; सुपाच्य हरा चारा व ताजा पानी दें।' : lang === 'mr' ? 'त्वचेवरील गाठींवर हळद व कडुनिंबाच्या तेलाचा लेप लावा; मऊ चारा व भरपूर स्वच्छ पाणी द्या.' : 'Apply topical neem and turmeric on skin nodules; provide soft fodder and fresh water.'
+      ];
+    }
+    if (rawDisease.includes('foot') || rawDisease.includes('fmd')) {
+      return [
+        lang === 'hi' ? 'बीमार पशु को अन्य स्वस्थ पशुओं से तुरंत अलग (क्वारंटीन) करें।' : lang === 'mr' ? 'आजारी जनावराला इतर निरोगी जनावरांपासून ताबडतोब वेगळे (Quarantine) करा.' : 'Immediately isolate the sick animal from the rest of the healthy herd.',
+        lang === 'hi' ? 'मुंह और खुरों के छालों को पोटेशियम परमैंगनेट (KMnO4) या फिटकरी के पानी से दिन में दो बार धोएं।' : lang === 'mr' ? 'तोंड व खूर पोटॅशियम परमँगनेट (KMnO4) किंवा तुरटीच्या पाण्याने दिवसातून २ वेळा स्वच्छ धुवा.' : 'Gently cleanse oral ulcers and foot lesions twice daily with mild KMnO4 or alum solution.',
+        lang === 'hi' ? 'पशु को मुलायम हरा चारा और पर्याप्त साफ पानी दें; चलना-फिरना सीमित रखें।' : lang === 'mr' ? 'जनावराला मऊ हिरवा चारा व भरपूर स्वच्छ पाणी द्या; जनावरांची हालचाल मर्यादित करा.' : 'Provide soft green fodder and fresh water; strictly restrict animal movement.'
+      ];
+    }
+    if (rawDisease.includes('pneumonia') || rawDisease.includes('respiratory')) {
+      return [
+        lang === 'hi' ? 'पशु को ठंडी हवा और नमी से बचाएं, सूखे स्थान पर रखें।' : lang === 'mr' ? 'जनावराला थंड वारे आणि दमट हवेपासून दूर कोरड्या जागेत ठेवा.' : 'Keep animal in a dry, draft-free sheltered enclosure.',
+        lang === 'hi' ? 'गले और छाती पर गर्म सिकाई करें; सुपाच्य गुनगुना दलिया दें।' : lang === 'mr' ? 'छाती व मानेला हलकी उब द्या; कोमट पाणी व पातळ पेज द्या.' : 'Provide warm drinking water and easily digestible gruel.',
+        lang === 'hi' ? '1962 पशु चिकित्सक के आने तक चलने-फिरने से रोकें।' : lang === 'mr' ? 'डॉक्टर येईपर्यंत जनावराची हालचाल पूर्ण थांबवा.' : 'Keep animal calm and resting until veterinary arrival.'
+      ];
+    }
+    return [
+      lang === 'hi' ? 'बीमार पशु को तुरंत अन्य स्वस्थ पशुओं से अलग बाड़े में रखें।' : lang === 'mr' ? 'आजारी जनावरास तात्काळ वेगळ्या जागेत विलगीकरणात ठेवा.' : 'Isolate the affected animal immediately in a clean enclosure.',
+      lang === 'hi' ? 'पशु को ताजा पीने का पानी और सुपाच्य आहार उपलब्ध कराएं।' : lang === 'mr' ? 'जनावरास स्वच्छ पिण्याचे पाणी आणि सुलभ पचणारा चारा द्या.' : 'Provide clean fresh drinking water and easily digestible feed.',
+      lang === 'hi' ? '1962 पशु संजीवनी हेल्पलाइन पर कॉल करें और चिकित्सक के निर्देशानुसार कार्य करें।' : lang === 'mr' ? '१९६२ हेल्पलाईनवर संपर्क साधा आणि पशुवैद्यांच्या सल्ल्याचे पालन करा.' : 'Contact 1962 veterinary helpline and await professional medical inspection.'
+    ];
+  };
+
+  const diseaseDisplayName = getDiseaseDisplayName();
+  const rationaleText = getRationaleText();
+  const advisoriesList = getAdvisories();
 
   // Animal species name in clean language
   const getAnimalName = () => {
@@ -354,15 +370,15 @@ export default function ReportResult() {
             {/* Left: Disease & Urgency Badge */}
             <div className="space-y-2">
               <h2 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
-                {diseaseInfo.name}
+                {diseaseDisplayName}
               </h2>
 
               <span className={`inline-block px-3 py-1 text-[11px] font-bold rounded-full ${
-                diseaseInfo.urgency === 'critical'
+                isCritical
                   ? 'bg-[#FDE8E8] text-[#9B1C1C]'
                   : 'bg-amber-100 text-amber-800'
               }`}>
-                {diseaseInfo.urgency === 'critical'
+                {isCritical
                   ? (lang === 'hi' ? 'तातडीचे (CRITICAL PRIORITY)' : lang === 'mr' ? 'तातडीचे (CRITICAL PRIORITY)' : 'CRITICAL PRIORITY')
                   : (lang === 'hi' ? 'मध्यम (MODERATE PRIORITY)' : lang === 'mr' ? 'मध्यम (MODERATE PRIORITY)' : 'MODERATE PRIORITY')}
               </span>
@@ -451,7 +467,7 @@ export default function ReportResult() {
           </div>
 
           <ul className="space-y-2 text-xs sm:text-sm text-slate-800 leading-relaxed list-disc list-inside">
-            {diseaseInfo.advisories.map((advice, i) => (
+            {advisoriesList.map((advice, i) => (
               <li key={i} className="pl-1">
                 {advice}
               </li>

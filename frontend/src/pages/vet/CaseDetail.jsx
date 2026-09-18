@@ -116,7 +116,7 @@ export default function CaseDetail() {
         });
         setResultForm({
           lab_result: data.labResult !== 'pending' ? data.labResult : 'positive',
-          confirmed_disease: data.confirmedDisease || (data.prediction?.disease ? data.prediction.disease.toLowerCase().replace(/\s+/g, '_') : 'foot_and_mouth'),
+          confirmed_disease: data.confirmedDisease || (data.prediction?.disease ? data.prediction.disease.toLowerCase().replace(/\s+/g, '_') : (data.predicted_disease || '')),
           test_method: 'RT-PCR Assay',
           result_notes: data.resultNotes || ''
         });

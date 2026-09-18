@@ -205,8 +205,11 @@ exports.createReport = async (req, res, next) => {
         predicted_urgency: mlAnalysis.predicted_urgency,
         urgency_source: mlAnalysis.urgency_source,
         advisory: mlAnalysis.advisory,
+        evidence: mlAnalysis.evidence,
+        reasons: mlAnalysis.evidence,
         geospatial_trigger_required: mlAnalysis.geospatial_trigger_required,
-        vision_result: visionResult
+        vision_result: visionResult,
+        raw_ml_output: mlAnalysis.raw_ml_output
       },
       outbreak_status: outbreakTrigger
     });

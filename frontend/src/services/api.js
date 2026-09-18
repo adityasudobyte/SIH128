@@ -373,6 +373,8 @@ export const api = {
     const normalized = normalizeReport(res.data, res.ml_analysis);
     if (normalized) {
       normalized.outbreakStatus = res.outbreak_status;
+      normalized.ml_analysis = res.ml_analysis;
+      normalized.data = res.data;
     }
     return normalized;
   },

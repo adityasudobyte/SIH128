@@ -28,85 +28,97 @@ export default function MyHerd() {
 
   const [animals, setAnimals] = useState([]);
 
-  // Load real herd from backend
+  // Load real herd from backend and cross-reference with ML reports
   const fetchHerd = async () => {
     setLoading(true);
     try {
-      const herds = await api.getHerds();
-      if (Array.isArray(herds) && herds.length > 0) {
-        const backendAnimals = [];
+      // 1. Fetch backend herds and active health reports in parallel
+      const [herdsRes, reportsRes] = await Promise.allSettled([
+        api.getHerds(),
+        api.getReports()
+      ]);
+
+      const herds = herdsRes.status === 'fulfilled' && Array.isArray(herdsRes.value) ? herdsRes.value : [];
+      const liveReports = reportsRes.status === 'fulfilled' && Array.isArray(reportsRes.value) ? reportsRes.value : [];
+
+      // Load local reports from browser storage
+      let localReports = [];
+      try {
+        const rawLocal = localStorage.getItem('pashu_farmer_reports');
+        if (rawLocal) {
+          const parsed = JSON.parse(rawLocal);
+          if (Array.isArray(parsed)) localReports = parsed;
+        }
+      } catch (e) {}
+
+      // Combine reports to find active health conditions per tag
+      const allReports = [...localReports, ...liveReports];
+      const activeCaseMap = new Map();
+      allReports.forEach(rep => {
+        const tag = String(rep.ear_tag || rep.earTag || '').replace(/\s+/g, '');
+        const rawStat = String(rep.rawStatus || rep.status || 'pending').toLowerCase();
+        const isResolved = rawStat === 'resolved' || rawStat === 'treated';
+        if (tag && !isResolved && !activeCaseMap.has(tag)) {
+          const diseaseName = rep.prediction?.disease || rep.predicted_disease || rep.disease || 'Health Review';
+          const urgencyLevel = rep.prediction?.urgency || rep.predicted_urgency || rep.urgency || 'CRITICAL';
+          activeCaseMap.set(tag, {
+            disease: diseaseName.replace(/_/g, ' ').toUpperCase(),
+            urgency: String(urgencyLevel).toUpperCase(),
+            caseId: rep.id
+          });
+        }
+      });
+
+      const backendAnimals = [];
+      if (herds.length > 0) {
         herds.forEach(h => {
           if (Array.isArray(h.animals)) {
             h.animals.forEach(a => {
+              const tag = a.tagId || `1002 9481 ${String(a.id || 1000).padStart(4, '0')}`;
+              const cleanTag = String(tag).replace(/\s+/g, '');
+              const activeCase = activeCaseMap.get(cleanTag) || null;
+
               backendAnimals.push({
                 id: a.id,
                 title: `${a.species || 'Cattle'} (${a.name || 'Registered'})`,
                 species: a.species || 'Cattle',
-                tag: a.tagId || `1002 9481 ${String(a.id || 1000).padStart(4, '0')}`,
+                tag,
                 age: `${a.age || 3} Years`,
                 lastVaccine: a.vaccinations?.[0]?.vaccine ? `${a.vaccinations[0].vaccine} (${a.vaccinations[0].date})` : 'FMD Raksha-Ovac (Recent)',
-                status: 'Vaccine Immune (सुरक्षित)',
-                statusType: 'immune',
+                status: activeCase ? `Under Care: ${activeCase.disease}` : 'Vaccine Immune (सुरक्षित)',
+                statusType: activeCase ? 'treatment' : 'immune',
+                activeCase,
                 vaccinations: a.vaccinations || []
               });
             });
           }
         });
-
-        let customAnimals = [];
-        try {
-          const rawCustom = localStorage.getItem('pashu_custom_herd_animals');
-          if (rawCustom) {
-            customAnimals = JSON.parse(rawCustom);
-          }
-        } catch (e) {
-          console.warn('Custom animals load notice:', e);
-        }
-
-        const combined = [...customAnimals, ...backendAnimals];
-        const seenTags = new Set();
-        const uniqueAnimals = [];
-        combined.forEach(a => {
-          const cleanTag = String(a.tag || a.id).replace(/\s+/g, '');
-          if (!seenTags.has(cleanTag)) {
-            seenTags.add(cleanTag);
-            uniqueAnimals.push(a);
-          }
-        });
-
-        setAnimals(uniqueAnimals);
-      } else {
-        let customAnimals = [];
-        try {
-          const rawCustom = localStorage.getItem('pashu_custom_herd_animals');
-          if (rawCustom) {
-            customAnimals = JSON.parse(rawCustom);
-          }
-        } catch (e) {}
-
-        const combined = [...customAnimals];
-        const seenTags = new Set();
-        const uniqueAnimals = [];
-        combined.forEach(a => {
-          const cleanTag = String(a.tag || a.id).replace(/\s+/g, '');
-          if (!seenTags.has(cleanTag)) {
-            seenTags.add(cleanTag);
-            uniqueAnimals.push(a);
-          }
-        });
-        setAnimals(uniqueAnimals);
       }
-    } catch (err) {
-      console.warn('Fallback to baseline herd data:', err.message);
+
       let customAnimals = [];
       try {
         const rawCustom = localStorage.getItem('pashu_custom_herd_animals');
         if (rawCustom) {
-          customAnimals = JSON.parse(rawCustom);
+          const parsed = JSON.parse(rawCustom);
+          if (Array.isArray(parsed)) customAnimals = parsed;
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Custom animals load notice:', e);
+      }
 
-      const combined = [...customAnimals];
+      // Attach active cases to custom animals too
+      customAnimals = customAnimals.map(a => {
+        const cleanTag = String(a.tag || a.id).replace(/\s+/g, '');
+        const activeCase = activeCaseMap.get(cleanTag) || null;
+        return {
+          ...a,
+          activeCase,
+          status: activeCase ? `Under Care: ${activeCase.disease}` : (a.status || 'Vaccine Immune (सुरक्षित)'),
+          statusType: activeCase ? 'treatment' : (a.statusType || 'immune')
+        };
+      });
+
+      const combined = [...customAnimals, ...backendAnimals];
       const seenTags = new Set();
       const uniqueAnimals = [];
       combined.forEach(a => {
@@ -116,7 +128,10 @@ export default function MyHerd() {
           uniqueAnimals.push(a);
         }
       });
+
       setAnimals(uniqueAnimals);
+    } catch (err) {
+      console.warn('Herd fetch error, keeping current view:', err.message);
     } finally {
       setLoading(false);
     }
@@ -326,16 +341,23 @@ export default function MyHerd() {
                 Last Vaccine: <span className="font-bold">{animal.lastVaccine}</span>
               </div>
 
-              {/* Bottom Row: Green Immune Pill + View Vaccination Log link */}
-              <div className="flex items-center justify-between pt-1">
-                <span className="inline-flex items-center gap-1 bg-[#DCFCE7] text-[#15803D] text-xs font-bold px-2.5 py-1 rounded-full">
-                  ✓ {animal.status}
-                </span>
+              {/* Bottom Row: Green Immune Pill or Red/Amber Active Case Pill + View Vaccination Log link */}
+              <div className="flex items-center justify-between pt-1 gap-2">
+                {animal.activeCase ? (
+                  <span className="inline-flex items-center gap-1.5 bg-rose-50 text-rose-800 border border-rose-300 text-xs font-bold px-2.5 py-1 rounded-full shadow-2xs">
+                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                    <span>⚠️ {animal.status}</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 bg-[#DCFCE7] text-[#15803D] text-xs font-bold px-2.5 py-1 rounded-full">
+                    ✓ {animal.status}
+                  </span>
+                )}
 
                 <button
                   type="button"
                   onClick={() => openVaccineLog(animal)}
-                  className="text-xs sm:text-sm font-bold text-[#0B2545] hover:underline cursor-pointer"
+                  className="text-xs sm:text-sm font-bold text-[#0B2545] hover:underline cursor-pointer shrink-0"
                 >
                   View Vaccination Log
                 </button>
