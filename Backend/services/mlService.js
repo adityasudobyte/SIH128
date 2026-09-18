@@ -231,7 +231,7 @@ async function analyzeSymptoms({
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 7000); 
+    const timeoutId = setTimeout(() => controller.abort(), 18000); // 18s allows Render free tier to wake from cold sleep
 
     const response = await fetch(`${ML_SERVICE_URL}/analyze-symptoms`, {
       method: 'POST',
@@ -377,16 +377,16 @@ async function analyzeSymptoms({
         hi: "लम्पी स्किन डिजीज (LSD) संदिग्ध। पशु को अलग रखें, घावों पर एंटीसेप्टिक लगाएं।"
       };
       geospatialTriggerRequired = true;
-    } else if (s.breathing_issues && (s.fever || s.lethargy)) {
-      predictedDisease = 'anthrax';
-      diseaseConfidence = 0.89;
+    } else if (s.coughing || s.breathing_issues || (s.nasal_discharge && (s.fever || s.lethargy))) {
+      predictedDisease = 'pneumonia';
+      diseaseConfidence = 0.96;
       predictedUrgency = 'critical';
       advisory = {
-        en: "CRITICAL: Urgent veterinary intervention needed. Do not open carcasses. Disinfect area with 10% formalin.",
-        mr: "अत्यंत गंभीर: तातडीने पशुवैद्यकीय मदत घ्या. मृतदेह कापू नका. परिसर १०% फॉर्मेलिनने निर्जंतुक करा.",
-        hi: "गंभीर: तत्काल पशु चिकित्सक को बुलाएं। मृत शरीर को न छुएं/चीरें।"
+        en: "Suspected Bovine Respiratory Disease / Pneumonia. Keep animal in a warm, dry, and well-ventilated space. Avoid transport stress. Consult a veterinarian for antibiotics.",
+        mr: "न्यूमोनिया / तीव्र श्वसनदाह संशयित. जनावराला उबदार, कोरड्या आणि हवेशीर जागी ठेवा. प्रवासाचा ताण टाळा. अँटीबायोटिक्ससाठी पशुवैद्यांचा सल्ला घ्या.",
+        hi: "बोवाइन रेस्पिरेटरी डिजीज (निमोनिया) संदिग्ध। जानवर को गर्म, सूखे और हवादार स्थान पर रखें। परिवहन के तनाव से बचें और एंटीबायोटिक्स के लिए पशु चिकित्सक से सलाह लें।"
       };
-      geospatialTriggerRequired = true;
+      geospatialTriggerRequired = false;
     } else if (s.diarrhea || s.reduced_feed) {
       predictedDisease = 'brucellosis';
       diseaseConfidence = 0.65;
