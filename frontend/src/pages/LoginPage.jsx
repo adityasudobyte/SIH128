@@ -598,7 +598,7 @@ export default function LoginPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {displayedProfiles.slice(0, 4).map(p => (
+              {displayedProfiles.map(p => (
                 <button
                   key={p.id || p.phone}
                   type="button"

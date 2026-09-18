@@ -604,7 +604,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="text-[11px] font-semibold text-slate-600 mt-3 pt-2 border-t border-slate-100">
-            DIL Aundh / ICAR-NIVEDI Reference
+            Confirmatory Referral Pipeline
           </div>
         </div>
 
@@ -1705,7 +1705,7 @@ export default function Dashboard() {
           <button
             onClick={() => handleActionToast(
               "Lab Referral Dispatched",
-              "Chain of custody PCR requisition sent to District Disease Investigation Laboratory (DIL) Aundh."
+              "Chain of custody PCR requisition sent to District Disease Investigation Laboratory."
             )}
             className="px-3.5 py-2 bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-2xs flex items-center gap-1.5"
           >

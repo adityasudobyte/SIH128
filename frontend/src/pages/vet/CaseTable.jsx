@@ -526,7 +526,7 @@ export default function CaseTable() {
             </div>
           </div>
           <div className="text-[11px] font-semibold text-slate-600 mt-3 pt-2 border-t border-slate-100">
-            DIL Aundh / ICAR-NIVEDI Reference
+            Confirmatory Referral Pipeline
           </div>
         </div>
 
