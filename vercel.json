@@ -19,11 +19,20 @@
       "dest": "api/index.js"
     },
     {
-      "handle": "filesystem"
-    },
-    {
       "src": "/assets/(.*)",
       "dest": "frontend/assets/$1"
+    },
+    {
+      "src": "/images/(.*)",
+      "dest": "frontend/images/$1"
+    },
+    {
+      "src": "/animals/(.*)",
+      "dest": "frontend/animals/$1"
+    },
+    {
+      "src": "/(.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico|json|pdf|css|js))",
+      "dest": "frontend/$1"
     },
     {
       "src": "/(.*)",
