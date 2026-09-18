@@ -41,11 +41,23 @@ export function setAuthToken(token, user = null) {
   }
 }
 
+const DEV_DEFAULT_USER = {
+  id: 51,
+  name: 'Dr. Rajesh Kulkarni (Haveli Dispensary)',
+  phone: '+919822011001',
+  role: 'vet',
+  district: 'Pune',
+  block: 'Haveli',
+  is_demo: true
+};
+const DEV_DEFAULT_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NTEsInJvbGUiOiJ2ZXQiLCJuYW1lIjoiRHIuIFJhamVzaCBLdWxrYXJuaSAoSGF2ZWxpIERpc3BlbnNhcnkpIiwicGhvbmUiOiIrOTE5ODIyMDExMDAxIiwiZW1haWwiOm51bGwsImRpc3RyaWN0IjoiUHVuZSIsImlhdCI6MTc4OTY3MjY4NiwiZXhwIjoxNzkyMjY0Njg2fQ.f0V1HtUW0EFQGgv6MhIA04WZGCUnS2eIMR_RCU7SLLw';
+
 export function getStoredUser() {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined') return DEV_DEFAULT_USER;
   try {
     const raw = localStorage.getItem('pashu_user');
-    return raw ? JSON.parse(raw) : null;
+    if (raw) return JSON.parse(raw);
+    return null;
   } catch {
     return null;
   }
@@ -64,6 +76,7 @@ export function getAuthToken() {
 
 async function authFetch(endpoint, options = {}, isRetry = false) {
   const token = activeToken || (typeof window !== 'undefined' ? localStorage.getItem('pashu_token') || localStorage.getItem('token') : null);
+
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
@@ -76,7 +89,7 @@ async function authFetch(endpoint, options = {}, isRetry = false) {
   });
 
   if (response.status === 401 && !isRetry) {
-    console.warn(`[API] 401 on ${endpoint}. Purging stale credentials and re-authenticating...`);
+    console.warn(`[API] 401 Unauthorized on ${endpoint}. Clearing credentials...`);
     activeToken = null;
     if (typeof window !== 'undefined') {
       localStorage.removeItem('pashu_token');
@@ -519,9 +532,10 @@ export const api = {
           })) : []
         })) : [];
 
-        // Clinical cases strictly belong to the animals registered in this herd:
+        // Clinical cases strictly belong to the animals or holding registered in this herd:
         const herdCases = allReports.filter(r => 
-          r.animalId && animalsList.some(a => String(a.id) === String(r.animalId))
+          (r.herdId && String(r.herdId) === String(h.id)) ||
+          (r.animalId && animalsList.some(a => String(a.id) === String(r.animalId)))
         );
 
         return {
@@ -594,6 +608,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload)
     });
+  },
+
+  logout() {
+    setAuthToken(null, null);
   }
 };
 

@@ -128,11 +128,7 @@ export default function Footer() {
       </div>
 
       <div className="max-w-7xl mx-auto pt-6 border-t border-slate-200 dark:border-emerald-900/30 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-500">
-        <div className="flex items-center gap-2">
-          <span>© 2026 PashuRaksha Epizootic Surveillance Platform.</span>
-          <span>•</span>
-          <span>Krishi Bhawan, New Delhi / District Veterinary Polyclinics</span>
-        </div>
+          <span>© 2026 PashuRaksha Epizootic Surveillance Platform. All rights reserved.</span>
         <div className="flex items-center gap-4">
           <Link to="/terms" className="hover:text-slate-700 dark:hover:text-slate-300 transition">Terms</Link>
           <Link to="/privacy" className="hover:text-slate-700 dark:hover:text-slate-300 transition">Privacy</Link>

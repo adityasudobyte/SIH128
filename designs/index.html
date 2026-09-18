@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PashuRaksha — Official Government UI Design Suite (All 11 Pages)</title>
+  <style>
+    :root {
+      --gov-navy: #0f2942;
+      --gov-blue: #1d4ed8;
+      --gov-green: #15803d;
+      --gov-saffron: #d97706;
+      --gov-bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--gov-bg); color: var(--text-main); padding-bottom: 80px; }
+    
+    /* Top Gov Header */
+    .top-strip {
+      background: #0b1f33;
+      color: #94a3b8;
+      font-size: 12px;
+      padding: 6px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid;
+      border-image: linear-gradient(to right, #f97316 33%, #ffffff 33%, #ffffff 66%, #22c55e 66%) 1;
+    }
+    .hero {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .hero h1 { font-size: 22px; color: var(--gov-navy); display: flex; align-items: center; gap: 10px; }
+    .hero p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      background: #f1f5f9;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .stats-bar b { color: var(--gov-navy); }
+
+    /* Filter Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+      padding: 20px 32px 0;
+      border-bottom: 1px solid var(--border);
+      background: white;
+    }
+    .tab-btn {
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      border-bottom: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tab-btn.active {
+      color: var(--gov-navy);
+      border-bottom-color: var(--gov-navy);
+    }
+    .badge {
+      background: #e2e8f0;
+      color: var(--text-main);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+
+    /* Content Area */
+    .container {
+      max-width: 1400px;
+      margin: 32px auto;
+      padding: 0 24px;
+    }
+    .section-title {
+      font-size: 18px;
+      color: var(--gov-navy);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 28px;
+      margin-bottom: 48px;
+    }
+    .mobile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 28px;
+      margin-bottom: 48px;
+    }
+
+    /* Card Styling */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gov-navy);
+    }
+    .card-route {
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--gov-blue);
+      background: #eff6ff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 4px;
+      display: inline-block;
+    }
+    .card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+    .img-container {
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .img-container img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: opacity 0.2s;
+    }
+    .img-container:hover img {
+      opacity: 0.92;
+    }
+    .zoom-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      color: white;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+    .card-actions {
+      padding: 12px 20px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-download {
+      background: var(--gov-navy);
+      color: white;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn-download:hover {
+      background: #1e3a8a;
+    }
+    .btn-view {
+      background: white;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-view:hover { background: #f1f5f9; }
+
+    /* Modal Viewer */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      max-width: 95vw;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 12px 20px;
+      background: var(--gov-navy);
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      overflow: auto;
+      padding: 16px;
+      background: #0f172a;
+      display: flex;
+      justify-content: center;
+    }
+    .modal-body img {
+      max-width: 100%;
+      height: auto;
+      max-height: 80vh;
+      border-radius: 4px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Strip -->
+  <div class="top-strip">
+    <span>🇮🇳 GOVERNMENT OF INDIA | MINISTRY OF FISHERIES, ANIMAL HUSBANDRY & DAIRYING</span>
+    <span>SMART INDIA HACKATHON 2026 — PS ID: 128</span>
+  </div>
+
+  <!-- Hero Banner -->
+  <div class="hero">
+    <div>
+      <h1>🏛️ PashuRaksha — Complete 11-Screen Design Catalog</h1>
+      <p>High-resolution, uncompressed Gemini 3.1 visual design system. Replaces all blurry strips with crisp, viewport-locked screens.</p>
+    </div>
+    <div class="stats-bar">
+      <div><b>11</b> Total Screens</div>
+      <div><b>4</b> Farmer Mobile Screens</div>
+      <div><b>7</b> Desktop Authority Screens</div>
+      <div><b>100%</b> GovTech Standard</div>
+    </div>
+  </div>
+
+  <!-- Filter Navigation Tabs -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showCategory('all', this)">All Screens <span class="badge">11</span></button>
+    <button class="tab-btn" onclick="showCategory('farmer', this)">📱 Farmer Mobile Suite <span class="badge">4</span></button>
+    <button class="tab-btn" onclick="showCategory('public', this)">🌐 Public & Auth <span class="badge">2</span></button>
+    <button class="tab-btn" onclick="showCategory('vet', this)">🏛️ Veterinary Authority <span class="badge">5</span></button>
+  </div>
+
+  <div class="container">
+
+    <!-- FARMER MOBILE SUITE -->
+    <div class="section-block" data-category="farmer">
+      <h2 class="section-title">📱 PART 1: The Farmer Mobile Suite (Smartphone Viewport)</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Strictly optimized for budget Android smartphones used by rural livestock farmers (Bharat Pashudhan / CoWIN standard).</p>
+      
+      <div class="mobile-grid">
+        <!-- Screen 3 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">1. Sickness Rapid Report</div>
+              <span class="card-route">/report</span>
+              <div class="card-desc">Large tactile touch-cards for cattle/buffalo, Devanagari symptom check, multi-photo lesion uploader, GPS lock, 1962 emergency pill.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('03_farmer_report_form.jpg', 'Farmer Sickness Rapid Report (/report)')">
+            <img src="03_farmer_report_form.jpg" alt="Farmer Sickness Rapid Report" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">567 KB • 9:16 Mobile HD</span>
+            <a href="03_farmer_report_form.jpg" download="03_farmer_report_form.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+
+        <!-- Screen 4 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">2. Assessment & DIVA Status</div>
+              <span class="card-route">/report-result</span>
+              <div class="card-desc">AI clinical preliminary probability, Deterministic DIVA verification badge, vernacular home-quarantine advisory, 1-touch 1962 call.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('04_farmer_result.jpg', 'Assessment & DIVA Status (/report-result)')">
+            <img src="04_farmer_result.jpg" alt="Assessment & DIVA Status" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">583 KB • 9:16 Mobile HD</span>
+            <a href="04_farmer_result.jpg" download="04_farmer_result.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+
+        <!-- Screen 5 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">3. My Livestock Herd Registry</div>
+              <span class="card-route">/my-herd</span>
+              <div class="card-desc">Pashupalak profile, 12-digit INAPH ear tag listing, breed metadata, Raksha-Ovac vaccination status, booster reminder tags.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('05_farmer_herd.jpg', 'My Livestock Herd Registry (/my-herd)')">
+            <img src="05_farmer_herd.jpg" alt="My Livestock Herd Registry" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">619 KB • 9:16 Mobile HD</span>
+            <a href="05_farmer_herd.jpg" download="05_farmer_herd.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+
+        <!-- Screen 6 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">4. Past Reports & Official Rx</div>
+              <span class="card-route">/my-reports</span>
+              <div class="card-desc">Submitted disease reports history, veterinary field visit tracker, and 1-click download button for official veterinary prescription slip.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('06_farmer_reports.jpg', 'Past Reports & Official Rx Slip (/my-reports)')">
+            <img src="06_farmer_reports.jpg" alt="Past Reports & Official Rx Slip" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">647 KB • 9:16 Mobile HD</span>
+            <a href="06_farmer_reports.jpg" download="06_farmer_reports.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PUBLIC & AUTH SUITE -->
+    <div class="section-block" data-category="public">
+      <h2 class="section-title">🌐 PART 2: Public Portal & Authentication Suite</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">National Informatics Centre (NIC) & Digital India compliant desktop portal design.</p>
+      
+      <div class="grid">
+        <!-- Screen 1 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">5. National Disease Surveillance Landing</div>
+              <span class="card-route">/ (Homepage)</span>
+              <div class="card-desc">State Emblem of India, National live outbreak ticker, 10 scheduled Indian languages, dual gateway cards (Farmer vs Vet).</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('01_landing_page.jpg', 'National Portal Landing Page (/)')">
+            <img src="01_landing_page.jpg" alt="National Portal Landing Page" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">707 KB • 16:9 Desktop HD</span>
+            <a href="01_landing_page.jpg" download="01_landing_page.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+
+        <!-- Screen 2 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">6. Official Government Sign-In</div>
+              <span class="card-route">/login</span>
+              <div class="card-desc">Role-based security: Tab 1 for Pashupalak (Phone + OTP + Aadhaar), Tab 2 for Veterinary Officer (VCI Licensure / DSC Token).</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('02_login_page.jpg', 'Official Government Sign-In (/login)')">
+            <img src="02_login_page.jpg" alt="Official Government Sign-In" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">411 KB • 16:9 Desktop HD</span>
+            <a href="02_login_page.jpg" download="02_login_page.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VETERINARY AUTHORITY SUITE -->
+    <div class="section-block" data-category="vet">
+      <h2 class="section-title">🏛️ PART 3: Veterinary Authority Suite (Command Console)</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Designed for Veterinary Officers, ICAR-NIVEDI epidemiologists, and District Animal Husbandry Officers.</p>
+      
+      <div class="grid">
+        <!-- Screen 7 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">7. Veterinary Command Dashboard</div>
+              <span class="card-route">/dashboard</span>
+              <div class="card-desc">National/District caseload tally, live outbreak alert stream, ring containment alert status, and diagnostic triage workload counters.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('07_vet_dashboard.jpg', 'Veterinary Command Dashboard (/dashboard)')">
+            <img src="07_vet_dashboard.jpg" alt="Veterinary Command Dashboard" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">622 KB • 16:9 Desktop HD</span>
+            <a href="07_vet_dashboard.jpg" download="07_vet_dashboard.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+
+        <!-- Screen 8 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">8. Doctor Triage Queue & AI Override</div>
+              <span class="card-route">/cases or /triage</span>
+              <div class="card-desc">Incoming cases triage queue, preliminary AI suspicion score, deterministic DIVA rule evaluation, and 1-click clinical override panel.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('08_vet_triage_queue.jpg', 'Doctor Triage Queue & AI Override (/triage)')">
+            <img src="08_vet_triage_queue.jpg" alt="Doctor Triage Queue & AI Override" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">582 KB • 16:9 Desktop HD</span>
+            <a href="08_vet_triage_queue.jpg" download="08_vet_triage_queue.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+
+        <!-- Screen 9 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">9. Case Dossier, Rx & Quarantine Order</div>
+              <span class="card-route">/cases/:id</span>
+              <div class="card-desc">Detailed clinical dossier, structured medicine prescribing table with milk/meat withdrawal warnings, 5km ring quarantine directive.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('09_vet_case_dossier_rx.jpg', 'Case Dossier & e-Prescription (/cases/:id)')">
+            <img src="09_vet_case_dossier_rx.jpg" alt="Case Dossier & e-Prescription" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">500 KB • 16:9 Desktop HD</span>
+            <a href="09_vet_case_dossier_rx.jpg" download="09_vet_case_dossier_rx.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+
+        <!-- Screen 10 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">10. GIS Epizootic Outbreak & Ring Cordon Map</div>
+              <span class="card-route">/map</span>
+              <div class="card-desc">PostGIS spatial containment showing 5km Infected Zone (strict movement ban), 10km Ring Vaccination Perimeter, and diagnostic laboratory pins.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('10_vet_gis_map.jpg', 'GIS Epizootic Outbreak Containment Map (/map)')">
+            <img src="10_vet_gis_map.jpg" alt="GIS Epizootic Outbreak Containment Map" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">779 KB • 16:9 Desktop HD</span>
+            <a href="10_vet_gis_map.jpg" download="10_vet_gis_map.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+
+        <!-- Screen 11 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">11. Diagnostic Reference Labs Directory</div>
+              <span class="card-route">/labs</span>
+              <div class="card-desc">Directory of accredited state & ICAR diagnostic reference labs (DIL Pune, IVRI, CADRAD), test menus, turnaround times, and referral manifest.</div>
+            </div>
+          </div>
+          <div class="img-container" onclick="openModal('11_vet_labs_directory.jpg', 'Diagnostic Reference Labs Directory (/labs)')">
+            <img src="11_vet_labs_directory.jpg" alt="Diagnostic Reference Labs Directory" loading="lazy">
+            <div class="zoom-hint">🔍 Click to View Full HD</div>
+          </div>
+          <div class="card-actions">
+            <span style="font-size: 11px; color: var(--text-muted);">470 KB • 16:9 Desktop HD</span>
+            <a href="11_vet_labs_directory.jpg" download="11_vet_labs_directory.jpg" class="btn-download">⬇️ Download Image</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Fullscreen Modal Viewer -->
+  <div id="imageModal" class="modal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span id="modalTitle" style="font-weight: 700; font-size: 15px;">Image Preview</span>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <img id="modalImg" src="" alt="Full Resolution Design">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showCategory(cat, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const blocks = document.querySelectorAll('.section-block');
+      blocks.forEach(b => {
+        if (cat === 'all' || b.getAttribute('data-category') === cat) {
+          b.style.display = 'block';
+        } else {
+          b.style.display = 'none';
+        }
+      });
+    }
+
+    function openModal(src, title) {
+      document.getElementById('modalImg').src = src;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('imageModal').classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('imageModal').classList.remove('active');
+      document.getElementById('modalImg').src = '';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bharat Pashudhan DAHD - Livestock Disease Preliminary Assessment Result</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Noto Sans & Regional Typographic Support -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#405f8e",
+            "secondary-fixed": "#d5e3ff",
+            "tertiary-container": "#9a4000",
+            "outline": "#6f7a70",
+            "surface-variant": "#d8e3fb",
+            "on-primary-fixed": "#00210d",
+            "primary-container": "#0d6938",
+            "background": "#f9f9ff",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed": "#001b3c",
+            "on-primary": "#ffffff",
+            "outline-variant": "#bfc9be",
+            "on-error-container": "#93000a",
+            "tertiary": "#752f00",
+            "inverse-on-surface": "#ecf1ff",
+            "surface-container-high": "#dee8ff",
+            "secondary-fixed-dim": "#a9c8fc",
+            "on-surface-variant": "#3f4940",
+            "on-primary-container": "#92e6a8",
+            "on-surface": "#111c2d",
+            "on-secondary-container": "#365583",
+            "surface-bright": "#f9f9ff",
+            "primary": "#004f27",
+            "on-tertiary-fixed-variant": "#793100",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed-variant": "#005229",
+            "tertiary-fixed-dim": "#ffb692",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#ffdbcb",
+            "inverse-surface": "#263143",
+            "surface": "#f9f9ff",
+            "surface-tint": "#136c3b",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "primary-fixed": "#a1f5b6",
+            "surface-dim": "#cfdaf2",
+            "on-tertiary-fixed": "#341100",
+            "on-tertiary-container": "#ffc8ae",
+            "on-background": "#111c2d",
+            "surface-container-highest": "#d8e3fb",
+            "primary-fixed-dim": "#85d89c",
+            "surface-container": "#e7eeff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#85d89c",
+            "secondary-container": "#accbff",
+            "surface-container-low": "#f0f3ff",
+            "on-secondary-fixed-variant": "#274774"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin-desktop": "2rem",
+            "margin": "1rem",
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "margin-mobile": "1rem",
+            "gutter-mobile": "0.75rem",
+            "space-lg": "1.5rem",
+            "gutter-desktop": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Noto Sans"],
+            "headline-xl": ["Noto Sans"],
+            "headline-lg": ["Noto Sans"],
+            "body-sm": ["Noto Sans"],
+            "headline-sm": ["Noto Sans"],
+            "label-lg": ["Noto Sans"],
+            "headline-md": ["Noto Sans"],
+            "headline-lg-mobile": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "label-md": ["Noto Sans"],
+            "body-lg": ["Noto Sans"],
+            "headline-xl-mobile": ["Noto Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "700" }],
+            "headline-xl": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "label-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "30px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["22px", { "lineHeight": "30px", "fontWeight": "700" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "headline-xl-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "700" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen pb-24">
+<!-- Statutory Tricolor Authority Accent Bar -->
+<div class="w-full h-1.5 flex flex-row">
+<div class="w-1/3 h-full bg-[#D95D00]"></div>
+<div class="w-1/3 h-full bg-[#FFFFFF]"></div>
+<div class="w-1/3 h-full bg-[#0D6938]"></div>
+</div>
+<!-- Government of India Institutional Masthead -->
+<div class="bg-surface border-b border-outline-variant px-margin-mobile py-1.5 flex items-center justify-between text-[#1E293B]">
+<div class="flex items-center space-x-2">
+<!-- Ashoka Emblem Symbol Representation -->
+<div class="w-6 h-6 rounded-full border border-secondary flex items-center justify-center font-bold text-[10px] text-secondary">
+        सत्य
+      </div>
+<div class="flex flex-col">
+<span class="font-label-sm text-[10px] uppercase tracking-wider text-secondary leading-tight">भारत सरकार | Govt of India</span>
+<span class="font-label-sm text-[11px] font-bold text-on-surface leading-tight">पशुसंवर्धन व दुग्धव्यवसाय विभाग (DAHD)</span>
+</div>
+</div>
+<div class="flex items-center space-x-1.5 text-[11px] font-label-md">
+<span class="text-primary font-bold px-1 border-r border-outline-variant">मराठी</span>
+<span class="text-on-surface-variant hover:text-on-surface px-1 border-r border-outline-variant">हिंदी</span>
+<span class="text-on-surface-variant hover:text-on-surface px-1">EN</span>
+</div>
+</div>
+<!-- TopAppBar Component (from Shared Components JSON) -->
+<header class="sticky top-0 z-50 flex items-center justify-between px-margin-mobile py-2.5 w-full bg-surface dark:bg-surface border-b border-outline-variant dark:border-outline-variant shadow-sm dark:shadow-none">
+<div class="flex items-center space-x-2">
+<button aria-label="Open Menu" class="p-1 text-on-surface-variant active:opacity-90 transition-all duration-150 rounded">
+<span class="material-symbols-outlined text-primary">menu</span>
+</button>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold text-primary dark:text-inverse-primary tracking-tight">Bharat Pashudhan DAHD</span>
+<span class="font-label-sm text-[11px] text-on-surface-variant">पशु आरोग्य तपासणी निकाल (Assessment Dossier)</span>
+</div>
+</div>
+<a class="flex items-center space-x-1 bg-primary text-on-primary font-label-sm text-label-sm px-2.5 py-1.5 rounded-lg shadow-sm active:scale-95 transition-transform duration-100" href="tel:1962">
+<span class="material-symbols-outlined text-[16px]">call</span>
+<span>1962 Helpline</span>
+</a>
+</header>
+<!-- Main Canvas Container -->
+<main class="max-w-md mx-auto px-margin-mobile py- space-y-4 pt-3">
+<!-- 1. Success & Case Registration Banner -->
+<section class="bg-surface-container-lowest border-l-4 border-l-primary border border-outline-variant rounded-lg p-3.5 shadow-sm">
+<div class="flex items-start justify-between">
+<div class="flex items-center space-x-2">
+<div class="w-7 h-7 rounded-full bg-[#E8F5E9] text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-[15px] font-bold text-primary leading-snug">अहवाल यशस्वीरीत्या नोंदवला गेला</h2>
+<p class="font-label-sm text-[11px] text-on-surface-variant">Report Logged in Bharat Pashudhan Telemetry Portal</p>
+</div>
+</div>
+<span class="font-label-sm text-[10px] bg-surface-container text-secondary font-bold px-1.5 py-0.5 rounded border border-outline-variant">LIVE SYNC</span>
+</div>
+<div class="mt-3 pt-2.5 border-t border-outline-variant grid grid-cols-2 gap-2 text-[12px]">
+<div>
+<span class="text-on-surface-variant block font-label-sm text-[10px]">केस क्रमांक / Case ID</span>
+<span class="font-bold text-on-surface font-mono">#PR-2026-8841</span>
+</div>
+<div>
+<span class="text-on-surface-variant block font-label-sm text-[10px]">नोंदणी वेळ / Timestamp</span>
+<span class="font-bold text-on-surface">14:35 IST, Today</span>
+</div>
+<div>
+<span class="text-on-surface-variant block font-label-sm text-[10px]">भौगोलिक स्थान / Geo-tag</span>
+<span class="font-bold text-on-surface flex items-center space-x-0.5">
+<span class="material-symbols-outlined text-[13px] text-secondary">location_on</span>
+<span>Uruli Kanchan, Haveli</span>
+</span>
+</div>
+<div>
+<span class="text-on-surface-variant block font-label-sm text-[10px]">पशु टॅग क्रमांक / Pashu Tag ID</span>
+<span class="font-mono font-bold text-[#0F3460] bg-surface-container-high px-1 py-0.2 rounded inline-block text-[11px]">1002 9481 0293</span>
+</div>
+</div>
+</section>
+<!-- 2. AI Diagnostic Confidence Section -->
+<section class="bg-[#FFF5F5] border-2 border-[#B91C1C] rounded-lg p-3.5 shadow-sm">
+<div class="flex items-center justify-between pb-2 border-b border-[#FCA5A5]">
+<div class="flex items-center space-x-1.5">
+<span class="material-symbols-outlined text-error text-[22px]">warning</span>
+<span class="font-label-lg text-[14px] font-bold text-error tracking-wide">उच्च जोखीम इशारा / HIGH ALERT</span>
+</div>
+<span class="bg-[#B91C1C] text-[#FFFFFF] font-label-sm text-[11px] px-2 py-0.5 rounded font-bold uppercase">Critical</span>
+</div>
+<div class="mt-3">
+<div class="flex items-baseline justify-between mb-1">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">94% संशयित निदान (AI Confidence)</span>
+<span class="font-headline-sm text-headline-sm text-error font-bold font-mono">94%</span>
+</div>
+<p class="font-label-md text-label-md text-error font-bold mb-2">Foot and Mouth Disease (FMD / लाळ्या खुरखूत)</p>
+<!-- Gauge Progress Meter Bar -->
+<div class="w-full bg-[#E2E8F0] h-3.5 rounded-full overflow-hidden p-0.5 border border-[#CBD5E1]">
+<div class="bg-[#B91C1C] h-full rounded-full transition-all duration-500" style="width: 94%;"></div>
+</div>
+<div class="flex justify-between text-[10px] text-on-surface-variant font-mono mt-1">
+<span>सामान्य (0%)</span>
+<span>मध्यम (50%)</span>
+<span class="font-bold text-error">तीव्र संसर्ग (94%)</span>
+</div>
+</div>
+<div class="mt-3 bg-surface-container-lowest p-2.5 rounded border border-[#FECACA]">
+<span class="font-label-sm text-[11px] text-on-surface font-bold block mb-1">नोंदवलेली मुख्य लक्षणे (Reported Clinical Telemetry):</span>
+<div class="flex flex-wrap gap-1.5">
+<span class="bg-[#FEE2E2] text-error font-label-sm text-[11px] px-2 py-0.5 rounded-full font-semibold border border-[#FCA5A5]">तीव्र ताप (105.4°F Pyrexia)</span>
+<span class="bg-[#FEE2E2] text-error font-label-sm text-[11px] px-2 py-0.5 rounded-full font-semibold border border-[#FCA5A5]">तोंडातील फोड (Oral Blisters)</span>
+<span class="bg-[#FEE2E2] text-error font-label-sm text-[11px] px-2 py-0.5 rounded-full font-semibold border border-[#FCA5A5]">लाळ गळणे (Excess Drooling)</span>
+</div>
+</div>
+</section>
+<!-- 3. Prominent Statutory DIVA Verification Badge -->
+<section class="bg-surface-container-lowest border-2 border-secondary rounded-lg p-3.5 shadow-sm">
+<div class="flex items-center space-x-2 mb-2 pb-2 border-b border-outline-variant">
+<span class="material-symbols-outlined text-secondary text-[22px]">verified_user</span>
+<div class="flex-1">
+<h3 class="font-headline-sm text-[14px] font-bold text-secondary leading-tight">Deterministic DIVA Verification (NADCP Regulatory Audit)</h3>
+<span class="font-label-sm text-[10px] text-on-surface-variant">Differentiating Infected from Vaccinated Animals Protocol</span>
+</div>
+</div>
+<div class="bg-[#FFF7ED] border border-[#FDBA74] rounded p-2.5 mb-2.5">
+<div class="flex items-center space-x-1.5 text-tertiary font-bold font-label-md text-label-md mb-0.5">
+<span class="material-symbols-outlined text-[#D95D00] text-[18px]">biotech</span>
+<span>लसीकरण निष्प्रभ / Vaccine Breakthrough Detected</span>
+</div>
+<p class="font-body-sm text-[12px] text-on-surface leading-snug">
+          Animal was officially administered NADCP FMD vaccine (<span class="font-mono font-bold text-secondary">Batch #RO-4491</span>, 58 days ago). However, serological and diagnostic profile confirms active <span class="font-bold text-tertiary">3ABC Non-Structural Protein (NSP) antibodies</span>.
+        </p>
+</div>
+<div class="text-[11px] font-body-sm text-on-surface-variant bg-surface-container-low p-2 rounded border border-outline-variant space-y-1">
+<p><strong class="text-on-surface">वैज्ञानिक निष्कर्ष (Scientific Finding):</strong> Positive 3ABC NSP marker establishes active virulent field-strain replication within host tissue rather than standard post-vaccination seroconversion. Immediate biosafety quarantine applies under Section 12 of the Livestock Infectious Diseases Act.</p>
+</div>
+</section>
+<!-- 4. Actionable Bio-Safety & Quarantine Instructions (Bilingual) -->
+<section class="space-y-2">
+<div class="flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">तातडीच्या जैव-सुरक्षा सूचना (Bio-Safety Directives)</h3>
+<span class="font-label-sm text-[10px] text-tertiary bg-tertiary-fixed font-bold px-1.5 py-0.5 rounded">कडक पालन आवश्यक</span>
+</div>
+<!-- Directive 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex items-start space-x-3 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex-shrink-0 flex items-center justify-center font-bold text-primary border border-outline-variant">
+          1
+        </div>
+<div class="flex-1 text-on-surface">
+<div class="flex items-center space-x-1 text-primary font-bold font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">shield</span>
+<span>अलगीकरण / Strict Quarantine</span>
+</div>
+<p class="font-label-md text-[13px] font-bold text-on-surface mt-0.5">जनावराला तात्काळ इतर गुरांपासून वेगळे (गोठ्यात क्वारंटाइन) ठेवा.</p>
+<p class="font-body-sm text-[12px] text-on-surface-variant">पशु को तुरंत अन्य पशुओं से अलग बाड़े में रखें (Keep cattle strictly isolated in shed away from healthy herd).</p>
+</div>
+</div>
+<!-- Directive 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex items-start space-x-3 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex-shrink-0 flex items-center justify-center font-bold text-primary border border-outline-variant">
+          2
+        </div>
+<div class="flex-1 text-on-surface">
+<div class="flex items-center space-x-1 text-primary font-bold font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">cleaning_services</span>
+<span>गोठा निर्जंतुकीकरण / Shed Disinfection</span>
+</div>
+<p class="font-label-md text-[13px] font-bold text-on-surface mt-0.5">गोठा व परिसर ४% सोडियम कार्बोनेट (धुण्याचा सोडा) किंवा चुना द्रावणाने निर्जंतुक करा.</p>
+<p class="font-body-sm text-[12px] text-on-surface-variant">बाड़े को 4% सोडियम कार्बोनेट या चूने के घोल से विसंक्रमित करें (Disinfect floors and troughs thoroughly).</p>
+</div>
+</div>
+<!-- Directive 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex items-start space-x-3 shadow-sm">
+<div class="w-8 h-8 rounded-full bg-surface-container flex-shrink-0 flex items-center justify-center font-bold text-primary border border-outline-variant">
+          3
+        </div>
+<div class="flex-1 text-on-surface">
+<div class="flex items-center space-x-1 text-error font-bold font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">no_drinks</span>
+<span>दूध संकलन बंदी / Milk Safety Protocol</span>
+</div>
+<p class="font-label-md text-[13px] font-bold text-on-surface mt-0.5">दूध पूर्ण उकळूनच वापरा किंवा विल्हेवाट लावा; संकलनासाठी पाठवू नका.</p>
+<p class="font-body-sm text-[12px] text-on-surface-variant">दूध को अच्छी तरह उबालकर ही उपयोग करें, डेयरी संकलन केंद्र पर न भेजें (Strict dairy withdrawal enforced).</p>
+</div>
+</div>
+</section>
+<!-- 5. Veterinary Response & Action Card -->
+<section class="bg-surface-container-low border border-outline-variant rounded-lg p-3.5 space-y-3 shadow-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-1.5">
+<span class="material-symbols-outlined text-primary text-[20px]">local_hospital</span>
+<span class="font-headline-sm text-[15px] font-bold text-on-surface">पशुवैद्यकीय पथक स्थिती (Vet Response)</span>
+</div>
+<span class="font-label-sm text-[11px] bg-[#E8F5E9] text-primary font-bold px-2 py-0.5 rounded-full border border-primary-fixed">पडताळणी प्रगतीपथावर</span>
+</div>
+<!-- Assigned Vet Status Pill -->
+<div class="bg-surface-container-lowest p-2.5 rounded border border-outline-variant flex items-center justify-between">
+<div class="flex items-center space-x-2.5">
+<div class="w-9 h-9 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container font-bold">
+<span class="material-symbols-outlined text-[20px]">medical_services</span>
+</div>
+<div>
+<p class="font-label-md text-label-md font-bold text-on-surface">Dr. R. Kulkarni (LDO)</p>
+<p class="font-label-sm text-[11px] text-secondary">डॉक्टर तपासणीची वाट पहा (Dispatched from Haveli Polyclinic)</p>
+</div>
+</div>
+<span class="font-label-sm text-[11px] text-on-surface-variant font-mono">ETA: 35 min</span>
+</div>
+<!-- Primary Emergency Action Button -->
+<a class="w-full min-h-[52px] bg-primary text-on-primary font-label-lg text-label-lg font-bold rounded-lg flex items-center justify-center space-x-2 shadow-md hover:bg-primary-container active:scale-95 transition-transform duration-100" href="tel:1962">
+<span class="material-symbols-outlined text-[22px]">call</span>
+<span>1962 पशु रुग्णवाहिका कॉल करा (Emergency Ambulance)</span>
+</a>
+<!-- Secondary Utility Buttons Grid -->
+<div class="grid grid-cols-2 gap-2 pt-1">
+<button class="min-h-[48px] bg-surface-container-lowest border-2 border-secondary text-secondary font-label-md text-label-md rounded flex items-center justify-center space-x-1.5 active:bg-surface-container hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>डाउनलोड पावती (PDF)</span>
+</button>
+<button class="min-h-[48px] bg-surface-container-lowest border-2 border-primary text-primary font-label-md text-label-md rounded flex items-center justify-center space-x-1.5 active:bg-surface-container hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[18px]">share</span>
+<span>WhatsApp / SMS पाठवा</span>
+</button>
+</div>
+</section>
+<!-- Civic Authority Trust Mark -->
+<div class="text-center py-2 space-y-1">
+<div class="flex items-center justify-center space-x-2 text-[11px] text-on-surface-variant font-label-sm">
+<span class="flex items-center space-x-1">
+<span class="material-symbols-outlined text-[14px] text-primary">security</span>
+<span>NIC Secured Portal</span>
+</span>
+<span>•</span>
+<span>STQC Certified</span>
+<span>•</span>
+<span>DAHD Statutory Dossier</span>
+</div>
+<p class="font-label-sm text-[10px] text-outline">Digital Pashu Arogya Mission, Department of Animal Husbandry &amp; Dairying, GoI</p>
+</div>
+</main>
+<!-- BottomNavBar Component (from Shared Components JSON) -->
+<!-- ACTIVE STATE: Intent falls under "Symptoms" (Livestock Disease Preliminary Assessment Result) -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter-mobile py-space-xs bg-surface dark:bg-surface border-t border-outline-variant dark:border-outline-variant shadow-md dark:shadow-none">
+<!-- Destination 1: Home (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant p-2 min-h-[48px] hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-transform duration-100" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-sm text-label-sm">Home</span>
+</a>
+<!-- Destination 2: Tagging (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant p-2 min-h-[48px] hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-transform duration-100" href="#">
+<span class="material-symbols-outlined">badge</span>
+<span class="font-label-sm text-label-sm">Tagging</span>
+</a>
+<!-- Destination 3: Symptoms (ACTIVE - Exact Assessment/Diagnosis Match) -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-lg p-2 min-h-[48px] active:scale-95 transition-transform duration-100" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">stethoscope</span>
+<span class="font-label-sm text-label-sm font-bold">Symptoms</span>
+</a>
+<!-- Destination 4: Sync (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant p-2 min-h-[48px] hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-transform duration-100" href="#">
+<span class="material-symbols-outlined">sync</span>
+<span class="font-label-sm text-label-sm">Sync</span>
+</a>
+</nav>
+</body></html>

@@ -7,7 +7,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStoredUser());
   const [token, setTokenState] = useState(() => {
     if (typeof window === 'undefined') return null;
-    return localStorage.getItem('pashu_token') || null;
+    return localStorage.getItem('pashu_token') || localStorage.getItem('token') || api.getAuthToken?.() || null;
   });
   const [loading, setLoading] = useState(false);
 

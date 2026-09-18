@@ -1,0 +1,268 @@
+================================================================================
+          PASHURAKSHA (पशुरक्षा) - SIH GRAND FINALE LIVE DEMO SCRIPT
+               4-MINUTE PROTOTYPE DEMONSTRATION & CHOREOGRAPHY GUIDE
+================================================================================
+
+TIME BUDGET: Exactly 4 Minutes (240 Seconds)
+TOTAL ACTS: 6 Acts
+BROWSER TABS TO PRE-LOAD BEFORE WALKING ON STAGE:
+  - Tab 1: http://localhost:5173/login?role=farmer (Farmer: Dnyaneshwar Shinde / Debabrata Mondal)
+  - Tab 2: http://localhost:5173/map (Veterinary Officer: Dr. Rajesh Kulkarni / Dr. Ishani)
+
+================================================================================
+ACT 1: THE HOOK & THE PROBLEM (Landing Page - /)
+Time: 00:00 - 00:25 (25 seconds)
+Speaker: Presenter 1
+================================================================================
+
+WHAT IS ON THIS SCREEN:
+  - Header: Government crest, PashuRaksha logo, language toggle (EN, HI, MR).
+  - Hero Section: "National Syndromic Animal Health & Epidemic Surveillance Network".
+  - Live Telemetry Counters: Registered Farmers, Active Epidemic Alerts, Field Vets.
+  - Action Buttons: "Report Livestock Sickness" & "Veterinary Officer Console".
+
+MOUSE & TAP CHOREOGRAPHY:
+  [00:00 - 00:10] Keep cursor resting near center hero text. Do not wiggle the mouse.
+  [00:10 - 00:20] Scroll down ONE smooth wheel click to showcase the live counters.
+                  Hover cursor over "Live Epidemic Alerts" counter badge.
+  [00:20 - 00:25] Move cursor to "Report Sickness" button and CLICK (or switch to Tab 1).
+
+WHAT YOU SAY:
+  "Respected judges, in rural India, livestock diseases like Foot & Mouth Disease
+   cause over 24,000 Crores in annual losses. Traditional reporting takes 14 to 21
+   days of paper registers before an outbreak is officially confirmed.
+
+   Today, we demonstrate PashuRaksha live: how we collapse that 2-week delay into
+   under 2 seconds from farmer reporting to automated containment rings and
+   verified lab confirmation."
+
+
+================================================================================
+ACT 2: ZERO-ILLITERACY FARMER INGESTION (Report Form - /report)
+Time: 00:25 - 01:05 (40 seconds)
+Speaker: Presenter 1
+================================================================================
+
+WHAT IS ON THIS SCREEN:
+  - Header: Active farmer name ("Dnyaneshwar Shinde"), Helpline 1962.
+  - Section 1: 4 large species cards (Cattle, Buffalo, Goat, Sheep).
+  - Section 2: Visual symptom chips with color themes:
+      * Fever (Rose), Mouth Blisters (Amber), Drooling (Cyan), Hoof Sores (Amber).
+  - Section 3: Dynamic GPS block showing Latitude, Longitude, Village, Block.
+      * Green badge: "GPS Locked: 18.52 N, 73.85 E (Accuracy ~10m)".
+  - Bottom Action: Green gradient button: "Submit Report for Immediate Triage".
+
+MOUSE & TAP CHOREOGRAPHY:
+  [00:25 - 00:30] Move cursor to Section 1 -> CLICK "Cattle" (Cow).
+                  (Green checkmark appears on card).
+  [00:30 - 00:45] Move cursor to Section 2 -> CLICK 3 symptom chips in sequence:
+                  1. CLICK "Mouth Blisters" (turns amber)
+                  2. CLICK "Drooling" (turns cyan)
+                  3. CLICK "Fever" (turns rose)
+  [00:45 - 00:55] Move cursor to Section 3 -> Hover and draw a small circle over
+                  the green "GPS Locked" badge to show zero typing required.
+  [00:55 - 01:05] Scroll to bottom -> CLICK "Submit Report for Immediate Triage".
+                  (Transitions to Result Screen in under 400ms).
+
+WHAT YOU SAY:
+  "Here is the farmer interface, built for rural smallholders. The farmer never
+   has to type his address; GPS locks his village coordinates automatically.
+
+   With just three taps, he selects Cattle, taps observed symptoms - mouth sores,
+   drooling, and fever - and hits Submit.
+
+   Watch what happens the moment I click submit: in under 400 milliseconds,
+   our dual AI models evaluate the case."
+
+
+================================================================================
+ACT 3: MULTIMODAL AI TRIAGE & EPISTEMIC SAFETY (Result Page - /report-result)
+Time: 01:05 - 01:45 (40 seconds)
+Speaker: Presenter 2 (ML Lead) or Presenter 1
+================================================================================
+
+WHAT IS ON THIS SCREEN:
+  - Top Badge: Unique Report ID (e.g. ID: #REP-2026-0042) + pulsing green alert dot.
+  - Diagnostic Title: Bold header "Foot-and-Mouth Disease" + Red "CRITICAL" badge.
+  - Circular SVG Confidence Gauge: Showing 96% Confidence score.
+  - Clinical Evidence Card: Pathognomonic indicators verified by multimodal fusion.
+  - Biosecurity Advisory: Immediate quarantine rules (isolate animal, separate water).
+  - Audio Button: "Listen Audio" (text-to-speech simulation in regional language).
+
+MOUSE & TAP CHOREOGRAPHY:
+  [01:05 - 01:15] Hover cursor over the Circular 96% Confidence Meter.
+                  Draw a slow circular motion around the gauge.
+  [01:15 - 01:25] Move cursor to Clinical Evidence Box -> Point directly at the
+                  green checkmarks showing multimodal model agreement.
+  [01:25 - 01:35] Move cursor to Advisory Box -> Tap "Listen Audio" button
+                  (button pulses to demonstrate accessibility for illiterate farmers).
+  [01:35 - 01:45] Move cursor to browser tab bar -> Prepare to switch to Tab 2.
+
+WHAT YOU SAY:
+  "Look at this diagnostic assessment card. The circular meter shows 96% confidence
+   because our on-device Computer Vision model and Clinical AI model independently
+   agreed on Foot & Mouth Disease.
+
+   Crucially, our system does not hallucinate. If a farmer uploads an ambiguous
+   photo or vague symptoms, our calibrated 94% safety threshold shifts the card
+   to 'Clinical Review Needed'. It alerts doctors without causing false panic.
+
+   Now, watch what happens to the district map the moment this case is submitted."
+
+
+================================================================================
+ACT 4: POSTGIS AUTOMATED OUTBREAK RADAR (Map View - /map - Tab 2)
+Time: 01:45 - 02:35 (50 seconds)
+Speaker: Presenter 1 & Presenter 2
+================================================================================
+
+WHAT IS ON THIS SCREEN:
+  - Full-Bleed Interactive OpenStreetMap satellite/street tile canvas.
+  - Top Quick-Sector Bar: "My Sector: Baramati (Pune)" and active cluster pills.
+  - Lollipop Map Pins: Color-coded by urgency (Red = Critical, Green = Resolved).
+      * Compound Farm "HERD" badge aggregating multiple sick cattle on one farm.
+  - Red Translucent 10km Outbreak Containment Ring: Automatically generated.
+  - Floating Top-Right Controls: Containment toggle, Active Only toggle.
+
+MOUSE & TAP CHOREOGRAPHY:
+  [01:45 - 01:50] SWITCH TO TAB 2 (MapView).
+  [01:50 - 02:05] Click the top sector button: "My Sector: Baramati (Pune)".
+                  (Map executes smooth flyTo animation directly to the cluster).
+  [02:05 - 02:18] Hover cursor along the perimeter of the red 10km circular ring.
+  [02:18 - 02:28] CLICK the central Red Lollipop Pin.
+                  (Popup opens showing Case #REP-0016, Disease: FMD, Farmer details).
+  [02:28 - 02:35] CLICK the link inside popup: "Investigate Case ->"
+                  (Or click 'Cases' in navigation to open Case Detail).
+
+WHAT YOU SAY:
+  (Presenter 2):
+  "The moment the report arrived, our geospatial engine evaluated spatial clustering.
+   Because 3 matching cases occurred within a 10km radius in the last 14 days,
+   it automatically generated this 10-kilometer containment ring."
+
+  (Presenter 1 takes over):
+  "And notice the custom lollipop pins: they cluster multiple animals into single
+   farm anchors so the map never gets cluttered. The District Officer immediately
+   sees the containment perimeter and every farm at risk."
+
+
+================================================================================
+ACT 5: 5-STAGE CLINICAL CHAIN OF CUSTODY (Case Detail - /cases/:id)
+Time: 02:35 - 03:35 (60 seconds)
+Speaker: Presenter 1
+================================================================================
+
+WHAT IS ON THIS SCREEN:
+  - Header: Case ID #MH-2026-REP-0016, Urgency: CRITICAL, Attending Doctor.
+  - 5-Stage Visual Workflow Stepper Bar:
+      Stage 1: Pending
+      Stage 2: Reviewed
+      Stage 3: Sample Collected
+      Stage 4: Lab Referred
+      Stage 5: Lab Report Received
+      Stage 6: Escalated / Resolved
+  - Claim Case Authority Box: "Claim Case to Take Action" button.
+  - Clinical Sample Recording Modal / Form: Sample ID, Sample Type.
+  - Laboratory Diagnostic Card:
+      * Status: Positive / Negative / Inconclusive
+      * Lab Name, Test Method (RT-PCR), Result Date
+  - Activity Audit Ledger: Timestamped immutable record of every user action.
+
+MOUSE & TAP CHOREOGRAPHY:
+  [02:35 - 02:45] Point cursor to Stage 1 (Pending) on the horizontal stepper.
+  [02:45 - 02:55] CLICK "Claim Case to Take Action".
+                  (Stage 2 'Reviewed' turns blue; doctor's name locks to profile).
+  [02:55 - 03:08] CLICK "Record Clinical Sample" -> Enter barcode "SMP-01" -> Save.
+                  (Stepper advances to Stage 3: Sample Collected).
+  [03:08 - 03:20] CLICK "Create Lab Referral" -> Select "District Diagnostic Lab" -> Save.
+                  (Stepper advances to Stage 4: Lab Referred).
+  [03:20 - 03:35] In Laboratory Diagnostic Card below:
+                  CLICK "Record Laboratory Report" -> Select "Positive" -> Save.
+                  (Badge updates to "POSITIVE - Confirmed FMD", Stage 5 active).
+
+WHAT YOU SAY:
+  "Here is the official veterinarian console with a strict 5-stage chain of custody:
+
+   1. The vet clicks 'Claim Case'. An atomic database lock guarantees that no two
+      doctors in the taluka duplicate field visits.
+   2. He takes a tissue sample, enters the vial barcode, and refers it to the
+      diagnostic laboratory.
+   3. Look at our dedicated Laboratory Card: until official confirmation, the UI
+      strictly labelled this as 'Suspected AI Triage'.
+   4. Now that the RT-PCR report is logged as Positive, it is an Officially
+      Confirmed Case. We never let AI replace clinical authority."
+
+
+================================================================================
+ACT 6: STATE TELEMETRY & WINNING CLOSE (Dashboard - /dashboard)
+Time: 03:35 - 04:00 (25 seconds)
+Speaker: Both Presenters
+================================================================================
+
+WHAT IS ON THIS SCREEN:
+  - Real-Time PostgreSQL Telemetry Bar: Database connection ping (32ms).
+  - 4 Key Macro Surveillance Metric Cards:
+      * Active Outbreaks
+      * Farm Holdings Under Surveillance
+      * Samples in Lab Pipeline
+      * Multimodal AI Concordance (96%)
+  - Export Action: "Download Official Epidemiological Dossier (CSV/PDF)".
+
+MOUSE & TAP CHOREOGRAPHY:
+  [03:35 - 03:42] CLICK "Dashboard" in sidebar navigation.
+  [03:42 - 03:52] Move cursor smoothly across the 4 Metric Cards.
+  [03:52 - 03:56] Hover cursor over "Export Official Dossier" button.
+  [03:56 - 04:00] Step back from the laptop, stand tall, make direct eye contact
+                  with the jury, and conclude.
+
+WHAT YOU SAY:
+  (Presenter 2):
+  "From a cost perspective: our AI runs on serverless CPU runtimes for less
+   than 3 paise (Rs 0.025) per report, making it instantly scalable."
+
+  (Presenter 1):
+  "And from a national policy perspective: platforms like INAPH are built for
+   monthly ear-tagging; platforms like NADRES rely on 60-day delayed data.
+
+   PashuRaksha is India's real-time first-mile alert system. It empowers rural
+   farmers, stops outbreaks before they spread, and gives authorities an airtight
+   digital workflow.
+
+   Thank you! We are excited to answer your questions."
+
+
+================================================================================
+QUICK REFERENCE CHEAT SHEET: CLICKS & PHRASES
+================================================================================
+
++----------+--------------------+---------------------------+-----------------------------------+
+| Time     | Page               | Exactly What You Click    | Key Spoken Phrase                 |
++----------+--------------------+---------------------------+-----------------------------------+
+| 00:20    | Landing (/)        | Click "Report Sickness"   | "Collapsing 2-week delays to 2s." |
+| 00:30    | Report (/report)   | Cattle + 3 Symptoms       | "Zero typing needed; GPS locked." |
+| 00:58    | Report (/report)   | Click "Submit Report"     | "Triage appears in under 400ms."  |
+| 01:10    | Result (/result)   | Hover on Confidence Meter | "Dual AI agreed; 94% safety rule."|
+| 01:48    | Map (/map)         | Tab 2 -> Click "My Sector"| "3 cases in 10km = automated ring"|
+| 02:22    | Map (/map)         | Click Pin -> "Investigate"| "Lollipop pins group sick herds." |
+| 02:48    | Detail (/cases/:id)| Click "Claim Case"        | "Atomic row lock prevents clash." |
+| 03:22    | Detail (/cases/:id)| Record Positive Lab Report| "AI was suspected; now confirmed."|
+| 03:40    | Dashboard          | Click "Dashboard"         | "Under 3 paise per report."       |
++----------+--------------------+---------------------------+-----------------------------------+
+
+
+================================================================================
+YOUR ACTIVE REMOTE ACCESS LINK (FOR YOUR MOBILE BROWSER)
+================================================================================
+Tunnel Name: akash-jalui
+Status: ACTIVE & RUNNING IN BACKGROUND (--no-sleep enabled)
+
+👉 MOBILE BROWSER URL:
+https://vscode.dev/tunnel/akash-jalui/C:/Users/akash/OneDrive/Desktop/sih2026winner
+
+INSTRUCTIONS FOR TOMORROW MORNING:
+1. Turn on your mobile phone.
+2. Open Chrome or Safari on your phone.
+3. Paste or open the link above.
+4. Log in with your GitHub account if prompted.
+5. Your entire workspace and Antigravity chat will open right on your phone!
+================================================================================

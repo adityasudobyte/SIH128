@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+
+<html class="light" lang="mr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>माझी जनावरे | Bharat Pashudhan DAHD</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "surface": "#f9f9ff",
+            "on-tertiary": "#ffffff",
+            "tertiary-container": "#9a4000",
+            "surface-dim": "#cfdaf2",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-high": "#dee8ff",
+            "on-primary-fixed-variant": "#005229",
+            "on-primary-container": "#92e6a8",
+            "tertiary-fixed-dim": "#ffb692",
+            "secondary": "#405f8e",
+            "outline-variant": "#bfc9be",
+            "on-secondary-fixed": "#001b3c",
+            "on-secondary-fixed-variant": "#274774",
+            "on-surface": "#111c2d",
+            "surface-bright": "#f9f9ff",
+            "background": "#f9f9ff",
+            "tertiary": "#752f00",
+            "outline": "#6f7a70",
+            "tertiary-fixed": "#ffdbcb",
+            "on-tertiary-container": "#ffc8ae",
+            "inverse-primary": "#85d89c",
+            "surface-container": "#e7eeff",
+            "primary-fixed-dim": "#85d89c",
+            "on-primary": "#ffffff",
+            "on-background": "#111c2d",
+            "secondary-container": "#accbff",
+            "primary-container": "#0d6938",
+            "on-secondary-container": "#365583",
+            "inverse-surface": "#263143",
+            "inverse-on-surface": "#ecf1ff",
+            "primary-fixed": "#a1f5b6",
+            "secondary-fixed": "#d5e3ff",
+            "error-container": "#ffdad6",
+            "primary": "#004f27",
+            "on-tertiary-fixed-variant": "#793100",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#a9c8fc",
+            "surface-variant": "#d8e3fb",
+            "surface-tint": "#136c3b",
+            "on-tertiary-fixed": "#341100",
+            "on-primary-fixed": "#00210d",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#3f4940",
+            "surface-container-highest": "#d8e3fb",
+            "surface-container-low": "#f0f3ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter-mobile": "0.75rem",
+            "gutter-desktop": "1.5rem",
+            "space-lg": "1.5rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "margin-desktop": "2rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin-mobile": "1rem"
+          },
+          "fontFamily": {
+            "headline-xl-mobile": ["Noto Sans"],
+            "headline-xl": ["Noto Sans"],
+            "headline-sm": ["Noto Sans"],
+            "label-md": ["Noto Sans"],
+            "headline-lg-mobile": ["Noto Sans"],
+            "body-lg": ["Noto Sans"],
+            "body-sm": ["Noto Sans"],
+            "headline-md": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "label-sm": ["Noto Sans"],
+            "label-lg": ["Noto Sans"],
+            "headline-lg": ["Noto Sans"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          "fontSize": {
+            "headline-xl-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+            "headline-xl": ["36px", {"lineHeight": "44px", "fontWeight": "700"}],
+            "headline-sm": ["18px", {"lineHeight": "26px", "fontWeight": "600"}],
+            "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+            "headline-lg-mobile": ["22px", {"lineHeight": "30px", "fontWeight": "700"}],
+            "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+            "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "headline-md": ["22px", {"lineHeight": "30px", "fontWeight": "600"}],
+            "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "700"}],
+            "label-lg": ["16px", {"lineHeight": "22px", "fontWeight": "600"}],
+            "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "700"}]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    /* Civic Tri-Color Strip */
+    .civic-tricolor-bar {
+      height: 3px;
+      background: linear-gradient(90deg, #FF9933 33.33%, #FFFFFF 33.33%, #FFFFFF 66.66%, #138808 66.66%);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex flex-col font-body-md text-body-md selection:bg-primary-container selection:text-on-primary-container">
+<!-- ==================== TOP APP BAR (Shared Component Anchor) ==================== -->
+<header class="sticky top-0 z-50 flex flex-col w-full bg-surface dark:bg-surface border-b border-outline-variant dark:border-outline-variant shadow-sm dark:shadow-none">
+<!-- National Identity Banner -->
+<div class="civic-tricolor-bar w-full"></div>
+<div class="px-margin-mobile py-1 bg-surface-container-low flex items-center justify-between text-[11px] text-on-surface-variant font-medium border-b border-outline-variant/40">
+<div class="flex items-center gap-1.5">
+<span class="font-bold tracking-tight text-primary">सत्यमेव जयते</span>
+<span class="text-outline">|</span>
+<span class="truncate">भारत सरकार • GOVT OF INDIA (DAHD)</span>
+</div>
+<div class="flex items-center gap-1 shrink-0 font-semibold text-secondary">
+<span class="text-primary font-bold">मराठी</span>
+<span class="text-outline-variant">|</span>
+<button class="hover:text-primary transition-colors">हिंदी</button>
+<span class="text-outline-variant">|</span>
+<button class="hover:text-primary transition-colors">EN</button>
+</div>
+</div>
+<!-- Main Navigation Bar -->
+<div class="flex items-center justify-between px-margin-mobile py-2.5 w-full">
+<div class="flex items-center gap-2.5">
+<button aria-label="Menu" class="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-surface-container active:opacity-90 transition-all duration-150 text-on-surface">
+<span class="material-symbols-outlined text-[24px]">menu</span>
+</button>
+<div>
+<h1 class="font-headline-sm text-headline-sm font-bold text-primary dark:text-inverse-primary leading-tight">
+            Bharat Pashudhan DAHD
+          </h1>
+<p class="text-[12px] font-medium text-on-surface-variant leading-none">
+            माझी जनावरे (Herd Registry)
+          </p>
+</div>
+</div>
+<!-- Trailing Action: 1962 Helpline -->
+<a class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container active:opacity-90 transition-all duration-150 border border-outline-variant/60 text-secondary text-label-md font-label-md shrink-0 shadow-xs" href="tel:1962">
+<span class="material-symbols-outlined text-primary text-[18px]">call</span>
+<span class="font-bold text-on-surface text-[13px]">1962 Helpline</span>
+</a>
+</div>
+</header>
+<!-- ==================== MAIN CONTENT CANVAS (Field-Ready Mobile) ==================== -->
+<main class="flex-1 w-full max-w-md mx-auto px-margin-mobile pt-3 pb-28 flex flex-col gap-3.5">
+<!-- Farmer Profile Identity Card -->
+<section class="bg-surface-container-lowest border-[1.5px] border-outline-variant rounded-xl p-3.5 shadow-xs relative overflow-hidden">
+<div class="absolute top-0 left-0 right-0 h-1 bg-primary"></div>
+<div class="flex items-start justify-between gap-2">
+<div class="flex items-start gap-2.5">
+<div class="w-11 h-11 rounded-lg bg-surface-container flex items-center justify-center text-primary font-bold text-lg border border-outline-variant/50 shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[26px]">person</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5 flex-wrap">
+<h2 class="font-headline-sm text-[17px] font-bold text-on-surface leading-snug">
+                तुकाराम शिंदे
+              </h2>
+<span class="text-xs text-on-surface-variant font-medium">(Tukaram B. Shinde)</span>
+</div>
+<div class="flex items-center gap-1 text-[13px] text-on-surface-variant mt-0.5">
+<span class="material-symbols-outlined text-[15px] text-outline">location_on</span>
+<span>बारामती, पुणे, महाराष्ट्र (MH)</span>
+</div>
+</div>
+</div>
+<!-- Pashu Aadhaar Badge -->
+<div class="flex flex-col items-end shrink-0">
+<span class="text-[10px] uppercase font-bold text-outline tracking-wider">पशु आधार ID</span>
+<span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-secondary-container/40 text-on-secondary-container border border-secondary/30 mt-0.5">
+            PA-PUN-99214
+          </span>
+</div>
+</div>
+<!-- Quick Stats Strip -->
+<div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-outline-variant/50 text-center">
+<!-- Total registered -->
+<div class="bg-surface-container-low rounded-lg p-2 border border-outline-variant/40 flex flex-col justify-center">
+<div class="text-[11px] font-medium text-on-surface-variant leading-tight">नोंदणीकृत जनावरे</div>
+<div class="font-headline-sm text-primary font-extrabold text-[18px] leading-tight mt-0.5">६ (6)</div>
+<div class="text-[10px] text-outline leading-none mt-0.5">3 गाय | 2 म्हैस | 1 शेळी</div>
+</div>
+<!-- Vaccination Rate -->
+<div class="bg-surface-container-low rounded-lg p-2 border border-outline-variant/40 flex flex-col justify-center">
+<div class="text-[11px] font-medium text-on-surface-variant leading-tight">लसीकरण पूर्ण</div>
+<div class="font-headline-sm text-primary font-extrabold text-[18px] leading-tight mt-0.5">५ / ६</div>
+<div class="text-[10px] text-primary-container font-bold leading-none mt-0.5">83.3% संरक्षित</div>
+</div>
+<!-- Compliance Tag -->
+<div class="bg-surface-container-low rounded-lg p-2 border border-outline-variant/40 flex flex-col justify-center items-center">
+<div class="text-[11px] font-medium text-on-surface-variant leading-tight">प्रमाणीकरण</div>
+<div class="flex items-center gap-0.5 text-primary font-bold text-[12px] leading-tight mt-1">
+<span class="material-symbols-outlined text-[15px] text-primary">verified</span>
+<span>INAPH</span>
+</div>
+<div class="text-[10px] text-outline leading-none mt-0.5">NADCP मान्यता</div>
+</div>
+</div>
+</section>
+<!-- Search & Filter Controls -->
+<section class="flex flex-col gap-2.5">
+<!-- Search Input with Barcode/Ear Tag Scanner -->
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3.5 text-outline text-[20px] pointer-events-none">
+          search
+        </span>
+<input class="w-full h-12 pl-10 pr-14 rounded-lg bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface text-[15px] placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" placeholder="१२-अंकी कान टॅग किंवा नाव शोधा..." type="text"/>
+<!-- QR / Barcode Tag Scanner CTA -->
+<button aria-label="Scan Ear Tag Barcode" class="absolute right-1.5 top-1.5 bottom-1.5 px-2.5 bg-surface-container hover:bg-surface-container-high text-primary rounded-md flex items-center justify-center border border-outline-variant/60 active:scale-95 transition-transform" title="टॅग स्कॅन करा (Scan Tag)" type="button">
+<span class="material-symbols-outlined text-[22px]">qr_code_scanner</span>
+</button>
+</div>
+<!-- Filter Chips Carousel -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
+<!-- Active Filter: All -->
+<button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary-container text-on-primary text-xs font-bold shrink-0 shadow-xs active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px]">apps</span>
+<span>सर्व / All (6)</span>
+</button>
+<!-- Filter: Cattle -->
+<button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container text-xs font-medium shrink-0 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px]">pets</span>
+<span>गाय / Cattle (3)</span>
+</button>
+<!-- Filter: Buffalo -->
+<button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container text-xs font-medium shrink-0 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px]">cruelty_free</span>
+<span>म्हैस / Buffalo (2)</span>
+</button>
+<!-- Filter: Goat/Sheep -->
+<button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container text-xs font-medium shrink-0 active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[16px]">grass</span>
+<span>शेळी व मेंढी (1)</span>
+</button>
+</div>
+</section>
+<!-- Herd Dossier Cards Section -->
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-0.5">
+<h3 class="font-headline-sm text-sm font-bold text-on-surface flex items-center gap-1.5">
+<span>नोंदणीकृत जनावरांची यादी</span>
+<span class="text-xs font-normal text-on-surface-variant">(Livestock Dossier)</span>
+</h3>
+<span class="text-xs text-secondary font-bold flex items-center gap-0.5">
+<span class="material-symbols-outlined text-[14px]">tune</span> फिल्टर लागू
+        </span>
+</div>
+<!-- CARD 1: Gir Cow (Primary Dairy) -->
+<article class="bg-surface-container-lowest border-[1.5px] border-outline-variant rounded-xl p-3.5 shadow-xs flex flex-col gap-3 relative">
+<div class="absolute top-0 left-0 right-0 h-[3px] bg-primary-container rounded-t-xl"></div>
+<!-- Header: Breed + Status Tag -->
+<div class="flex items-start justify-between gap-2 pt-0.5">
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary shrink-0 border border-outline-variant/60">
+<span class="material-symbols-outlined text-[24px]">pets</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5">
+<h4 class="font-headline-sm text-[16px] font-bold text-on-surface leading-snug">
+                  गीर गाय (Gir Cow)
+                </h4>
+</div>
+<p class="text-xs text-on-surface-variant">वय: ४ वर्षे | लिंग: मादी (Female)</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-md bg-[#E8F5E9] text-[#0D6938] border border-[#A5D6A7] text-[11px] font-bold tracking-tight shrink-0 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#0D6938] animate-pulse"></span>
+            दूध देणारी (Lactating)
+          </span>
+</div>
+<!-- 12-Digit Ear Tag Display (Civic High Contrast Badge) -->
+<div class="bg-surface-container-low rounded-lg p-2.5 border border-outline-variant/60 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<!-- Yellow Ear Tag Visual Token -->
+<div class="w-7 h-7 rounded bg-amber-300 border border-amber-500 flex items-center justify-center text-amber-950 font-bold shadow-2xs" title="RFID INAPH Tag">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+</div>
+<div>
+<div class="text-[10px] font-bold text-outline uppercase tracking-wider leading-none">INAPH Ear Tag No.</div>
+<div class="font-mono text-sm font-bold text-on-surface tracking-wide mt-0.5">
+                1002 9481 0293
+              </div>
+</div>
+</div>
+<div class="flex items-center gap-1 text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>सत्यापित</span>
+</div>
+</div>
+<!-- Essential Vitals Grid -->
+<div class="grid grid-cols-2 gap-2 text-xs">
+<div class="p-2 rounded bg-surface-container/60 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">water_drop</span>
+<div>
+<div class="text-[10px] text-on-surface-variant">दैनिक दूध प्रमाण</div>
+<div class="font-bold text-on-surface text-[13px]">१२.५ लिटर / दिवस</div>
+</div>
+</div>
+<div class="p-2 rounded bg-surface-container/60 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">verified_user</span>
+<div>
+<div class="text-[10px] text-on-surface-variant">FMD लस संरक्षण</div>
+<div class="font-bold text-primary text-[13px]">डिसेंबर २०२६ पर्यंत</div>
+</div>
+</div>
+</div>
+<!-- Disease Vaccine Status Note -->
+<div class="text-[12px] bg-[#E8F5E9]/60 border border-[#A5D6A7]/70 text-[#0D6938] rounded-md px-2.5 py-1.5 flex items-start gap-1.5">
+<span class="material-symbols-outlined text-[16px] shrink-0 mt-0.5">health_and_safety</span>
+<span class="leading-tight">
+<strong>FMD Raksha-Ovac (लाळ्या खुरखूत)</strong> - वैध: ३१ डिसेंबर २०२६ (Booster Done)
+          </span>
+</div>
+<!-- Dual Action Buttons -->
+<div class="grid grid-cols-2 gap-2 pt-1 border-t border-outline-variant/40">
+<!-- Vaccine Certificate Button -->
+<button class="h-10 px-2.5 rounded bg-surface-container-lowest border-[1.5px] border-secondary text-secondary hover:bg-secondary/5 active:scale-95 transition-all text-xs font-bold flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[17px]">download</span>
+<span>लसीकरण प्रमाणपत्र</span>
+</button>
+<!-- Report Sickness / Vet Check CTA -->
+<button class="h-10 px-2.5 rounded bg-tertiary-container/10 border-[1.5px] border-tertiary-container text-tertiary-container hover:bg-tertiary-container/20 active:scale-95 transition-all text-xs font-bold flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[17px]">stethoscope</span>
+<span>अहवाल / लक्षणे</span>
+</button>
+</div>
+</article>
+<!-- CARD 2: Sahiwal Cow (Pregnant) -->
+<article class="bg-surface-container-lowest border-[1.5px] border-outline-variant rounded-xl p-3.5 shadow-xs flex flex-col gap-3 relative">
+<div class="absolute top-0 left-0 right-0 h-[3px] bg-secondary rounded-t-xl"></div>
+<!-- Header -->
+<div class="flex items-start justify-between gap-2 pt-0.5">
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary shrink-0 border border-outline-variant/60">
+<span class="material-symbols-outlined text-[24px]">pets</span>
+</div>
+<div>
+<h4 class="font-headline-sm text-[16px] font-bold text-on-surface leading-snug">
+                साहिवाल गाय (Sahiwal Cow)
+              </h4>
+<p class="text-xs text-on-surface-variant">वय: ३ वर्षे | लिंग: मादी (Female)</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-md bg-secondary-container/40 text-on-secondary-container border border-secondary/30 text-[11px] font-bold tracking-tight shrink-0 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            गाभण (Pregnant - 6 Mos)
+          </span>
+</div>
+<!-- Ear Tag Display -->
+<div class="bg-surface-container-low rounded-lg p-2.5 border border-outline-variant/60 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded bg-amber-300 border border-amber-500 flex items-center justify-center text-amber-950 font-bold shadow-2xs">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+</div>
+<div>
+<div class="text-[10px] font-bold text-outline uppercase tracking-wider leading-none">INAPH Ear Tag No.</div>
+<div class="font-mono text-sm font-bold text-on-surface tracking-wide mt-0.5">
+                1002 9481 0411
+              </div>
+</div>
+</div>
+<div class="flex items-center gap-1 text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>सत्यापित</span>
+</div>
+</div>
+<!-- Vaccine Status Note -->
+<div class="text-[12px] bg-[#E8F5E9]/60 border border-[#A5D6A7]/70 text-[#0D6938] rounded-md px-2.5 py-1.5 flex items-start gap-1.5">
+<span class="material-symbols-outlined text-[16px] shrink-0 mt-0.5">vaccines</span>
+<span class="leading-tight">
+<strong>लंपी त्वचा रोग लस (LSD Vaccinated)</strong> - बूस्टर डोस यशस्वीपणे पूर्ण
+          </span>
+</div>
+<!-- Dual Action Buttons -->
+<div class="grid grid-cols-2 gap-2 pt-1 border-t border-outline-variant/40">
+<button class="h-10 px-2.5 rounded bg-surface-container-lowest border-[1.5px] border-secondary text-secondary hover:bg-secondary/5 active:scale-95 transition-all text-xs font-bold flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[17px]">download</span>
+<span>लसीकरण प्रमाणपत्र</span>
+</button>
+<button class="h-10 px-2.5 rounded bg-tertiary-container/10 border-[1.5px] border-tertiary-container text-tertiary-container hover:bg-tertiary-container/20 active:scale-95 transition-all text-xs font-bold flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[17px]">stethoscope</span>
+<span>अहवाल / लक्षणे</span>
+</button>
+</div>
+</article>
+<!-- CARD 3: Murrah Buffalo -->
+<article class="bg-surface-container-lowest border-[1.5px] border-outline-variant rounded-xl p-3.5 shadow-xs flex flex-col gap-3 relative">
+<div class="absolute top-0 left-0 right-0 h-[3px] bg-primary-container rounded-t-xl"></div>
+<!-- Header -->
+<div class="flex items-start justify-between gap-2 pt-0.5">
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-primary shrink-0 border border-outline-variant/60">
+<span class="material-symbols-outlined text-[24px]">cruelty_free</span>
+</div>
+<div>
+<h4 class="font-headline-sm text-[16px] font-bold text-on-surface leading-snug">
+                मुऱ्हा म्हैस (Murrah Buffalo)
+              </h4>
+<p class="text-xs text-on-surface-variant">वय: ५ वर्षे | लिंग: मादी (Female)</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-md bg-[#E8F5E9] text-[#0D6938] border border-[#A5D6A7] text-[11px] font-bold tracking-tight shrink-0 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#0D6938]"></span>
+            दूध देणारी (High Yield)
+          </span>
+</div>
+<!-- Ear Tag Display -->
+<div class="bg-surface-container-low rounded-lg p-2.5 border border-outline-variant/60 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded bg-amber-300 border border-amber-500 flex items-center justify-center text-amber-950 font-bold shadow-2xs">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+</div>
+<div>
+<div class="text-[10px] font-bold text-outline uppercase tracking-wider leading-none">INAPH Ear Tag No.</div>
+<div class="font-mono text-sm font-bold text-on-surface tracking-wide mt-0.5">
+                1002 9481 0552
+              </div>
+</div>
+</div>
+<div class="flex items-center gap-1 text-[11px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>सत्यापित</span>
+</div>
+</div>
+<!-- Vaccine Status Note -->
+<div class="text-[12px] bg-amber-50 border border-amber-200 text-amber-900 rounded-md px-2.5 py-1.5 flex items-start gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-tertiary-container shrink-0 mt-0.5">schedule</span>
+<span class="leading-tight">
+<strong>एच.एस. + बी.क्यू. (HS &amp; BQ Combined)</strong> - नूतनीकरण आवश्यक: ऑक्टोबर २०२५
+          </span>
+</div>
+<!-- Dual Action Buttons -->
+<div class="grid grid-cols-2 gap-2 pt-1 border-t border-outline-variant/40">
+<button class="h-10 px-2.5 rounded bg-surface-container-lowest border-[1.5px] border-secondary text-secondary hover:bg-secondary/5 active:scale-95 transition-all text-xs font-bold flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[17px]">download</span>
+<span>लसीकरण प्रमाणपत्र</span>
+</button>
+<button class="h-10 px-2.5 rounded bg-tertiary-container/10 border-[1.5px] border-tertiary-container text-tertiary-container hover:bg-tertiary-container/20 active:scale-95 transition-all text-xs font-bold flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[17px]">stethoscope</span>
+<span>अहवाल / लक्षणे</span>
+</button>
+</div>
+</article>
+</div>
+<!-- Statutory Government Footer Note -->
+<div class="mt-2 text-center text-[11px] text-outline leading-relaxed px-2 pb-2">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant font-semibold mb-0.5">
+<span class="material-symbols-outlined text-[14px] text-primary">security</span>
+<span>National Animal Disease Control Programme (NADCP)</span>
+</div>
+<span>पशुसंवर्धन व दुग्धव्यवसाय मंत्रालय, भारत सरकार • DAHD Gov Service</span>
+</div>
+</main>
+<!-- ==================== STICKY ACTION BUTTON (New Animal Registration) ==================== -->
+<div class="fixed bottom-[65px] left-0 right-0 z-40 px-4 max-w-md mx-auto pointer-events-none">
+<button class="pointer-events-auto w-full h-[52px] bg-primary hover:bg-[#003d1e] text-on-primary rounded-xl font-label-lg text-label-lg font-bold shadow-lg flex items-center justify-center gap-2 border border-primary-fixed-dim/30 active:scale-[0.98] transition-all">
+<span class="material-symbols-outlined text-[24px]">add_circle</span>
+<span>+ नवीन जनावराची नोंदणी करा (Register Animal)</span>
+<span class="material-symbols-outlined text-[20px] ml-1 opacity-80">nfc</span>
+</button>
+</div>
+<!-- ==================== BOTTOM NAV BAR (Shared Component Anchor) ==================== -->
+<nav aria-label="Bottom Navigation" class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-gutter-mobile py-space-xs bg-surface dark:bg-surface border-t border-outline-variant dark:border-outline-variant shadow-md dark:shadow-none">
+<!-- Tab 1: Home (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant p-2 min-h-[48px] hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-transform duration-100 flex-1" href="#home">
+<span class="material-symbols-outlined text-[22px]">home</span>
+<span class="font-label-sm text-label-sm mt-0.5">Home</span>
+</a>
+<!-- Tab 2: Tagging / My Herd (ACTIVE MATCH for 'माझी जनावरे' Herd Registry) -->
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-lg p-2 min-h-[48px] active:scale-95 transition-transform duration-100 flex-1" href="#tagging">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">badge</span>
+<span class="font-label-sm text-label-sm mt-0.5 font-bold">Tagging</span>
+</a>
+<!-- Tab 3: Symptoms / Diseases (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant p-2 min-h-[48px] hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-transform duration-100 flex-1" href="#symptoms">
+<span class="material-symbols-outlined text-[22px]">stethoscope</span>
+<span class="font-label-sm text-label-sm mt-0.5">Symptoms</span>
+</a>
+<!-- Tab 4: Sync / Offline Mode (Inactive) -->
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant p-2 min-h-[48px] hover:bg-surface-container dark:hover:bg-surface-container active:scale-95 transition-transform duration-100 flex-1 relative" href="#sync">
+<span class="material-symbols-outlined text-[22px]">sync</span>
+<span class="font-label-sm text-label-sm mt-0.5">Sync</span>
+<!-- Offline pending indicator badge -->
+<span class="absolute top-2 right-5 w-2 h-2 bg-tertiary-container rounded-full ring-2 ring-surface"></span>
+</a>
+</nav>
+<!-- Lightweight Micro-Interaction Script -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Toggle interaction for category chips
+      const chips = document.querySelectorAll('section button');
+      chips.forEach(chip => {
+        chip.addEventListener('click', function() {
+          if (this.closest('.flex') && this.querySelector('span:last-child')?.textContent.includes('(')) {
+            chips.forEach(c => {
+              c.classList.remove('bg-primary-container', 'text-on-primary');
+              c.classList.add('bg-surface-container-lowest', 'text-on-surface-variant');
+            });
+            this.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant');
+            this.classList.add('bg-primary-container', 'text-on-primary');
+          }
+        });
+      });
+    });
+  </script>
+</body></html>

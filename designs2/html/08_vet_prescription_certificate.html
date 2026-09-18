@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Statutory Veterinary Clinical e-Prescription (Rx) - DAHD</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&amp;family=Libre+Barcode+39&amp;family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#793100",
+            "inverse-surface": "#263143",
+            "on-secondary-container": "#365583",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "outline-variant": "#bfc9be",
+            "on-primary-fixed-variant": "#005229",
+            "tertiary-fixed": "#ffdbcb",
+            "surface-container": "#e7eeff",
+            "surface-dim": "#cfdaf2",
+            "surface-bright": "#f9f9ff",
+            "background": "#f9f9ff",
+            "tertiary-container": "#9a4000",
+            "on-surface": "#111c2d",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#00210d",
+            "on-secondary-fixed-variant": "#274774",
+            "primary-container": "#0d6938",
+            "on-primary-container": "#92e6a8",
+            "primary-fixed": "#a1f5b6",
+            "on-tertiary-container": "#ffc8ae",
+            "on-background": "#111c2d",
+            "surface": "#f9f9ff",
+            "secondary": "#405f8e",
+            "on-surface-variant": "#3f4940",
+            "surface-variant": "#d8e3fb",
+            "inverse-primary": "#85d89c",
+            "on-tertiary-fixed": "#341100",
+            "on-secondary": "#ffffff",
+            "secondary-container": "#accbff",
+            "primary": "#004f27",
+            "on-tertiary": "#ffffff",
+            "surface-container-low": "#f0f3ff",
+            "primary-fixed-dim": "#85d89c",
+            "inverse-on-surface": "#ecf1ff",
+            "surface-tint": "#136c3b",
+            "outline": "#6f7a70",
+            "on-secondary-fixed": "#001b3c",
+            "tertiary-fixed-dim": "#ffb692",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#dee8ff",
+            "secondary-fixed": "#d5e3ff",
+            "error": "#ba1a1a",
+            "surface-container-highest": "#d8e3fb",
+            "secondary-fixed-dim": "#a9c8fc",
+            "tertiary": "#752f00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "1rem",
+            "margin-mobile": "1rem",
+            "gutter-desktop": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter-mobile": "0.75rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "margin-desktop": "2rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "headline-lg-mobile": ["Noto Sans"],
+            "headline-md": ["Noto Sans"],
+            "body-sm": ["Noto Sans"],
+            "headline-lg": ["Noto Sans"],
+            "label-lg": ["Noto Sans"],
+            "label-md": ["Noto Sans"],
+            "headline-sm": ["Noto Sans"],
+            "body-lg": ["Noto Sans"],
+            "headline-xl": ["Noto Sans"],
+            "headline-xl-mobile": ["Noto Sans"],
+            "mono-barcode": ["'Libre Barcode 39'", "monospace"],
+            "stamp-mono": ["'Courier Prime'", "monospace"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "700"}],
+            "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "headline-lg-mobile": ["22px", {"lineHeight": "30px", "fontWeight": "700"}],
+            "headline-md": ["22px", {"lineHeight": "30px", "fontWeight": "600"}],
+            "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+            "label-lg": ["16px", {"lineHeight": "22px", "fontWeight": "600"}],
+            "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+            "headline-sm": ["18px", {"lineHeight": "26px", "fontWeight": "600"}],
+            "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+            "headline-xl": ["36px", {"lineHeight": "44px", "fontWeight": "700"}],
+            "headline-xl-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; padding: 0 !important; }
+      .certificate-container { border: 2px solid #004f27 !important; box-shadow: none !important; }
+    }
+    .guilloche-border {
+      background-image: repeating-linear-gradient(45deg, rgba(13, 105, 56, 0.04) 0px, rgba(13, 105, 56, 0.04) 2px, transparent 2px, transparent 6px),
+                        repeating-linear-gradient(-45deg, rgba(15, 52, 96, 0.04) 0px, rgba(15, 52, 96, 0.04) 2px, transparent 2px, transparent 6px);
+    }
+    .security-subtle-pattern {
+      background-image: radial-gradient(rgba(0, 79, 39, 0.035) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary selection:text-on-primary">
+<!-- Top Institutional Bar (Shared Component: TopNavBar standard with civic layout) -->
+<header class="w-full px-space-md lg:px-space-xl py-space-sm flex justify-between items-center border-b border-outline-variant bg-surface-container-lowest dark:bg-inverse-surface no-print sticky top-0 z-50 shadow-sm">
+<div class="flex items-center gap-space-md">
+<!-- National Emblem Placeholder -->
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded border border-outline-variant flex items-center justify-center bg-surface-container-low p-1">
+<svg class="w-8 h-8 text-primary" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 2L9.5 7.5H14.5L12 2ZM6.5 9C5.12 9 4 10.12 4 11.5V15H8V11.5C8 10.12 6.88 9 6.5 9ZM17.5 9C17.12 9 16 10.12 16 11.5V15H20V11.5C20 10.12 18.88 9 17.5 9ZM10 10V15H14V10H10ZM3 16V18H21V16H3ZM5 19V21H19V19H5Z"></path>
+</svg>
+</div>
+<div>
+<div class="text-label-md font-label-md text-primary tracking-tight leading-none font-bold">Bharat Pashudhan DAHD | e-Prescription &amp; Diagnostic Portal</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Statutory Regulatory Engine • Indian Veterinary Council Act, 1984</div>
+</div>
+</div>
+</div>
+<!-- Active Utility Controls -->
+<div class="flex items-center gap-space-sm">
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-full text-label-sm font-label-sm bg-surface-container text-primary font-semibold border border-outline-variant">
+<span class="material-symbols-outlined text-base mr-1" data-icon="cloud_done">cloud_done</span> INAPH Synced
+      </span>
+<button class="px-space-md py-space-xs bg-primary-container text-on-primary font-label-md rounded hover:bg-primary transition-colors flex items-center gap-1 shadow-sm" onclick="window.print()">
+<span class="material-symbols-outlined text-lg" data-icon="print">print</span>
+<span>Print Certificate</span>
+</button>
+<button class="px-space-sm py-space-xs bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md rounded border border-outline-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-lg" data-icon="download">download</span>
+<span class="hidden sm:inline">PDF</span>
+</button>
+</div>
+</header>
+<!-- Secondary Government Sub-Header & Status Ribbon -->
+<div class="bg-surface-container-low border-b border-outline-variant px-space-md lg:px-space-xl py-space-xs no-print text-label-sm font-label-sm text-on-surface-variant flex flex-wrap justify-between items-center gap-2">
+<div class="flex items-center gap-space-md">
+<span class="flex items-center gap-1 text-primary font-bold">
+<span class="material-symbols-outlined text-base" data-icon="verified_user">verified_user</span> VCI Registered Practice Node: MAHA-PUN-014
+      </span>
+<span class="hidden md:inline">|</span>
+<span>National Animal Disease Control Programme (NADCP) Network Verified</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="bg-tertiary-fixed text-tertiary px-2 py-0.5 rounded font-label-sm">EMERGENCY NOTIFIABLE EPIZOOTIC PROTOCOL</span>
+<span class="text-on-surface-variant font-mono">NIC-VPN: 10.142.84.11</span>
+</div>
+</div>
+<!-- Document Action Floating Banner for Paravet Quick Operations -->
+<div class="max-w-6xl w-full mx-auto px-space-md pt-4 pb-2 no-print flex flex-wrap justify-between items-center gap-2">
+<div class="flex items-center gap-2 text-label-md font-label-md text-on-surface-variant">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="terminal">terminal</span>
+<span>Operational Flow: <span class="text-on-surface font-bold">Prescription Issue &amp; Diagnostic Sample Dispatch</span></span>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-space-sm py-1 bg-surface-container-lowest border border-outline-variant hover:border-primary text-primary text-label-sm font-label-sm rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="sms">sms</span> Push Pashu Aadhaar SMS
+      </button>
+<button class="px-space-sm py-1 bg-surface-container-lowest border border-outline-variant hover:border-primary text-primary text-label-sm font-label-sm rounded flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="sync">sync</span> Sync with INAPH Core
+      </button>
+<button class="px-space-sm py-1 bg-error-container text-error text-label-sm font-label-sm rounded font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="warning">warning</span> Section 6 DIVA Alert
+      </button>
+</div>
+</div>
+<!-- MAIN DOCUMENT CANVAS (Strict Statutory Certificate Paper Sheet) -->
+<main class="max-w-6xl w-full mx-auto p-2 sm:p-4 lg:p-6 mb-12">
+<div class="certificate-container bg-surface-container-lowest border-2 border-primary rounded shadow-md relative overflow-hidden security-subtle-pattern p-4 sm:p-8 lg:p-10">
+<!-- Guilloche Decorative Outer Security Border Edge -->
+<div class="absolute inset-1.5 border border-primary/20 pointer-events-none rounded"></div>
+<div class="absolute inset-3 border border-dashed border-outline-variant/60 pointer-events-none rounded"></div>
+<!-- Watermark Background Notice -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.025] rotate-[-25deg] select-none text-9xl font-bold font-headline-xl text-primary tracking-widest">
+        DAHD VCI 1984
+      </div>
+<!-- SECTION 1: Top Masthead & Document Control -->
+<section class="relative z-10 border-b-2 border-primary pb-space-md mb-space-md">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+<!-- State / National Seal Graphic -->
+<div class="md:col-span-2 flex flex-col items-center justify-center text-center">
+<div class="w-20 h-20 border-2 border-primary/30 rounded-full flex flex-col items-center justify-center p-1 bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-4xl text-primary" data-icon="account_balance">account_balance</span>
+<span class="text-[9px] font-bold text-on-surface-variant uppercase tracking-tighter">सत्यमेव जयते</span>
+</div>
+<span class="text-[10px] font-semibold text-on-surface-variant mt-1">Govt. of India</span>
+</div>
+<!-- Central Sovereign Titles -->
+<div class="md:col-span-7 text-center md:text-left">
+<div class="text-label-sm font-label-sm tracking-widest uppercase text-on-surface-variant font-bold">भारत सरकार / GOVERNMENT OF INDIA</div>
+<h1 class="text-headline-sm sm:text-headline-md font-headline-md font-bold text-primary tracking-tight mt-0.5 leading-snug">
+              Department of Animal Husbandry and Dairying (DAHD)
+            </h1>
+<div class="text-label-sm font-label-sm text-secondary font-bold">
+              पशुपालन आणि डेअरी विभाग • Ministry of Fisheries, Animal Husbandry &amp; Dairying
+            </div>
+<div class="text-label-sm font-label-sm text-on-surface mt-1 font-semibold">
+              Government of Maharashtra — State Animal Disease Surveillance Network
+            </div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">
+              Government District Veterinary Polyclinic, Aundh, Pune - 411007 (Maharashtra)
+            </div>
+<div class="mt-2 inline-flex items-center gap-2 bg-surface-container px-2 py-0.5 rounded border border-secondary/30">
+<span class="text-label-sm font-label-sm font-bold text-primary">Prescribing Officer:</span>
+<span class="text-label-sm font-label-sm font-semibold text-on-surface">Dr. Rajesh Kulkarni, B.V.Sc &amp; A.H., M.V.Sc (Medicine)</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant font-mono">(MSVC-10492)</span>
+</div>
+</div>
+<!-- Document Control & Barcode Box -->
+<div class="md:col-span-3 flex flex-col items-end justify-center text-right border-t md:border-t-0 md:border-l border-outline-variant pt-2 md:pt-0 pl-0 md:pl-4">
+<div class="bg-primary text-on-primary font-bold text-[11px] px-2 py-0.5 rounded tracking-wide uppercase inline-block">
+              Statutory Form IV [Rule 14(2)]
+            </div>
+<div class="text-label-sm font-label-sm text-on-surface-variant mt-1">UUID Control Token:</div>
+<div class="font-mono font-bold text-label-lg text-primary tracking-tight">RX-2026-8F92-PUNE</div>
+<!-- Visual Barcode Simulation -->
+<div class="font-mono-barcode text-3xl leading-none tracking-widest text-on-surface my-1 select-none">
+              *CAS-8F92B4A1*
+            </div>
+<div class="text-[11px] text-on-surface-variant font-mono">13-Sep-2026, 14:30 IST</div>
+<div class="inline-flex items-center gap-1 text-[11px] font-bold text-primary-container mt-1">
+<span class="material-symbols-outlined text-sm" data-icon="check_circle">check_circle</span>
+<span>Digitally Authenticated</span>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: Animal & Owner Identification Card (Bharat Pashudhan Integrated) -->
+<section class="mb-space-md">
+<div class="border border-outline-variant rounded bg-surface-container-lowest overflow-hidden">
+<!-- Card Section Header -->
+<div class="bg-surface-container-low px-space-md py-space-xs border-b border-outline-variant flex flex-wrap justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg" data-icon="pets">pets</span>
+<h2 class="text-label-lg font-label-lg text-primary uppercase font-bold tracking-wider">
+                Section 1: Animal &amp; Owner Identification (Bharat Pashudhan / INAPH Registry)
+              </h2>
+</div>
+<span class="text-label-sm font-label-sm font-mono text-on-surface-variant">Luhn Alg. Validated</span>
+</div>
+<!-- Identity Grid -->
+<div class="p-space-md grid grid-cols-1 md:grid-cols-12 gap-4">
+<!-- Pashu Ear Tag Box -->
+<div class="md:col-span-4 bg-surface-container/60 border border-outline-variant rounded p-space-sm flex flex-col justify-between">
+<div>
+<span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">INAPH 12-Digit RFID Ear Tag</span>
+<div class="flex items-center justify-between mt-1">
+<span class="font-mono text-xl sm:text-2xl font-bold text-on-surface tracking-wider">1002 9481 0293</span>
+<span class="bg-primary text-on-primary text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5">
+<span class="material-symbols-outlined text-xs" data-icon="verified">verified</span> Tag Verified
+                  </span>
+</div>
+</div>
+<div class="mt-3 pt-2 border-t border-outline-variant/60 flex justify-between text-label-sm font-label-sm">
+<span class="text-on-surface-variant">Species &amp; Breed:</span>
+<span class="font-bold text-on-surface">Cow / Gir (गाय/गीर)</span>
+</div>
+<div class="flex justify-between text-label-sm font-label-sm mt-0.5">
+<span class="text-on-surface-variant">Physiological State:</span>
+<span class="font-semibold text-on-surface">Female, 3.5 Yrs • Lactating (380 kg)</span>
+</div>
+</div>
+<!-- Owner & Household Info -->
+<div class="md:col-span-5 border-l-0 md:border-l border-outline-variant md:pl-4 flex flex-col justify-between">
+<div>
+<span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Registered Livestock Custodian / Farmer</span>
+<div class="text-headline-sm font-headline-sm font-bold text-on-surface mt-0.5">
+                  Tukaram B. Shinde <span class="text-label-md font-normal text-on-surface-variant">(तुकाराम शिंदे)</span>
+</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant mt-1 leading-snug">
+                  Village: <strong class="text-on-surface">Uruli Kanchan</strong>, Taluka: <strong class="text-on-surface">Haveli</strong>, District: <strong class="text-on-surface">Pune - 412202</strong>
+</div>
+</div>
+<div class="mt-2 grid grid-cols-2 gap-2 text-label-sm font-label-sm pt-2 border-t border-outline-variant/40">
+<div>
+<span class="text-on-surface-variant block">Contact Number:</span>
+<span class="font-mono font-semibold text-on-surface">+91 98301 12235</span>
+</div>
+<div>
+<span class="text-on-surface-variant block">Pashu Aadhaar PID:</span>
+<span class="font-mono font-bold text-primary">PA-PUN-99214</span>
+</div>
+</div>
+</div>
+<!-- Spatial Verification & Surveillance Zone -->
+<div class="md:col-span-3 bg-surface-container-low border border-outline-variant rounded p-space-sm flex flex-col justify-between">
+<div>
+<span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Epidemiological Geo-Stamp</span>
+<div class="mt-1 flex items-center gap-1 text-label-sm font-label-sm text-on-surface font-mono font-bold">
+<span class="material-symbols-outlined text-base text-primary" data-icon="pin_drop">pin_drop</span>
+<span>18.5284° N, 73.8567° E</span>
+</div>
+<div class="text-[11px] text-on-surface-variant mt-1">
+                  Cluster: <strong>NADRES-Pune-E-04</strong>
+</div>
+</div>
+<div class="mt-2 pt-2 border-t border-outline-variant/60">
+<span class="inline-flex items-center gap-1 text-[11px] font-bold text-on-secondary-container">
+<span class="material-symbols-outlined text-sm" data-icon="shield">shield</span> NADCP Biosecurity Enrolled
+                </span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 3: Definitive Diagnosis & Deterministic DIVA Serology Alert Box -->
+<section class="mb-space-md">
+<div class="border-2 border-error rounded overflow-hidden shadow-sm">
+<!-- Alert Header Banner -->
+<div class="bg-error text-on-error px-space-md py-1.5 flex flex-wrap justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-xl" data-icon="e911_emergency">e911_emergency</span>
+<span class="font-label-lg text-label-lg font-bold uppercase tracking-wider">
+                Section 2: Definitive Diagnosis &amp; Statutory Biosecurity Containment Notice
+              </span>
+</div>
+<span class="text-label-sm font-label-sm bg-surface-container-lowest text-error px-2 py-0.5 rounded font-bold uppercase">
+              Schedule-1 Notifiable Epizootic
+            </span>
+</div>
+<div class="p-space-md bg-error-container/20">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+<!-- Clinical Diagnosis Detail -->
+<div class="md:col-span-7">
+<div class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Clinical Presumptive &amp; Confirmatory Finding:</div>
+<div class="text-headline-sm font-headline-sm font-bold text-error flex items-center gap-2 mt-0.5">
+<span>Acute Foot-and-Mouth Disease (FMD) Serotype-O</span>
+</div>
+<div class="text-label-md font-label-md font-semibold text-on-surface mt-0.5">
+                  मराठी: लाळ्या खुरकूत रोग • Clinical Presentation: Ulcerative stomatitis, interdigital erosions, febrile spikes (104.8°F), severe salivation.
+                </div>
+<!-- DIVA Marker Box -->
+<div class="mt-3 bg-surface-container-lowest border-2 border-error p-space-sm rounded">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-error text-2xl shrink-0 mt-0.5" data-icon="radio_button_checked">radio_button_checked</span>
+<div>
+<span class="text-label-sm font-label-sm font-bold text-error uppercase">
+                        Deterministic DIVA Serology Status: NSP 3ABC Antibody Positive
+                      </span>
+<p class="text-body-sm font-body-sm text-on-surface font-semibold mt-0.5 leading-snug">
+                        🔴 <strong class="text-error">VACCINE BREAKTHROUGH STRAIN:</strong> High titer of Non-Structural Proteins (NSP) detected despite primary vaccination administered 58 days ago with Raksha-Ovac (Lot #ROV-8821) under NADCP mandatory schedule. Field viral replication confirmed.
+                      </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Mandatory Movement Restriction Order -->
+<div class="md:col-span-5 bg-surface-container-lowest border border-outline p-space-sm rounded">
+<div class="flex items-center gap-1 text-tertiary text-label-sm font-label-sm font-bold uppercase">
+<span class="material-symbols-outlined text-base" data-icon="gavel">gavel</span>
+<span>Statutory Quarantine Directive</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1 leading-snug">
+                  Active <strong class="text-on-surface">5 km Ring Movement Restriction</strong> strictly enforced under <strong class="text-on-surface">Section 6 of the Prevention and Control of Infectious and Contagious Diseases in Animals Act, 2009</strong>.
+                </p>
+<div class="mt-2 bg-error-container text-on-error-container p-2 rounded text-label-sm font-label-sm font-bold leading-snug">
+                  ⚠️ IMMEDIATE SUSPENSION OF MILK POOLING: Milk pooling from this tag ID in the Uruli Kanchan Dairy Cooperative Chilling Unit is prohibited for 14 days or until clinical clearance.
+                </div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 4: Structured Clinical e-Prescription (Rx) Table -->
+<section class="mb-space-md">
+<div class="border border-primary rounded bg-surface-container-lowest overflow-hidden">
+<!-- Table Header Banner -->
+<div class="bg-primary text-on-primary px-space-md py-space-xs flex flex-wrap justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="font-serif font-black text-xl leading-none">℞</span>
+<h2 class="text-label-lg font-label-lg font-bold uppercase tracking-wider">
+                Section 3: Prescribed Veterinary Therapeutics &amp; Treatment Protocol
+              </h2>
+</div>
+<span class="text-label-sm font-label-sm font-mono text-on-primary/90">
+              Formulated Under IVC Act, 1984
+            </span>
+</div>
+<!-- Structured Prescription Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface border-b-2 border-outline text-label-sm font-label-sm uppercase">
+<th class="py-2.5 px-3 w-12 text-center">#</th>
+<th class="py-2.5 px-3">Drug Composition / Proprietary Name</th>
+<th class="py-2.5 px-3">Dosage &amp; Route</th>
+<th class="py-2.5 px-3">Frequency</th>
+<th class="py-2.5 px-3">Duration</th>
+<th class="py-2.5 px-3 bg-tertiary-fixed/40 text-tertiary border-l border-outline-variant">
+                    Statutory Withdrawal Warning
+                  </th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant text-body-sm font-body-sm text-on-surface">
+<!-- Drug 1 -->
+<tr class="hover:bg-surface-container-lowest">
+<td class="py-3 px-3 text-center font-bold text-on-surface-variant">01</td>
+<td class="py-3 px-3">
+<div class="font-bold text-on-surface">Inj. Flunixin Meglumine (50 mg/ml)</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">NSAID / Potent Analgesic &amp; Antipyretic</div>
+</td>
+<td class="py-3 px-3 font-semibold text-primary">15 ml Deep IM</td>
+<td class="py-3 px-3">Once daily (OD)</td>
+<td class="py-3 px-3 font-semibold">3 Days</td>
+<td class="py-3 px-3 bg-tertiary-fixed/20 border-l border-outline-variant">
+<div class="text-label-sm font-label-sm font-bold text-error">Milk: 72 Hours</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Meat: 14 Days</div>
+</td>
+</tr>
+<!-- Drug 2 -->
+<tr class="bg-surface-bright hover:bg-surface-container-lowest">
+<td class="py-3 px-3 text-center font-bold text-on-surface-variant">02</td>
+<td class="py-3 px-3">
+<div class="font-bold text-on-surface">Potassium Permanganate (KMnO₄ 1:10,000 wash) + Boroglycerine</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Oral Antiseptic Dressing for vesicle lesions &amp; feet hooves</div>
+</td>
+<td class="py-3 px-3 font-semibold text-primary">Topical Lavage / Application</td>
+<td class="py-3 px-3">Twice daily (BID)</td>
+<td class="py-3 px-3 font-semibold">5 Days</td>
+<td class="py-3 px-3 bg-tertiary-fixed/20 border-l border-outline-variant">
+<span class="text-label-sm font-label-sm text-primary font-bold">Nil / Completely Safe</span>
+</td>
+</tr>
+<!-- Drug 3 -->
+<tr class="hover:bg-surface-container-lowest">
+<td class="py-3 px-3 text-center font-bold text-on-surface-variant">03</td>
+<td class="py-3 px-3">
+<div class="font-bold text-on-surface">Inj. Enrofloxacin 10% (w/v)</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Broad spectrum fluoroquinolone (Secondary bacterial prevention)</div>
+</td>
+<td class="py-3 px-3 font-semibold text-primary">15 ml Intramuscular (IM)</td>
+<td class="py-3 px-3">Once daily (OD)</td>
+<td class="py-3 px-3 font-semibold">3 Days</td>
+<td class="py-3 px-3 bg-tertiary-fixed/20 border-l border-outline-variant">
+<div class="text-label-sm font-label-sm font-bold text-error">Milk: 84 Hours</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Meat: 14 Days</div>
+</td>
+</tr>
+<!-- Drug 4 -->
+<tr class="bg-surface-bright hover:bg-surface-container-lowest">
+<td class="py-3 px-3 text-center font-bold text-on-surface-variant">04</td>
+<td class="py-3 px-3">
+<div class="font-bold text-on-surface">Inj. Tribivet (Vit B₁, B₆, B₁₂ + Liver Crude Extract)</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">Neurotropic metabolic supportive adjunct</div>
+</td>
+<td class="py-3 px-3 font-semibold text-primary">10 ml Intramuscular (IM)</td>
+<td class="py-3 px-3">Alternate Day</td>
+<td class="py-3 px-3 font-semibold">3 Doses</td>
+<td class="py-3 px-3 bg-tertiary-fixed/20 border-l border-outline-variant">
+<span class="text-label-sm font-label-sm text-primary font-bold">Nil</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Statutory Antibiotic Warning Footer in Rx -->
+<div class="p-space-sm bg-surface-container-low border-t border-outline-variant flex items-start gap-2">
+<span class="material-symbols-outlined text-primary text-xl mt-0.5 shrink-0" data-icon="policy">policy</span>
+<p class="text-[12px] text-on-surface-variant leading-relaxed">
+<strong class="text-primary">MANDATORY WITHDRAWAL PERIOD ADVISORY (VCI Act, 1984 &amp; FSSAI Contaminant Directives):</strong>
+              Milk collected during the 84-hour window from the final injection of Enrofloxacin and Flunixin must be discarded safely and NOT humanly consumed or processed. Non-compliance invites penal proceedings under Section 41 of Food Safety &amp; Standards Act, 2006.
+            </p>
+</div>
+</div>
+</section>
+<!-- SECTION 5: Diagnostic Laboratory Specimen Referral Requisition -->
+<section class="mb-space-md">
+<div class="border border-outline-variant rounded bg-surface-container-lowest overflow-hidden">
+<div class="bg-surface-container px-space-md py-space-xs border-b border-outline-variant flex flex-wrap justify-between items-center">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-lg" data-icon="biotech">biotech</span>
+<h2 class="text-label-lg font-label-lg text-primary uppercase font-bold tracking-wider">
+                Section 4: Diagnostic Specimen Referral Requisition (DIL Core Chain)
+              </h2>
+</div>
+<div class="flex items-center gap-1 text-label-sm font-label-sm text-on-surface-variant font-mono">
+<span>Sample ID:</span>
+<span class="font-bold text-primary">SMP-2026-8F92-DIL</span>
+</div>
+</div>
+<div class="p-space-md grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+<div class="md:col-span-4 border-r-0 md:border-r border-outline-variant pr-0 md:pr-4">
+<span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Designated Reference Laboratory</span>
+<div class="text-label-lg font-label-lg font-bold text-on-surface mt-1">
+                Disease Investigation Laboratory (DIL)
+              </div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">
+                Gokhale Nagar, Aundh Road, Pune - 411007
+              </div>
+<span class="inline-block mt-2 px-2 py-0.5 text-[10px] font-bold rounded bg-primary-container text-on-primary">
+                Accredited DAHD National Reference Hub
+              </span>
+</div>
+<div class="md:col-span-5">
+<span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Specimens Enclosed &amp; Tests Demanded</span>
+<div class="mt-1 space-y-1 text-body-sm font-body-sm">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base text-primary" data-icon="check_box">check_box</span>
+<span class="font-semibold text-on-surface">Epithelial tissue flap (Tongue vesicle) in 50% Glycerol Buffer</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base text-primary" data-icon="check_box">check_box</span>
+<span class="font-semibold text-on-surface">Whole Blood in K3-EDTA Vacutainer (10 ml)</span>
+</div>
+<div class="text-label-sm font-label-sm text-secondary font-bold pt-1">
+                  Ordered Assays: Multiplex RT-PCR Serotyping (O, A, Asia-1) &amp; 3ABC NSP Confirmation
+                </div>
+</div>
+</div>
+<div class="md:col-span-3 bg-surface-container-low border border-outline-variant p-space-sm rounded">
+<span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant block">Chain of Custody Spec</span>
+<div class="flex items-center gap-2 mt-1">
+<span class="material-symbols-outlined text-secondary text-2xl" data-icon="ac_unit">ac_unit</span>
+<div>
+<div class="font-bold text-label-md text-on-surface">2°C – 4°C Maintained</div>
+<div class="text-[11px] text-on-surface-variant">Ice pack cold-carrier seal verified</div>
+</div>
+</div>
+<div class="mt-2 text-[10px] text-on-surface-variant font-mono">
+                Log Temp: 3.2°C • Courier: Paravet Van #7
+              </div>
+</div>
+</div>
+</div>
+</section>
+<!-- SECTION 6: Official Certification, DSC e-Sign, & Security Verification -->
+<section class="border-t-2 border-primary pt-space-md">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
+<!-- Official Green Digital Stamp -->
+<div class="md:col-span-5 flex items-center gap-4">
+<!-- Circular Vectorized Stamp -->
+<div class="relative w-28 h-28 shrink-0 rounded-full border-2 border-dashed border-primary flex items-center justify-center p-1 bg-surface-container-lowest shadow-inner">
+<div class="w-full h-full rounded-full border border-primary flex flex-col items-center justify-center text-center p-1 text-primary">
+<span class="text-[8px] font-bold uppercase tracking-tight">MAHARASHTRA GOVT</span>
+<span class="material-symbols-outlined text-xl my-0.5" data-icon="verified">verified</span>
+<span class="text-[7px] font-bold uppercase leading-tight font-stamp-mono">DIST. POLYCLINIC<br/>AUNDH, PUNE</span>
+<span class="text-[7px] font-bold mt-0.5 text-primary">VCI APPROVED</span>
+</div>
+</div>
+<!-- Practitioner Digital Details -->
+<div>
+<div class="text-[11px] font-bold uppercase tracking-wider text-primary">Digitally Signed &amp; Certified By</div>
+<div class="text-label-lg font-label-lg font-bold text-on-surface">Dr. Rajesh Kulkarni</div>
+<div class="text-label-sm font-label-sm text-on-surface-variant">B.V.Sc &amp; A.H., M.V.Sc (Veterinary Medicine)</div>
+<div class="text-[11px] font-mono text-on-surface-variant mt-1">Reg: MSVC-10492 / VCI-009841</div>
+<div class="text-[10px] font-mono text-primary font-bold mt-0.5 bg-surface-container px-1.5 py-0.5 rounded inline-block">
+                DSC: MSVC-10492-PKI-20260913-SHA256
+              </div>
+</div>
+</div>
+<!-- Statutory Disclaimer Note -->
+<div class="md:col-span-4 text-[11px] text-on-surface-variant leading-relaxed">
+<p>
+              This electronic clinical prescription and requisition is generated under provisions of Section 57 of the Indian Veterinary Council Act, 1984 and Rule 14 of Drugs and Cosmetics Rules (Veterinary Amendments). Holds full statutory equivalence under Section 4 of Information Technology Act, 2000.
+            </p>
+</div>
+<!-- QR Code Verification Box -->
+<div class="md:col-span-3 flex flex-col items-end text-right">
+<div class="flex items-center gap-2 bg-surface-container-low border border-outline-variant p-2 rounded">
+<!-- Visual QR Code Simulator -->
+<div class="w-16 h-16 bg-surface-container-lowest border border-on-surface p-1 flex flex-col justify-between">
+<div class="flex justify-between">
+<div class="w-4 h-4 bg-on-surface"></div>
+<div class="w-2 h-2 bg-on-surface"></div>
+<div class="w-4 h-4 bg-on-surface"></div>
+</div>
+<div class="flex justify-center gap-1">
+<div class="w-2 h-2 bg-on-surface"></div>
+<div class="w-2 h-2 bg-primary"></div>
+<div class="w-1 h-1 bg-on-surface"></div>
+</div>
+<div class="flex justify-between">
+<div class="w-4 h-4 bg-on-surface"></div>
+<div class="w-1 h-2 bg-on-surface"></div>
+<div class="w-4 h-4 bg-on-surface"></div>
+</div>
+</div>
+<div class="text-left">
+<div class="text-[10px] font-bold text-primary uppercase">Scan to Verify</div>
+<div class="text-[9px] font-mono text-on-surface-variant break-all">dahd.gov.in/verify</div>
+<div class="text-[9px] font-bold text-on-surface mt-1">Portal Validated</div>
+</div>
+</div>
+<div class="text-[10px] text-on-surface-variant mt-1 font-mono">Timestamp: 2026-09-13T14:30:11+05:30</div>
+</div>
+</div>
+</section>
+<!-- Security Microprint Line -->
+<div class="mt-6 pt-2 border-t border-outline-variant text-[9px] text-outline text-center uppercase tracking-widest font-mono">
+        DAHD GOVT OF INDIA • VETERINARY CLINICAL PRESCRIPTION RECORD • INAPH REGISTERED • TAMPER-EVIDENT SECURE HASH: 8F92B4A152CD7901
+      </div>
+</div>
+</main>
+<!-- Institutional Helpdesk & Emergency Strip -->
+<aside class="max-w-6xl w-full mx-auto px-space-md mb-6 no-print">
+<div class="bg-surface-container border border-outline-variant rounded p-space-md flex flex-wrap justify-between items-center gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold shrink-0">
+<span class="material-symbols-outlined" data-icon="phone_in_talk">phone_in_talk</span>
+</div>
+<div>
+<div class="text-label-md font-label-md font-bold text-primary">24x7 Pashu Sanjeevani Emergency Call Hub: Toll Free 1962</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant">For immediate cold chain supply alerts, FMD ring vaccination dispatch, or veterinary ambulance requisition.</div>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<a class="px-space-sm py-1 rounded bg-surface-container-lowest border border-outline-variant text-primary text-label-sm font-label-sm hover:underline" href="#rules">
+          VCI Statutory Code 1984
+        </a>
+<a class="px-space-sm py-1 rounded bg-surface-container-lowest border border-outline-variant text-primary text-label-sm font-label-sm hover:underline" href="#lab">
+          DIL Protocol Directory
+        </a>
+</div>
+</div>
+</aside>
+<!-- Institutional Footer (Conforming with Shared Component Footer schema) -->
+<footer class="w-full py-space-lg px-space-md lg:px-space-xl border-t border-outline-variant bg-surface-container-low dark:bg-inverse-surface text-center mt-auto">
+<div class="max-w-6xl mx-auto flex flex-col items-center">
+<div class="flex flex-wrap justify-center gap-x-space-md gap-y-2 text-label-sm font-label-sm text-on-surface-variant mb-space-sm">
+<a class="hover:text-primary transition-all duration-150" href="#">VCI Statutory Rules</a>
+<span>•</span>
+<a class="hover:text-primary transition-all duration-150" href="#">National INAPH Portal</a>
+<span>•</span>
+<a class="hover:text-primary transition-all duration-150" href="#">Withdrawal Period Directives</a>
+<span>•</span>
+<a class="hover:text-primary transition-all duration-150" href="#">Laboratory Protocols</a>
+<span>•</span>
+<a class="hover:text-primary transition-all duration-150" href="#">Digital Signature Policy</a>
+<span>•</span>
+<a class="hover:text-primary transition-all duration-150 font-bold text-primary" href="#">Helpdesk: 1800-180-1551</a>
+</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant max-w-3xl leading-relaxed">
+        © 2024 Department of Animal Husbandry and Dairying (DAHD), Ministry of Fisheries, Animal Husbandry and Dairying, Government of India. Formatted under Indian Veterinary Council Act, 1984.
+      </div>
+<div class="text-[11px] text-outline mt-2 font-mono">
+        Designed for Village Level Entrepreneurs (VLE), Registered Paravets, and Veterinary Surgeons. High-contrast Field Grade Edition.
+      </div>
+</div>
+</footer>
+</body></html>

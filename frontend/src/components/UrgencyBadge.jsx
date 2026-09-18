@@ -1,6 +1,6 @@
 import { useLanguage } from '../context/LanguageContext';
 
-export default function UrgencyBadge({ urgency, status, size = "md" }) {
+export default function UrgencyBadge({ urgency, status, size = "md", forceEnglish = true }) {
   const { t } = useLanguage();
   const isResolved = status?.toLowerCase() === 'resolved' || status?.toLowerCase() === 'treated';
   const level = isResolved ? 'low' : (urgency || 'low').toLowerCase();
@@ -32,7 +32,18 @@ export default function UrgencyBadge({ urgency, status, size = "md" }) {
     critical: 'urgency_critical'
   };
 
-  const label = isResolved ? 'Resolved / Cleared' : t(keyMap[level] || 'urgency_low');
+  const englishLabels = {
+    low: 'Routine Priority',
+    moderate: 'Moderate Priority',
+    high: 'High Priority',
+    critical: 'Critical Priority'
+  };
+
+  const label = isResolved 
+    ? 'Resolved / Cleared' 
+    : forceEnglish 
+    ? (englishLabels[level] || 'Routine Priority')
+    : t(keyMap[level] || 'urgency_low');
 
   return (
     <span

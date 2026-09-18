@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>GIS Epizootic Disease Outbreak &amp; Containment Cordon Map | Bharat Pashudhan (ICAR-NIVEDI)</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Noto Sans & Font Config -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed": "#001b3c",
+            "on-tertiary-container": "#ffc8ae",
+            "inverse-surface": "#263143",
+            "on-surface": "#111c2d",
+            "background": "#f9f9ff",
+            "outline-variant": "#bfc9be",
+            "error": "#ba1a1a",
+            "secondary-container": "#accbff",
+            "on-secondary-fixed-variant": "#274774",
+            "primary-fixed": "#a1f5b6",
+            "outline": "#6f7a70",
+            "on-primary-container": "#92e6a8",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f9f9ff",
+            "on-primary-fixed": "#00210d",
+            "surface-container": "#e7eeff",
+            "secondary-fixed": "#d5e3ff",
+            "on-tertiary-fixed-variant": "#793100",
+            "on-background": "#111c2d",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#85d89c",
+            "on-secondary-container": "#365583",
+            "surface-container-low": "#f0f3ff",
+            "surface-dim": "#cfdaf2",
+            "tertiary-container": "#9a4000",
+            "surface-container-lowest": "#ffffff",
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#ecf1ff",
+            "tertiary": "#752f00",
+            "surface": "#f9f9ff",
+            "surface-container-high": "#dee8ff",
+            "primary": "#004f27",
+            "on-error": "#ffffff",
+            "on-primary-fixed-variant": "#005229",
+            "on-tertiary": "#ffffff",
+            "secondary": "#405f8e",
+            "tertiary-fixed": "#ffdbcb",
+            "surface-container-highest": "#d8e3fb",
+            "surface-variant": "#d8e3fb",
+            "on-tertiary-fixed": "#341100",
+            "surface-tint": "#136c3b",
+            "secondary-fixed-dim": "#a9c8fc",
+            "tertiary-fixed-dim": "#ffb692",
+            "error-container": "#ffdad6",
+            "primary-container": "#0d6938",
+            "on-surface-variant": "#3f4940",
+            "inverse-primary": "#85d89c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter-mobile": "0.75rem",
+            "margin-mobile": "1rem",
+            "margin-desktop": "2rem",
+            "gutter-desktop": "1.5rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Noto Sans"],
+            "headline-lg": ["Noto Sans"],
+            "headline-xl": ["Noto Sans"],
+            "body-lg": ["Noto Sans"],
+            "label-md": ["Noto Sans"],
+            "headline-sm": ["Noto Sans"],
+            "body-sm": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "label-sm": ["Noto Sans"],
+            "label-lg": ["Noto Sans"],
+            "headline-xl-mobile": ["Noto Sans"],
+            "headline-lg-mobile": ["Noto Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "30px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "fontWeight": "700" }],
+            "headline-xl": ["36px", { "lineHeight": "44px", "fontWeight": "700" }],
+            "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "700" }],
+            "label-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-xl-mobile": ["28px", { "lineHeight": "36px", "fontWeight": "700" }],
+            "headline-lg-mobile": ["22px", { "lineHeight": "30px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.02); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .animate-pulse-subtle {
+      animation: pulse-ring 3s infinite ease-in-out;
+    }
+    @keyframes ping-slow {
+      0% { transform: scale(1); opacity: 1; }
+      75%, 100% { transform: scale(2.2); opacity: 0; }
+    }
+    .animate-ping-slow {
+      animation: ping-slow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    /* SVG Map styling */
+    .map-grid-pattern {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(111, 122, 112, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(111, 122, 112, 0.08) 1px, transparent 1px);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary selection:text-on-primary">
+<!-- Statutory Tricolor Ribbon Bar -->
+<div class="w-full flex h-1.5 z-50">
+<div class="w-1/3 bg-[#FF9933]"></div>
+<div class="w-1/3 bg-surface-container-lowest"></div>
+<div class="w-1/3 bg-[#138808]"></div>
+</div>
+<!-- Government of India Institutional Masthead -->
+<header class="bg-surface-container-lowest border-b border-outline-variant px-margin-desktop py-space-xs shadow-sm">
+<div class="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-2">
+<!-- Left: Emblem & Ministry Hierarchy -->
+<div class="flex items-center gap-3">
+<!-- Ashok Stambh Emblem representation -->
+<div class="w-9 h-11 flex flex-col items-center justify-center border-r border-outline-variant pr-3">
+<span class="material-symbols-outlined text-primary text-3xl" data-icon="account_balance">account_balance</span>
+<span class="text-[9px] font-bold text-on-surface leading-none tracking-tight mt-0.5">सत्यमेव जयते</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-1.5">
+<span class="font-label-sm text-label-sm text-on-surface uppercase tracking-wider">भारत सरकार | Government of India</span>
+<span class="w-1 h-1 rounded-full bg-outline"></span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">DAHD</span>
+</div>
+<span class="font-label-md text-label-md text-primary font-bold">मत्स्यपालन, पशुपालन एवं डेयरी मंत्रालय | Ministry of Fisheries, Animal Husbandry &amp; Dairying</span>
+</div>
+</div>
+<!-- Right: Operational Status, 1962 Helpline, Bilingual & A-11y controls -->
+<div class="flex items-center gap-4">
+<!-- Live System Badges -->
+<div class="hidden lg:flex items-center gap-2 bg-surface-container-low px-2.5 py-1 rounded border border-outline-variant">
+<span class="flex h-2 w-2 relative">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface">NADRES v4.2: <strong class="text-primary font-bold">Active Sync</strong></span>
+<span class="text-outline-variant">|</span>
+<span class="font-label-sm text-label-sm text-on-surface">NIC GeoServer: <strong class="text-secondary font-bold">Connected</strong></span>
+</div>
+<!-- 1962 Helpline Badge -->
+<div class="flex items-center gap-1.5 bg-error-container text-on-error-container px-2.5 py-1 rounded border border-error font-label-md text-label-md">
+<span class="material-symbols-outlined text-error text-lg" data-icon="support_agent">support_agent</span>
+<span class="font-bold">1962</span>
+<span class="font-label-sm text-label-sm hidden sm:inline">Pashu Sanjeevani</span>
+</div>
+<!-- Language Switcher -->
+<div class="flex items-center bg-surface-container-low rounded border border-outline-variant p-0.5 text-label-sm font-label-sm">
+<button class="px-2 py-0.5 rounded hover:bg-surface-container-high transition-colors text-on-surface">मराठी</button>
+<span class="text-outline">|</span>
+<button class="px-2 py-0.5 rounded bg-primary text-on-primary font-bold">English</button>
+<span class="text-outline">|</span>
+<button class="px-2 py-0.5 rounded hover:bg-surface-container-high transition-colors text-on-surface">हिंदी</button>
+</div>
+<!-- Font Sizer -->
+<div class="flex items-center border border-outline-variant rounded overflow-hidden text-label-sm font-bold bg-surface-container-lowest">
+<button class="px-1.5 py-0.5 hover:bg-surface-container text-on-surface">A-</button>
+<button class="px-1.5 py-0.5 hover:bg-surface-container text-on-surface border-x border-outline-variant">A</button>
+<button class="px-1.5 py-0.5 hover:bg-surface-container text-on-surface">A+</button>
+</div>
+<!-- User Profile Pill -->
+<div class="flex items-center gap-2 pl-2 border-l border-outline-variant">
+<div class="w-7 h-7 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-bold text-xs" title="Veterinary Epidemiologist Officer Identification Badge">
+            VO
+          </div>
+<div class="hidden xl:flex flex-col text-left">
+<span class="font-label-sm text-label-sm text-on-surface font-bold leading-tight">Dr. V. K. Deshmukh</span>
+<span class="text-[10px] text-on-surface-variant leading-none">Senior Epizootiologist, ICAR-NIVEDI</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- TopNavBar (Shared Component JSON anchor) -->
+<nav class="bg-surface-container-lowest border-b border-outline-variant shadow-[0_4px_6px_-1px_rgba(15,23,42,0.12),0_2px_4px_-2px_rgba(15,23,42,0.08)] z-40">
+<div class="flex justify-between items-center w-full px-margin-desktop max-w-[1720px] mx-auto h-[64px]">
+<!-- Portal Brand & Subtitle -->
+<div class="flex items-center gap-3">
+<div class="p-1.5 bg-primary rounded text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-2xl" data-icon="coronavirus">coronavirus</span>
+</div>
+<div>
+<h1 class="font-headline-sm text-headline-sm font-bold text-primary tracking-tight leading-snug">
+            Bharat Pashudhan | DAHD National Disease Informatics &amp; Epizootic Containment Portal (ICAR-NIVEDI)
+          </h1>
+<p class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1.5">
+<span class="font-semibold text-tertiary">राष्ट्रीय पशु रोग नियंत्रण व भौगोलिक माहिती प्रणाली</span>
+<span>•</span>
+<span>Western Region Command Node: Baramati FMD Containment Sector</span>
+</p>
+</div>
+</div>
+<!-- JSON Navigation Links -->
+<div class="hidden md:flex items-center space-x-6 h-full">
+<a class="border-b-2 border-primary text-primary font-bold pb-1 flex items-center gap-1 font-label-md text-label-md" href="#gis-surveillance">
+<span class="material-symbols-outlined text-lg" data-icon="radar">radar</span>
+          GIS Surveillance
+        </a>
+<a class="text-on-surface-variant font-medium hover:text-primary transition-colors flex items-center gap-1 font-label-md text-label-md" href="#outbreak-registry">
+<span class="material-symbols-outlined text-lg" data-icon="format_list_bulleted">format_list_bulleted</span>
+          Outbreak Registry
+        </a>
+<a class="text-on-surface-variant font-medium hover:text-primary transition-colors flex items-center gap-1 font-label-md text-label-md" href="#containment-zones">
+<span class="material-symbols-outlined text-lg" data-icon="emergency">emergency</span>
+          Containment Zones
+        </a>
+<a class="text-on-surface-variant font-medium hover:text-primary transition-colors flex items-center gap-1 font-label-md text-label-md" href="#ring-vaccination">
+<span class="material-symbols-outlined text-lg" data-icon="vaccines">vaccines</span>
+          Ring Vaccination
+        </a>
+<a class="text-on-surface-variant font-medium hover:text-primary transition-colors flex items-center gap-1 font-label-md text-label-md" href="#statutory-bulletins">
+<span class="material-symbols-outlined text-lg" data-icon="policy">policy</span>
+          Statutory Bulletins
+        </a>
+</div>
+<!-- JSON Trailing Actions & Search -->
+<div class="flex items-center gap-2">
+<button class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container-high text-secondary hover:bg-surface-variant font-label-md text-label-md border border-secondary transition-colors focus:outline-none focus:ring-2 focus:ring-primary active:scale-98">
+<span class="material-symbols-outlined text-base" data-icon="menu_book">menu_book</span>
+          Emergency SOP
+        </button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-bold shadow transition-colors focus:outline-none focus:ring-2 focus:ring-primary active:scale-98">
+<span class="material-symbols-outlined text-base" data-icon="add_moderator">add_moderator</span>
+          Declare Cordon Zone
+        </button>
+<div class="flex items-center border-l border-outline-variant pl-2 ml-1 text-on-surface-variant">
+<button class="p-1.5 hover:text-primary hover:bg-surface-container rounded" title="Notifications">
+<span class="material-symbols-outlined" data-icon="notifications_active">notifications_active</span>
+</button>
+<button class="p-1.5 hover:text-primary hover:bg-surface-container rounded" title="Portal Language">
+<span class="material-symbols-outlined" data-icon="language">language</span>
+</button>
+<button class="p-1.5 hover:text-primary hover:bg-surface-container rounded" title="DAHD Technical Help">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+</button>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Three-Column Command Center Workspace -->
+<main class="flex-1 flex flex-col lg:flex-row w-full max-w-[1720px] mx-auto p-2 gap-2 overflow-hidden">
+<!-- 1. LEFT PANEL: Cluster Directory & GIS Tactical Filters (approx 310px width) -->
+<aside class="w-full lg:w-[320px] shrink-0 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col h-[calc(100vh-140px)] overflow-hidden shadow-sm">
+<!-- Section Header -->
+<div class="p-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="emergency">emergency</span>
+<div>
+<h2 class="font-label-lg text-label-lg text-on-surface font-bold leading-tight">Control Room Delta</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">ICAR-NIVEDI Node #08</span>
+</div>
+</div>
+<button class="p-1 rounded bg-surface-container text-secondary hover:bg-surface-container-high transition-colors" title="Sync GIS Vector Data">
+<span class="material-symbols-outlined text-sm" data-icon="sync">sync</span>
+</button>
+</div>
+<!-- Scrollable Filters and Directory Content -->
+<div class="flex-1 overflow-y-auto p-3 space-y-4 text-left">
+<!-- Disease Selector Chips -->
+<div>
+<label class="font-label-sm text-label-sm text-on-surface font-bold uppercase tracking-wider block mb-1.5">Target Epizootic Vector</label>
+<div class="grid grid-cols-2 gap-1.5">
+<button class="px-2 py-1.5 text-left rounded bg-error-container text-on-error-container border border-error font-label-sm text-label-sm font-bold flex items-center justify-between">
+<span>Foot &amp; Mouth (FMD)</span>
+<span class="w-2 h-2 rounded-full bg-error"></span>
+</button>
+<button class="px-2 py-1.5 text-left rounded bg-surface-container text-on-surface-variant hover:bg-surface-container-high border border-outline-variant font-label-sm text-label-sm">
+              Lumpy Skin (LSD)
+            </button>
+<button class="px-2 py-1.5 text-left rounded bg-surface-container text-on-surface-variant hover:bg-surface-container-high border border-outline-variant font-label-sm text-label-sm">
+              Brucellosis (B. abortus)
+            </button>
+<button class="px-2 py-1.5 text-left rounded bg-surface-container text-on-surface-variant hover:bg-surface-container-high border border-outline-variant font-label-sm text-label-sm">
+              Anthrax (B. anthracis)
+            </button>
+</div>
+</div>
+<!-- Active Outbreak Clusters Feed -->
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface font-bold uppercase tracking-wider">Active Outbreak Clusters</span>
+<span class="font-label-sm text-label-sm text-error font-bold">3 Monitored</span>
+</div>
+<div class="space-y-2">
+<!-- Active Card 1: Baramati (Selected) -->
+<div class="p-2.5 rounded border-2 border-error bg-error-container/20 hover:bg-error-container/30 transition-all cursor-pointer">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold text-on-surface">Baramati Cluster #04</span>
+<span class="px-1.5 py-0.5 rounded bg-error text-on-error text-[10px] font-bold tracking-wider uppercase">CRITICAL</span>
+</div>
+<p class="text-xs text-on-surface-variant mt-0.5">Pune District • Serotype-O • <strong>8 Active Foci</strong></p>
+<div class="flex items-center justify-between mt-2 pt-1.5 border-t border-error/20 text-[11px]">
+<span class="text-error font-medium flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span> 14 Holdings Quarantined
+                </span>
+<span class="text-on-surface-variant">Updated 12m ago</span>
+</div>
+</div>
+<!-- Active Card 2: Satara Brucellosis -->
+<div class="p-2.5 rounded border border-outline-variant bg-surface-container-low hover:bg-surface-container transition-all cursor-pointer">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold text-on-surface">Satara Brucellosis #02</span>
+<span class="px-1.5 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-bold text-[10px] uppercase">HIGH RISK</span>
+</div>
+<p class="text-xs text-on-surface-variant mt-0.5">Karad Tehsil • Bovine Serum+ • <strong>6 Active Foci</strong></p>
+<div class="flex items-center justify-between mt-1.5 text-[11px] text-on-surface-variant">
+<span>Buffer Radius: 5km</span>
+<span>Updated 2h ago</span>
+</div>
+</div>
+<!-- Active Card 3: Daund LSD -->
+<div class="p-2.5 rounded border border-outline-variant bg-surface-container-low hover:bg-surface-container transition-all cursor-pointer">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md font-bold text-on-surface">Daund LSD Zone</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary font-bold text-[10px] uppercase">MODERATE</span>
+</div>
+<p class="text-xs text-on-surface-variant mt-0.5">Daund Taluka • Vector Monitoring • <strong>2 Foci</strong></p>
+<div class="flex items-center justify-between mt-1.5 text-[11px] text-on-surface-variant">
+<span>Goat-pox Booster Ring</span>
+<span>Updated 5h ago</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Containment Cordon Layer Toggles -->
+<div class="space-y-2 border-t border-outline-variant pt-3">
+<label class="font-label-sm text-label-sm text-on-surface font-bold uppercase tracking-wider block">Cartographic GIS Layers</label>
+<!-- Layer 1 -->
+<label class="flex items-start gap-2.5 p-2 rounded hover:bg-surface-container-low cursor-pointer border border-transparent hover:border-outline-variant">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4" type="checkbox"/>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface font-bold">5km Infected Zone</span>
+<span class="w-3 h-3 rounded-full bg-error border-2 border-surface-container-lowest"></span>
+</div>
+<p class="text-[11px] text-on-surface-variant">Sec 6 Total Livestock Movement Ban</p>
+</div>
+</label>
+<!-- Layer 2 -->
+<label class="flex items-start gap-2.5 p-2 rounded hover:bg-surface-container-low cursor-pointer border border-transparent hover:border-outline-variant">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4" type="checkbox"/>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface font-bold">10km Ring Buffer</span>
+<span class="w-3 h-3 rounded-full bg-[#D95D00] border-2 border-surface-container-lowest"></span>
+</div>
+<p class="text-[11px] text-on-surface-variant">Target Ring Vaccination &amp; Surveillance</p>
+</div>
+</label>
+<!-- Layer 3 -->
+<label class="flex items-start gap-2.5 p-2 rounded hover:bg-surface-container-low cursor-pointer border border-transparent hover:border-outline-variant">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4" type="checkbox"/>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface font-bold">State Labs (DIL) &amp; Cold-Chain</span>
+<span class="w-3 h-3 rounded-full bg-secondary border-2 border-surface-container-lowest"></span>
+</div>
+<p class="text-[11px] text-on-surface-variant">Veterinary Poly-Clinics &amp; Sample Hubs</p>
+</div>
+</label>
+<!-- Layer 4 -->
+<label class="flex items-start gap-2.5 p-2 rounded hover:bg-surface-container-low cursor-pointer border border-transparent hover:border-outline-variant">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4" type="checkbox"/>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface font-bold">Biosecurity Naka Checkpoints</span>
+<span class="w-3 h-3 rounded-full bg-inverse-surface border-2 border-surface-container-lowest"></span>
+</div>
+<p class="text-[11px] text-on-surface-variant">Police Interceptor Posts &amp; Disinfection</p>
+</div>
+</label>
+</div>
+<!-- Statutory Act Legal Cite Box -->
+<div class="p-2.5 rounded bg-surface-container-low border border-outline-variant text-[11px] text-on-surface-variant">
+<div class="flex items-center gap-1 font-bold text-on-surface mb-1">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="gavel">gavel</span>
+<span>Statutory Notification Authority</span>
+</div>
+<p class="leading-relaxed">
+            Containment cords enforced strictly pursuant to <strong>Section 6 &amp; 12</strong> of <em>The Prevention and Control of Infectious and Contagious Diseases in Animals Act, 2009</em> (Central Act No. 27 of 2009). Non-compliance attracts immediate statutory prosecution.
+          </p>
+</div>
+</div>
+<!-- SideNav Action Footer -->
+<div class="p-2.5 bg-surface-container-low border-t border-outline-variant">
+<button class="w-full py-2 bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md rounded flex items-center justify-center gap-1.5 shadow-sm transition-colors">
+<span class="material-symbols-outlined text-base" data-icon="radar">radar</span>
+<span>Sync GIS Vector Data</span>
+</button>
+</div>
+</aside>
+<!-- 2. CENTER GIS MAP CANVAS (High-fidelity interactive tactical cartography display) -->
+<section class="flex-1 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col h-[calc(100vh-140px)] relative overflow-hidden shadow-sm">
+<!-- Cartographic Top Bar / Floating Head-Up Display -->
+<div class="absolute top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between pointer-events-none gap-2">
+<!-- Map Search & Location Anchor -->
+<div class="pointer-events-auto flex items-center gap-2 bg-surface-container-lowest/95 backdrop-blur-sm border border-outline-variant rounded-md shadow px-3 py-1.5">
+<span class="material-symbols-outlined text-primary" data-icon="my_location">my_location</span>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-label-md text-label-md text-on-surface font-bold">Baramati - Haveli Epizootic Sector</span>
+<span class="px-1.5 py-0.2 rounded bg-error-container text-on-error-container text-[10px] font-bold">ACTIVE OUTBREAK</span>
+</div>
+<div class="text-[11px] text-on-surface-variant font-mono">18.5204° N, 73.8567° E • Western Maharashtra (NH-65 Corridor)</div>
+</div>
+</div>
+<!-- GIS Layer Controls & Tool Buttons -->
+<div class="pointer-events-auto flex items-center gap-1 bg-surface-container-lowest/95 backdrop-blur-sm border border-outline-variant rounded-md shadow p-1">
+<button class="px-2.5 py-1 rounded bg-primary text-on-primary text-xs font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="layers">layers</span> Topographic
+          </button>
+<button class="px-2.5 py-1 rounded hover:bg-surface-container text-on-surface-variant text-xs font-medium flex items-center gap-1">
+            Satellite
+          </button>
+<button class="px-2.5 py-1 rounded hover:bg-surface-container text-on-surface-variant text-xs font-medium flex items-center gap-1">
+            Vector Cadastral
+          </button>
+<div class="h-4 w-px bg-outline-variant mx-1"></div>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant" title="Measurement Tool">
+<span class="material-symbols-outlined text-base" data-icon="straighten">straighten</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant" title="Fullscreen">
+<span class="material-symbols-outlined text-base" data-icon="fullscreen">fullscreen</span>
+</button>
+</div>
+</div>
+<!-- Vector GIS Map Rendering Area (SVG cartographic system) -->
+<div class="flex-1 w-full h-full relative bg-[#edf2ee] map-grid-pattern overflow-hidden flex items-center justify-center select-none">
+<!-- Cartographic SVG Canvas representing Western Maharashtra Sector -->
+<svg class="w-full h-full min-w-[700px] min-h-[500px]" viewbox="0 0 1000 700" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<!-- 5km Zone Hatch Pattern -->
+<pattern height="12" id="redHatch" patterntransform="rotate(45 0 0)" patternunits="userSpaceOnUse" width="12">
+<line opacity="0.35" stroke="#ba1a1a" stroke-width="1.8" x1="0" x2="0" y1="0" y2="12"></line>
+</pattern>
+<!-- 10km Zone Hatch Pattern -->
+<pattern height="16" id="amberHatch" patterntransform="rotate(-45 0 0)" patternunits="userSpaceOnUse" width="16">
+<line opacity="0.2" stroke="#D95D00" stroke-width="1.2" x1="0" x2="0" y1="0" y2="16"></line>
+</pattern>
+<!-- Glow Filters -->
+<filter height="140%" id="glow-red" width="140%" x="-20%" y="-20%">
+<fegaussianblur result="blur" stddeviation="3"></fegaussianblur>
+<fecomposite in="SourceGraphic" in2="blur" operator="over"></fecomposite>
+</filter>
+</defs>
+<!-- Hydrology: Mula-Mutha & Karha River systems -->
+<path d="M 50,220 C 180,240 280,290 420,310 C 580,330 720,290 950,340" fill="none" opacity="0.85" stroke="#accbff" stroke-linecap="round" stroke-width="8"></path>
+<path d="M 220,550 C 350,520 480,480 620,490 C 740,500 850,560 980,590" fill="none" opacity="0.7" stroke="#accbff" stroke-linecap="round" stroke-width="5"></path>
+<!-- River Labels -->
+<text fill="#365583" font-family="Noto Sans" font-size="11" font-weight="600" x="140" y="235">Karha River Basin</text>
+<text fill="#365583" font-family="Noto Sans" font-size="11" font-weight="600" x="820" y="330">Mula-Mutha Drainage</text>
+<!-- Tehsil Boundaries (Haveli, Uruli Kanchan, Baramati, Purandar, Daund) -->
+<path d="M 120,80 L 380,120 L 440,360 L 220,420 Z" fill="#ffffff" fill-opacity="0.2" stroke="#6f7a70" stroke-dasharray="6,4" stroke-width="1.5"></path>
+<text fill="#6f7a70" font-size="13" font-weight="700" letter-spacing="2" x="240" y="160">HAVELI TEHSIL</text>
+<path d="M 440,110 L 820,90 L 890,380 L 520,380 Z" fill="#ffffff" fill-opacity="0.2" stroke="#6f7a70" stroke-dasharray="6,4" stroke-width="1.5"></path>
+<text fill="#6f7a70" font-size="13" font-weight="700" letter-spacing="2" x="640" y="150">DAUND TALUKA</text>
+<path d="M 240,430 L 520,390 L 580,680 L 190,660 Z" fill="#ffffff" fill-opacity="0.2" stroke="#6f7a70" stroke-dasharray="6,4" stroke-width="1.5"></path>
+<text fill="#6f7a70" font-size="13" font-weight="700" letter-spacing="2" x="320" y="620">PURANDAR</text>
+<path d="M 520,390 L 920,390 L 940,680 L 580,680 Z" fill="#ffffff" fill-opacity="0.2" stroke="#6f7a70" stroke-dasharray="6,4" stroke-width="1.5"></path>
+<text fill="#6f7a70" font-size="13" font-weight="700" letter-spacing="2" x="740" y="620">BARAMATI SECTOR</text>
+<!-- Major Highways: NH-65 & SH-10 -->
+<path d="M 40,380 L 320,360 L 510,340 L 740,310 L 980,260" fill="none" opacity="0.9" stroke="#f0a500" stroke-width="4.5"></path>
+<path d="M 40,380 L 320,360 L 510,340 L 740,310 L 980,260" fill="none" stroke="#ffffff" stroke-dasharray="8,6" stroke-width="1.5"></path>
+<text fill="#752f00" font-size="11" font-weight="700" x="180" y="385">NH-65 (Pune - Solapur)</text>
+<!-- State Highway 10 Baramati link -->
+<path d="M 510,340 L 520,460 L 560,590 L 610,690" fill="none" stroke="#6f7a70" stroke-dasharray="4,2" stroke-width="3"></path>
+<text fill="#3f4940" font-size="10" font-weight="600" x="535" y="520">SH-10 Link</text>
+<!-- 10 KM SURVEILLANCE & RING VACCINATION BUFFER -->
+<!-- Epicenter at (510, 370) -->
+<g class="cursor-pointer">
+<circle cx="510" cy="370" fill="url(#amberHatch)" opacity="0.9" r="230" stroke="#D95D00" stroke-dasharray="10,6" stroke-width="2.5"></circle>
+<circle cx="510" cy="370" fill="none" r="230" stroke="#ffb692" stroke-width="1"></circle>
+<!-- Tag along outer perimeter -->
+<rect fill="#ffffff" height="24" rx="4" stroke="#D95D00" stroke-width="1.5" width="260" x="580" y="145"></rect>
+<text fill="#752f00" font-family="Noto Sans" font-size="11" font-weight="700" x="590" y="161">10 KM SURVEILLANCE &amp; VAX BUFFER (82% COV)</text>
+</g>
+<!-- 5 KM INFECTED CORDON - TOTAL MOVEMENT BAN (Red Hatched) -->
+<g class="animate-pulse-subtle cursor-pointer">
+<circle cx="510" cy="370" fill="url(#redHatch)" filter="url(#glow-red)" r="120" stroke="#ba1a1a" stroke-width="3.5"></circle>
+<circle cx="510" cy="370" fill="#ffdad6" fill-opacity="0.15" r="120"></circle>
+<!-- Perimeter Notification Tag -->
+<rect fill="#ba1a1a" height="26" rx="4" width="300" x="360" y="235"></rect>
+<text fill="#ffffff" font-family="Noto Sans" font-size="11" font-weight="700" x="370" y="252">⚠️ 5 KM INFECTED CORDON: TOTAL MOVEMENT BAN</text>
+</g>
+<!-- Biosecurity Checkposts / Roadblocks on Highways intersecting 5km & 10km -->
+<!-- Checkpost 1 (NH-65 West entry) -->
+<g transform="translate(390, 345)">
+<circle cx="0" cy="0" fill="#263143" r="11" stroke="#ffffff" stroke-width="2"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="11" x="-6" y="4">shield</text>
+<rect fill="#263143" height="16" rx="3" width="84" x="-42" y="14"></rect>
+<text fill="#ffffff" font-size="9" font-weight="700" x="-38" y="25">Naka Uruli Kanchan</text>
+</g>
+<!-- Checkpost 2 (NH-65 East entry) -->
+<g transform="translate(630, 320)">
+<circle cx="0" cy="0" fill="#263143" r="11" stroke="#ffffff" stroke-width="2"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="11" x="-6" y="4">shield</text>
+<rect fill="#263143" height="16" rx="3" width="70" x="-35" y="14"></rect>
+<text fill="#ffffff" font-size="9" font-weight="700" x="-31" y="25">Naka Patas Gate</text>
+</g>
+<!-- Checkpost 3 (SH-10 South entry) -->
+<g transform="translate(515, 490)">
+<circle cx="0" cy="0" fill="#263143" r="11" stroke="#ffffff" stroke-width="2"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="11" x="-6" y="4">shield</text>
+<rect fill="#263143" height="16" rx="3" width="76" x="-38" y="14"></rect>
+<text fill="#ffffff" font-size="9" font-weight="700" x="-34" y="25">Naka Jejuri Cross</text>
+</g>
+<!-- Confirmed Infected Farms (Red Pulsing Dots) -->
+<!-- Cluster foci spread inside 5km cordon -->
+<g transform="translate(480, 350)">
+<circle cx="0" cy="0" fill="#ba1a1a" r="6"></circle>
+<circle class="animate-ping-slow" cx="0" cy="0" fill="none" r="12" stroke="#ba1a1a" stroke-width="1.5"></circle>
+</g>
+<g transform="translate(540, 390)"><circle cx="0" cy="0" fill="#ba1a1a" r="5"></circle></g>
+<g transform="translate(460, 410)"><circle cx="0" cy="0" fill="#ba1a1a" r="5"></circle></g>
+<g transform="translate(530, 330)"><circle cx="0" cy="0" fill="#ba1a1a" r="5"></circle></g>
+<g transform="translate(440, 360)"><circle cx="0" cy="0" fill="#ba1a1a" r="5"></circle></g>
+<g transform="translate(560, 360)"><circle cx="0" cy="0" fill="#ba1a1a" r="5"></circle></g>
+<g transform="translate(490, 430)"><circle cx="0" cy="0" fill="#ba1a1a" r="5"></circle></g>
+<!-- Completed Ring Vaccination Camps (Green Shields) inside 10km Buffer -->
+<g transform="translate(350, 280)">
+<circle cx="0" cy="0" fill="#004f27" r="9" stroke="#ffffff" stroke-width="1.5"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="10" x="-5" y="4">vaccines</text>
+<text fill="#004f27" font-size="9" font-weight="700" x="-25" y="-12">Vax Camp #1 (Haveli)</text>
+</g>
+<g transform="translate(680, 440)">
+<circle cx="0" cy="0" fill="#004f27" r="9" stroke="#ffffff" stroke-width="1.5"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="10" x="-5" y="4">vaccines</text>
+<text fill="#004f27" font-size="9" font-weight="700" x="-25" y="-12">Vax Camp #3 (Baramati)</text>
+</g>
+<g transform="translate(420, 520)">
+<circle cx="0" cy="0" fill="#004f27" r="9" stroke="#ffffff" stroke-width="1.5"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="10" x="-5" y="4">vaccines</text>
+<text fill="#004f27" font-size="9" font-weight="700" x="-20" y="-12">Vax Camp #4</text>
+</g>
+<!-- State Disease Investigation Laboratories (DIL) Blue Pins -->
+<g transform="translate(260, 260)">
+<circle cx="0" cy="0" fill="#405f8e" r="10" stroke="#ffffff" stroke-width="2"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="11" x="-6" y="4">biotech</text>
+<rect fill="#ffffff" height="16" rx="3" stroke="#405f8e" stroke-width="1" width="110" x="-55" y="13"></rect>
+<text fill="#405f8e" font-size="9" font-weight="700" x="-50" y="24">Pune Central DIL Lab</text>
+</g>
+<g transform="translate(760, 520)">
+<circle cx="0" cy="0" fill="#405f8e" r="10" stroke="#ffffff" stroke-width="2"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="11" x="-6" y="4">biotech</text>
+<rect fill="#ffffff" height="16" rx="3" stroke="#405f8e" stroke-width="1" width="130" x="-65" y="13"></rect>
+<text fill="#405f8e" font-size="9" font-weight="700" x="-60" y="24">Baramati Poly-Clinic Lab</text>
+</g>
+<!-- Primary Outbreak Epicenter Pin with Interactive Tooltip -->
+<g transform="translate(510, 370)">
+<!-- Epicenter Star Marker -->
+<circle cx="0" cy="0" fill="#ba1a1a" r="14" stroke="#ffffff" stroke-width="3"></circle>
+<circle class="animate-ping" cx="0" cy="0" fill="none" r="28" stroke="#ba1a1a" stroke-width="2"></circle>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="14" x="-7" y="5">warning</text>
+<!-- Detailed Popover Card Overlay -->
+<g transform="translate(18, -135)">
+<rect fill="#ffffff" filter="url(#glow-red)" height="125" rx="6" stroke="#ba1a1a" stroke-width="2" width="255"></rect>
+<!-- Header inside tooltip -->
+<rect fill="#ba1a1a" height="26" rx="5" width="255"></rect>
+<text fill="#ffffff" font-family="Noto Sans" font-size="11" font-weight="700" x="10" y="17">EPICENTER: TUKARAM SHINDE FARM</text>
+<text fill="#ffffff" font-family="Material Symbols Outlined" font-size="11" x="238" y="17">close</text>
+<!-- Body data inside tooltip -->
+<text fill="#111c2d" font-size="11" font-weight="700" x="10" y="42">Haveli Block • Village Uruli Kanchan</text>
+<text fill="#3f4940" font-size="10" x="10" y="59">Pashu Aadhaar Tag: <tspan fill="#004f27" font-family="monospace" font-weight="700">#1002 9481 0293</tspan></text>
+<text fill="#ba1a1a" font-size="10" font-weight="700" x="10" y="75">Conf. Status: FMD 3ABC NSP Antigen (+)</text>
+<text fill="#3f4940" font-size="10" x="10" y="91">Clinical Signs: Severe Vesicular Stomatitis</text>
+<!-- Action Link -->
+<line stroke="#d8e3fb" stroke-width="1" x1="8" x2="247" y1="100" y2="100"></line>
+<text fill="#004f27" font-size="10" font-weight="700" x="10" y="115">Inspect Livestock Case Record &gt;</text>
+<text fill="#752f00" font-size="10" font-weight="700" x="195" y="115">SOP Phase 1</text>
+</g>
+</g>
+</svg>
+<!-- Map Navigation Controls (Bottom Right) -->
+<div class="absolute bottom-4 right-4 z-20 flex flex-col gap-1 shadow-md">
+<button class="w-9 h-9 bg-surface-container-lowest text-on-surface hover:bg-surface-container flex items-center justify-center rounded border border-outline-variant font-bold text-lg" title="Zoom In">+</button>
+<button class="w-9 h-9 bg-surface-container-lowest text-on-surface hover:bg-surface-container flex items-center justify-center rounded border border-outline-variant font-bold text-lg" title="Zoom Out">-</button>
+<button class="w-9 h-9 bg-surface-container-lowest text-on-surface hover:bg-surface-container flex items-center justify-center rounded border border-outline-variant mt-1" title="Reset North">
+<span class="material-symbols-outlined text-sm" data-icon="explore">explore</span>
+</button>
+</div>
+<!-- Scale & Coordinate Metric Bar (Bottom Center) -->
+<div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-surface-container-lowest/90 backdrop-blur-sm border border-outline-variant px-3 py-1 rounded shadow text-[11px] flex items-center gap-4 text-on-surface-variant font-mono">
+<div class="flex items-center gap-1.5">
+<span class="font-bold text-on-surface">GIS SCALE:</span>
+<div class="w-16 h-1.5 bg-on-surface flex">
+<div class="w-1/2 bg-surface-container-lowest border-r border-on-surface"></div>
+</div>
+<span>0 — 5 km — 10 km</span>
+</div>
+<span>EPSG: 4326 (WGS 84)</span>
+<span class="text-primary font-bold">● RTK Fix 99.8%</span>
+</div>
+<!-- Legend Dock (Bottom Left) -->
+<div class="absolute bottom-4 left-4 z-20 bg-surface-container-lowest/95 backdrop-blur-sm border border-outline-variant p-2.5 rounded-lg shadow-md w-60">
+<span class="font-label-sm text-label-sm text-on-surface font-bold block mb-1.5">Cartographic Legend</span>
+<div class="space-y-1.5 text-[11px]">
+<div class="flex items-center gap-2">
+<span class="w-4 h-2.5 bg-error/30 border border-error"></span>
+<span class="text-on-surface font-medium">5km Cordon (Movement Prohibited)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-4 h-2.5 bg-[#D95D00]/20 border border-dashed border-[#D95D00]"></span>
+<span class="text-on-surface font-medium">10km Ring Vaccination Perimeter</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-error border border-white"></span>
+<span class="text-on-surface font-medium">Infected Farm Foci (Clinical Signs)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-primary border border-white"></span>
+<span class="text-on-surface font-medium">Completed Ring Vaccine Camp</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 bg-[#263143] rounded-sm"></span>
+<span class="text-on-surface font-medium">Police Biosecurity Naka Checkpost</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. RIGHT PANEL: Operational Metrics & Containment Actions (approx 340px width) -->
+<aside class="w-full lg:w-[350px] shrink-0 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col h-[calc(100vh-140px)] overflow-hidden shadow-sm">
+<!-- Panel Header -->
+<div class="p-3 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary" data-icon="monitoring">monitoring</span>
+<div>
+<h2 class="font-label-lg text-label-lg text-on-surface font-bold leading-tight">Epizootic Telemetry</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Baramati Sector Outbreak Status</span>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-error-container text-on-error-container font-label-sm text-label-sm font-bold animate-pulse">
+          STAGE-3 LOCK
+        </span>
+</div>
+<!-- Telemetry Cards & Action Controls -->
+<div class="flex-1 overflow-y-auto p-3 space-y-3.5 text-left">
+<!-- Metrics Bento Grid -->
+<div class="grid grid-cols-2 gap-2">
+<!-- Metric 1: Infected Farms -->
+<div class="p-2.5 rounded bg-error-container/30 border border-error">
+<span class="font-label-sm text-label-sm text-on-error-container block font-medium">Infected Farms</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-error">14</span>
+<span class="text-xs text-on-error-container font-semibold">Holdings</span>
+</div>
+<p class="text-[11px] text-on-surface-variant mt-1">71 cattle with active vesicular lesions (0 mortalities)</p>
+</div>
+<!-- Metric 2: Animals at Risk -->
+<div class="p-2.5 rounded bg-surface-container-low border border-outline-variant">
+<span class="font-label-sm text-label-sm text-on-surface-variant block font-medium">Susceptible Stock</span>
+<div class="flex items-baseline gap-1 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-on-surface">1,280</span>
+<span class="text-xs text-on-surface-variant font-semibold">Heads</span>
+</div>
+<p class="text-[11px] text-on-surface-variant mt-1">Within 5km radius across 6 revenue villages</p>
+</div>
+<!-- Metric 3: Vaccination Progress (Span 2) -->
+<div class="col-span-2 p-2.5 rounded bg-surface-container-lowest border border-outline-variant">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface font-bold">Ring Vaccination Progress</span>
+<span class="font-label-md text-label-md text-primary font-bold">82%</span>
+</div>
+<!-- Visual Progress Bar -->
+<div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden my-2">
+<div class="bg-primary h-full rounded-full" style="width: 82%"></div>
+</div>
+<div class="flex justify-between items-center text-[11px] text-on-surface-variant">
+<span><strong>1,050 / 1,280</strong> Raksha-Ovac Boosters</span>
+<span class="text-tertiary font-bold">230 Buffer Pending</span>
+</div>
+</div>
+<!-- Metric 4: Statutory Milk Pooling Ban -->
+<div class="col-span-2 p-2.5 rounded bg-[#FFF7ED] border border-[#ffb692] flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[#D95D00] text-xl shrink-0 mt-0.5" data-icon="block">block</span>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-[#752f00] font-bold">72-Hour Milk Pooling Ban Enforced</span>
+<span class="px-1 py-0.2 rounded bg-[#D95D00] text-white text-[9px] font-bold uppercase">SEALED</span>
+</div>
+<p class="text-[11px] text-[#752f00] mt-0.5 leading-tight">
+                Uruli Kanchan Bulk Milk Chilling Center (BMCC) operations suspended to eliminate vector transmission via bulk transport tankers.
+              </p>
+</div>
+</div>
+</div>
+<!-- Emergency Command Actions -->
+<div class="space-y-2 pt-1">
+<label class="font-label-sm text-label-sm text-on-surface font-bold uppercase tracking-wider block">Statutory Field Directives</label>
+<!-- Action 1: SMS Broadcast -->
+<button class="w-full py-2.5 px-3 rounded bg-error hover:bg-[#93000a] text-on-error font-label-md text-label-md font-bold flex items-center justify-center gap-2 shadow transition-colors active:scale-98">
+<span class="material-symbols-outlined text-lg" data-icon="cell_tower">cell_tower</span>
+<span>Trigger Emergency SMS Broadcast</span>
+</button>
+<span class="text-[10px] text-on-surface-variant text-center block">Sends Marathi warning to 1,280 Pashu Aadhaar holders in 10km buffer</span>
+<!-- Action 2: Paravet Dispatch -->
+<button class="w-full py-2 px-3 rounded bg-secondary hover:bg-secondary-container hover:text-on-secondary-container text-on-secondary font-label-md text-label-md font-semibold flex items-center justify-center gap-2 border border-secondary transition-colors active:scale-98">
+<span class="material-symbols-outlined text-lg" data-icon="local_shipping">local_shipping</span>
+<span>Dispatch Mobile Vet Units (MVU 08 &amp; 12)</span>
+</button>
+<!-- Action 3: Gazette Form IV PDF -->
+<button class="w-full py-2 px-3 rounded bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md font-semibold flex items-center justify-center gap-2 border border-outline transition-colors">
+<span class="material-symbols-outlined text-lg text-primary" data-icon="picture_as_pdf">picture_as_pdf</span>
+<span>Generate Gazette Movement Ban (Form IV)</span>
+</button>
+</div>
+<!-- Live Dispatch Feed & Paravet Cold-Chain Logs -->
+<div class="border-t border-outline-variant pt-3">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-on-surface font-bold uppercase tracking-wider">Live Paravet Field Dispatch</span>
+<span class="text-[11px] text-primary font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span> Realtime
+            </span>
+</div>
+<div class="space-y-2 text-xs">
+<!-- Feed Item 1 -->
+<div class="p-2 rounded bg-surface-container-low border border-outline-variant space-y-1">
+<div class="flex items-center justify-between">
+<span class="font-bold text-on-surface">MVU Team #08 (Haveli Sub-center)</span>
+<span class="text-[10px] text-on-surface-variant">14:22 IST</span>
+</div>
+<p class="text-on-surface-variant">Ring inoculation batch administered: <strong>#RO-4491</strong> (Raksha-Ovac 2ml SC).</p>
+<div class="flex items-center justify-between text-[11px] text-secondary font-mono pt-1 border-t border-outline-variant/50">
+<span>Cold Chain: <strong>3.4°C (Normal)</strong></span>
+<span class="text-primary font-bold">✓ Tagged in INAPH</span>
+</div>
+</div>
+<!-- Feed Item 2 -->
+<div class="p-2 rounded bg-surface-container-low border border-outline-variant space-y-1">
+<div class="flex items-center justify-between">
+<span class="font-bold text-on-surface">Uruli Police Naka Checkpost</span>
+<span class="text-[10px] text-on-surface-variant">13:58 IST</span>
+</div>
+<p class="text-on-surface-variant">Intercepted 2 livestock transport trucks en route to Hadapsar APMC; vehicles turned back under Section 6 order.</p>
+</div>
+<!-- Feed Item 3 -->
+<div class="p-2 rounded bg-surface-container-low border border-outline-variant space-y-1">
+<div class="flex items-center justify-between">
+<span class="font-bold text-on-surface">Serum Sample Cold-Van #02</span>
+<span class="text-[10px] text-on-surface-variant">13:15 IST</span>
+</div>
+<p class="text-on-surface-variant">24 vesicular fluid swabs logged into Pune DIL lab repository for RT-PCR confirmation.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Panel Footer Status -->
+<div class="p-2.5 bg-surface-container-low border-t border-outline-variant flex items-center justify-between text-[11px] text-on-surface-variant">
+<span>ICAR-NIVEDI Rapid Sentinel v2.4</span>
+<span class="text-primary font-bold">Biosecurity Level: Tier II</span>
+</div>
+</aside>
+</main>
+<!-- Statutory Institutional Footer (Compliance & Accredited Entities) -->
+<footer class="bg-surface-container-lowest border-t border-outline-variant mt-auto py-2.5 px-margin-desktop text-on-surface-variant">
+<div class="max-w-[1720px] mx-auto flex flex-wrap items-center justify-between gap-4 text-xs">
+<!-- Institutional Partner Logos & Statements -->
+<div class="flex items-center gap-4 flex-wrap">
+<div class="flex items-center gap-1.5 font-bold text-on-surface">
+<span class="material-symbols-outlined text-primary text-base" data-icon="verified_user">verified_user</span>
+<span>Department of Animal Husbandry &amp; Dairying (DAHD)</span>
+</div>
+<span class="text-outline-variant">|</span>
+<span>ICAR - National Institute of Veterinary Epidemiology and Disease Informatics (NIVEDI), Bengaluru</span>
+<span class="text-outline-variant">|</span>
+<span>National Animal Disease Control Programme (NADCP)</span>
+</div>
+<!-- Compliance Seals & Technical Accreditation -->
+<div class="flex items-center gap-4 text-[11px]">
+<span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-medium">STQC Certified Portal</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-medium">Veterinary Council of India (VCI) Accredited</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container border border-outline-variant font-medium">NIC National Cloud (MeghRaj) Hosted</span>
+<span>© 2025 Government of India. All Rights Reserved.</span>
+</div>
+</div>
+</footer>
+<!-- Floating Help Trigger for Field Paravets (Mobile/Contextual) -->
+<button class="fixed bottom-6 right-6 lg:hidden w-13 h-13 rounded-full bg-error text-on-error shadow-xl flex items-center justify-center z-50 focus:ring-4 focus:ring-error-container" title="Emergency Hotline 1962">
+<span class="material-symbols-outlined text-2xl" data-icon="phone_in_talk">phone_in_talk</span>
+</button>
+</body></html>

@@ -50,7 +50,7 @@ function ProtectedRoute({ children, requiredRole }) {
     return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
-  if (requiredRole && user?.role !== requiredRole && user?.role !== 'admin') {
+  if (requiredRole && user?.role && user.role !== requiredRole && user.role !== 'admin') {
     return <Navigate to={user?.role === 'farmer' ? '/report' : '/dashboard'} replace />;
   }
 
@@ -59,24 +59,6 @@ function ProtectedRoute({ children, requiredRole }) {
 
 function AppLayout() {
   const location = useLocation();
-  const [darkMode, setDarkMode] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem('pashu-theme') === 'dark';
-  });
-
-  useEffect(() => {
-    window.localStorage.setItem('pashu-theme', darkMode ? 'dark' : 'light');
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      if (darkMode) {
-        root.classList.add('dark', 'pashu-dark-theme');
-        root.classList.remove('light', 'pashu-light-theme');
-      } else {
-        root.classList.add('light', 'pashu-light-theme');
-        root.classList.remove('dark', 'pashu-dark-theme');
-      }
-    }
-  }, [darkMode]);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -98,157 +80,274 @@ function AppLayout() {
   const isVetRoute = ['/dashboard', '/map', '/cases', '/outbreaks', '/herds'].some(p => location.pathname.startsWith(p));
   const isLandingOrLogin = location.pathname === '/' || location.pathname === '/login';
   const isMapRoute = location.pathname === '/map';
-  const showVetSidebar = isAuthenticated && user?.role === 'vet' && isVetRoute;
+  const showVetSidebar = false;
+
+  // Standard Government Portal Institutional Background: Crisp Light Slate
+  const appBgClass = isFarmerRoute
+    ? 'bg-[#FAF7F0] text-slate-900'
+    : 'bg-[#F1F5F9] text-slate-900';
+
+  if (isVetRoute) {
+    return (
+      <div className={`h-screen w-screen overflow-hidden flex ${appBgClass} relative antialiased`}>
+        
+        {/* Left Collapsible Sidebar */}
+        <VetSidebar collapsed={sidebarCollapsed} onToggle={handleToggleSidebar} />
+
+        {/* Right Column: Slim Topbar + Scrollable Viewport */}
+        <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden relative z-10">
+          <Navbar onToggleSidebar={handleToggleSidebar} collapsed={sidebarCollapsed} />
+
+          <div
+            id="app-main-scroller"
+            className="flex-1 min-w-0 h-full overflow-y-auto flex flex-col relative z-10 bg-[#F1F5F9]"
+          >
+            <main className="flex-1 min-w-0">
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+
+                <Route
+                  path="/report"
+                  element={
+                    <ProtectedRoute requiredRole="farmer">
+                      <ReportForm />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/report-result"
+                  element={
+                    <ProtectedRoute requiredRole="farmer">
+                      <ReportResult />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-reports"
+                  element={
+                    <ProtectedRoute requiredRole="farmer">
+                      <MyReports />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-herd"
+                  element={
+                    <ProtectedRoute requiredRole="farmer">
+                      <MyHerd />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute requiredRole="vet">
+                      <Dashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/map"
+                  element={
+                    <ProtectedRoute requiredRole="vet">
+                      <MapView />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/cases"
+                  element={
+                    <ProtectedRoute requiredRole="vet">
+                      <CaseTable />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/cases/:id"
+                  element={
+                    <ProtectedRoute requiredRole="vet">
+                      <CaseDetail />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/outbreaks"
+                  element={
+                    <ProtectedRoute requiredRole="vet">
+                      <OutbreakAlerts />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/herds"
+                  element={
+                    <ProtectedRoute requiredRole="vet">
+                      <HerdLookup />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </main>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex bg-[#EDF8F2] dark:bg-[#061A14] text-slate-900 dark:text-slate-100 relative antialiased transition-colors duration-200">
-      
-      {/* Background ambient lighting */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/3 -translate-x-1/2 w-[850px] h-[600px] bg-gradient-to-br from-emerald-500/10 via-teal-600/5 to-transparent blur-3xl rounded-full" />
-        <div className="absolute bottom-10 right-1/4 w-[600px] h-[500px] bg-gradient-to-tl from-emerald-600/10 via-green-600/5 to-transparent blur-3xl rounded-full" />
-      </div>
+    <div className={`h-screen w-screen overflow-hidden flex flex-col ${appBgClass} relative antialiased transition-colors duration-200`}>
 
-      {/* Vet Left Sidebar */}
-      {showVetSidebar && (
-        <VetSidebar
-          collapsed={sidebarCollapsed}
-          onToggle={handleToggleSidebar}
-        />
-      )}
-
-      {/* Main Scrollable Viewport */}
-      <div
-        id="app-main-scroller"
-        className={`flex-1 min-w-0 h-full overflow-y-auto flex flex-col relative z-10 ${
-          isFarmerRoute ? 'bg-[#FAF7F0] text-slate-900' : 'bg-transparent'
-        }`}
-      >
-        <div className="relative z-40 shrink-0">
-          {!isFarmerRoute && (
-            <Navbar darkMode={darkMode} onToggleTheme={() => setDarkMode((value) => !value)} />
-          )}
-          
-          {location.pathname === '/login' && (
-            <div className="bg-amber-950/70 border-b border-amber-500/30 px-3 py-1 text-center text-[11px] font-mono text-amber-200/90 flex items-center justify-center gap-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span>OFFICIAL SURVEILLANCE LOGIN — PostgreSQL-Backed Veterinary Authority Identity</span>
-            </div>
+      {/* Ambient Lighting Canvas */}
+      {!isLandingOrLogin && (
+        <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+          {isFarmerRoute ? (
+            <>
+              <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[700px] h-[500px] bg-gradient-to-b from-emerald-500/10 via-amber-500/5 to-transparent blur-3xl rounded-full transition-all duration-700" />
+              <div className="absolute top-1/3 -right-40 w-96 h-96 bg-emerald-600/5 blur-3xl rounded-full" />
+              <div className="absolute bottom-10 -left-40 w-96 h-96 bg-amber-500/5 blur-3xl rounded-full" />
+            </>
+          ) : (
+            <>
+              <div className="absolute -top-40 left-1/3 -translate-x-1/2 w-[850px] h-[600px] bg-gradient-to-br from-emerald-500/10 via-teal-600/8 to-transparent blur-3xl rounded-full transition-all duration-700" />
+              <div className="absolute top-1/4 -right-20 w-[550px] h-[550px] bg-gradient-to-bl from-cyan-500/8 via-emerald-600/6 to-transparent blur-3xl rounded-full" />
+            </>
           )}
         </div>
+      )}
 
+      {/* Top Full-Width Header */}
+      {!isFarmerRoute && !isLandingOrLogin && (
+        <div className="relative z-40 shrink-0">
+          <Navbar onToggleSidebar={handleToggleSidebar} collapsed={sidebarCollapsed} />
+        </div>
+      )}
 
-        <main className="flex-1 min-w-0">
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
+      {/* Main Body: Full Width Content Canvas */}
+      <div className="flex-1 min-w-0 flex overflow-hidden relative z-10">
+        {/* Main Scrollable Viewport */}
+        <div
+          id="app-main-scroller"
+          className="flex-1 min-w-0 h-full overflow-y-auto flex flex-col relative z-10 bg-transparent"
+        >
+          <main className="flex-1 min-w-0">
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
 
-            <Route 
-              path="/report" 
-              element={
-                <ProtectedRoute requiredRole="farmer">
-                  <ReportForm />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/report-result" 
-              element={
-                <ProtectedRoute requiredRole="farmer">
-                  <ReportResult />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/my-reports" 
-              element={
-                <ProtectedRoute requiredRole="farmer">
-                  <MyReports />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/my-herd" 
-              element={
-                <ProtectedRoute requiredRole="farmer">
-                  <MyHerd />
-                </ProtectedRoute>
-              } 
-            />
+              <Route
+                path="/report"
+                element={
+                  <ProtectedRoute requiredRole="farmer">
+                    <ReportForm />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/report-result"
+                element={
+                  <ProtectedRoute requiredRole="farmer">
+                    <ReportResult />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/my-reports"
+                element={
+                  <ProtectedRoute requiredRole="farmer">
+                    <MyReports />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/my-herd"
+                element={
+                  <ProtectedRoute requiredRole="farmer">
+                    <MyHerd />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route 
-              path="/dashboard" 
-              element={
-                <ProtectedRoute requiredRole="vet">
-                  <Dashboard />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/map" 
-              element={
-                <ProtectedRoute requiredRole="vet">
-                  <MapView />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/cases" 
-              element={
-                <ProtectedRoute requiredRole="vet">
-                  <CaseTable />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/cases/:id" 
-              element={
-                <ProtectedRoute requiredRole="vet">
-                  <CaseDetail />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/outbreaks" 
-              element={
-                <ProtectedRoute requiredRole="vet">
-                  <OutbreakAlerts />
-                </ProtectedRoute>
-              } 
-            />
-            <Route 
-              path="/herds" 
-              element={
-                <ProtectedRoute requiredRole="vet">
-                  <HerdLookup />
-                </ProtectedRoute>
-              } 
-            />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute requiredRole="vet">
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/map"
+                element={
+                  <ProtectedRoute requiredRole="vet">
+                    <MapView />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/cases"
+                element={
+                  <ProtectedRoute requiredRole="vet">
+                    <CaseTable />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/cases/:id"
+                element={
+                  <ProtectedRoute requiredRole="vet">
+                    <CaseDetail />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/outbreaks"
+                element={
+                  <ProtectedRoute requiredRole="vet">
+                    <OutbreakAlerts />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/herds"
+                element={
+                  <ProtectedRoute requiredRole="vet">
+                    <HerdLookup />
+                  </ProtectedRoute>
+                }
+              />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
 
-        {/* Global Government Footer (Rendered on all pages except full-bleed Map and Farmer Mobile) */}
-        {!isMapRoute && !isFarmerRoute && <Footer />}
+          {/* Global Government Footer (Rendered on all pages except full-bleed Map and Farmer Mobile) */}
+          {!isMapRoute && !isFarmerRoute && <Footer />}
+        </div>
+
+        {isFarmerRoute && !isLandingOrLogin && <FarmerBottomNav />}
       </div>
-
-      {isFarmerRoute && !isLandingOrLogin && <FarmerBottomNav />}
     </div>
   );
 }
 
-export default function App() {
+      export default function App() {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <AppLayout />
-        </BrowserRouter>
-      </AuthProvider>
-    </LanguageProvider>
-  );
+      <LanguageProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <AppLayout />
+          </BrowserRouter>
+        </AuthProvider>
+      </LanguageProvider>
+      );
 }

@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DAHD | National Animal Disease Referral Network</title>
+<!-- Tailwind CSS via CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Noto Sans Google Font -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Verbatim Tailwind Config -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#a9c8fc",
+            "secondary-fixed": "#d5e3ff",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#a1f5b6",
+            "outline": "#6f7a70",
+            "on-secondary-fixed": "#001b3c",
+            "background": "#f9f9ff",
+            "surface-container-low": "#f0f3ff",
+            "surface-container-high": "#dee8ff",
+            "surface": "#f9f9ff",
+            "on-surface-variant": "#3f4940",
+            "surface-bright": "#f9f9ff",
+            "on-tertiary-container": "#ffc8ae",
+            "surface-tint": "#136c3b",
+            "primary-fixed-dim": "#85d89c",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#ffdbcb",
+            "error": "#ba1a1a",
+            "primary": "#004f27",
+            "tertiary-container": "#9a4000",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#00210d",
+            "surface-container-highest": "#d8e3fb",
+            "on-background": "#111c2d",
+            "secondary": "#405f8e",
+            "on-surface": "#111c2d",
+            "error-container": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed-variant": "#005229",
+            "on-primary-container": "#92e6a8",
+            "on-error-container": "#93000a",
+            "primary-container": "#0d6938",
+            "inverse-surface": "#263143",
+            "secondary-container": "#accbff",
+            "outline-variant": "#bfc9be",
+            "surface-dim": "#cfdaf2",
+            "inverse-on-surface": "#ecf1ff",
+            "on-tertiary-fixed-variant": "#793100",
+            "surface-variant": "#d8e3fb",
+            "surface-container": "#e7eeff",
+            "inverse-primary": "#85d89c",
+            "on-secondary-fixed-variant": "#274774",
+            "on-secondary": "#ffffff",
+            "tertiary": "#752f00",
+            "on-tertiary-fixed": "#341100",
+            "on-secondary-container": "#365583",
+            "tertiary-fixed-dim": "#ffb692"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "margin-desktop": "2rem",
+            "margin": "1rem",
+            "gutter-mobile": "0.75rem",
+            "gutter-desktop": "1.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "margin-mobile": "1rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Noto Sans"],
+            "body-sm": ["Noto Sans"],
+            "headline-lg-mobile": ["Noto Sans"],
+            "headline-lg": ["Noto Sans"],
+            "label-md": ["Noto Sans"],
+            "label-sm": ["Noto Sans"],
+            "label-lg": ["Noto Sans"],
+            "headline-md": ["Noto Sans"],
+            "body-lg": ["Noto Sans"],
+            "headline-xl-mobile": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "headline-xl": ["Noto Sans"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", {"lineHeight": "26px", "fontWeight": "600"}],
+            "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "headline-lg-mobile": ["22px", {"lineHeight": "30px", "fontWeight": "700"}],
+            "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+            "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+            "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "700"}],
+            "label-lg": ["16px", {"lineHeight": "22px", "fontWeight": "600"}],
+            "headline-md": ["22px", {"lineHeight": "30px", "fontWeight": "600"}],
+            "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+            "headline-xl-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+            "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "headline-xl": ["36px", {"lineHeight": "44px", "fontWeight": "700"}]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 20px;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      display: inline-block;
+      white-space: nowrap;
+      word-wrap: normal;
+      direction: ltr;
+      -webkit-font-smoothing: antialiased;
+      vertical-align: middle;
+    }
+    body {
+      font-family: 'Noto Sans', sans-serif;
+      background-color: #f9f9ff;
+      color: #111c2d;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col antialiased selection:bg-primary selection:text-on-primary">
+<!-- GOVT OF INDIA APEX STATUTORY STRIP -->
+<header class="w-full bg-surface-container-lowest border-b border-outline-variant">
+<div class="max-w-7xl mx-auto px-margin-desktop py-space-xs flex flex-wrap justify-between items-center text-label-sm font-label-sm text-on-surface-variant">
+<div class="flex items-center space-x-space-md">
+<span class="flex items-center space-x-1 text-primary">
+<span class="inline-block w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+<span class="font-bold tracking-wide">भारत सरकार | Government of India</span>
+</span>
+<span class="hidden md:inline text-outline-variant">|</span>
+<span class="hidden md:inline">Ministry of Fisheries, Animal Husbandry &amp; Dairying (DAHD)</span>
+<span class="hidden lg:inline text-outline-variant">|</span>
+<span class="hidden lg:inline text-secondary">Indian Council of Agricultural Research (ICAR)</span>
+</div>
+<div class="flex items-center space-x-space-md">
+<!-- Pashu Sanjeevani Hotline Pill -->
+<a class="inline-flex items-center space-x-1 bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm border border-tertiary-container/30" href="tel:1962">
+<span class="material-symbols-outlined text-[16px]">call</span>
+<span>Pashu Sanjeevani: <strong>1962</strong> (24x7 Toll Free)</span>
+</a>
+<!-- Font Size Switcher -->
+<div class="inline-flex items-center bg-surface-container px-2 py-0.5 rounded space-x-1.5 border border-outline-variant">
+<button class="text-label-sm font-label-sm hover:text-primary" title="Decrease font size" type="button">A-</button>
+<span class="text-outline-variant">|</span>
+<button class="text-label-sm font-label-sm text-primary font-bold" title="Reset font size" type="button">A</button>
+<span class="text-outline-variant">|</span>
+<button class="text-label-sm font-label-sm hover:text-primary" title="Increase font size" type="button">A+</button>
+</div>
+<!-- Bilingual Toggle -->
+<button class="text-label-sm font-label-sm text-primary hover:underline font-bold" type="button">
+          हिंदी / English
+        </button>
+</div>
+</div>
+</header>
+<!-- APEX BRANDING & IDENTITY MASTHEAD -->
+<div class="w-full bg-surface-container-lowest border-b border-outline-variant py- space-sm">
+<div class="max-w-7xl mx-auto px-margin-desktop py-space-sm flex flex-col md:flex-row items-center justify-between gap-space-md">
+<!-- Official Seals & Brand -->
+<div class="flex items-center space-x-space-md">
+<div class="w-12 h-14 bg-surface-container-low border border-outline-variant rounded flex items-center justify-center p-1 shadow-sm shrink-0">
+<img alt="State Emblem of India Lion Capital of Ashoka" class="w-full h-full object-contain" data-alt="National Emblem of India featuring the Lion Capital of Ashoka sculpted in stone with three lions visible above the Ashoka Chakra, official statutory high contrast clean administrative vector style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB1kMC4YKYsxe4MuHs3wt6cz_4LC9U1fg9NY2l_BbtiN6Tq7pVsi9W2Sx-xTSIJfHjKFroi5WsCxshdbAOXNSD3svcGHmh-f4MnduZtvHGzze-VcIcVA87VM2SUDBfz_o9qbj_sjONqa7h5QW3OfchB2KTXZWAuxw9MvEQNRcUlxc-nMWfPu1Ar9vCEtiAJV-ovCmSCEQ-SwqV-25MH7pGNvjBeFI_XjvkaqPZLXT7ChJE7UvfcUGPkZbMb3stzb77x1-AFyy0nnFvA"/>
+</div>
+<div>
+<div class="text-headline-sm font-headline-sm font-bold text-primary tracking-tight">
+            DAHD | National Animal Disease Referral Network
+          </div>
+<p class="text-body-sm font-body-sm text-on-surface-variant">
+            NVDL-NET: Apex Diagnostic Surveillance, Biosafety &amp; Chain-of-Custody Portal
+          </p>
+</div>
+</div>
+<!-- Compliance & Veterinary Officer Profile -->
+<div class="flex items-center space-x-space-md shrink-0">
+<div class="hidden xl:flex flex-col items-end text-right border-r border-outline-variant pr-space-md">
+<span class="inline-flex items-center text-label-sm font-label-sm text-primary">
+<span class="material-symbols-outlined text-[16px] mr-1 text-primary">verified_user</span>
+            NABL ISO/IEC 17025 Compliant
+          </span>
+<span class="text-body-sm font-body-sm text-on-surface-variant text-[11px]">GIGW 3.0 &amp; STQC Certified Node</span>
+</div>
+<!-- Logged-in Officer Card -->
+<div class="flex items-center bg-surface-container-low border border-outline-variant rounded-lg p-1.5 pr-3 space-x-2.5">
+<div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center text-label-md font-label-md font-bold shadow-sm">
+            RK
+          </div>
+<div class="flex flex-col text-left">
+<div class="flex items-center space-x-1">
+<span class="text-label-md font-label-md text-on-surface font-bold">Dr. Rajesh Kulkarni</span>
+<span class="bg-primary-fixed text-on-primary-fixed text-[10px] px-1 rounded font-bold">VO-I</span>
+</div>
+<span class="text-body-sm font-body-sm text-on-surface-variant text-[11px] leading-tight">Reg: MSVC-10492 | Poly-Clinic Pune</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- PRIMARY NAVIGATION DOCKED BAR (Shared TopNavBar Component) -->
+<nav class="sticky top-0 z-40 bg-surface dark:bg-inverse-surface border-b border-outline-variant dark:border-outline shadow-sm">
+<div class="flex justify-between items-center w-full px-margin-desktop max-w-7xl mx-auto py-2">
+<!-- Main Navigation Links: Directory is ACTIVE -->
+<div class="flex items-center space-x-space-lg overflow-x-auto">
+<a class="border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary font-label-md text-label-md pb-1 flex items-center space-x-1" href="#directory">
+<span class="material-symbols-outlined text-[18px]">account_tree</span>
+<span>Directory</span>
+</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-label-md text-label-md hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150 flex items-center space-x-1" href="#emanifest">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+<span>E-Manifest</span>
+</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-label-md text-label-md hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150 flex items-center space-x-1" href="#accreditations">
+<span class="material-symbols-outlined text-[18px]">workspace_premium</span>
+<span>Accreditations</span>
+</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-label-md text-label-md hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150 flex items-center space-x-1" href="#sops">
+<span class="material-symbols-outlined text-[18px]">biotech</span>
+<span>Bio-Safety SOPs</span>
+</a>
+<a class="text-on-surface-variant dark:text-outline-variant font-label-md text-label-md hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150 flex items-center space-x-1" href="#emergency">
+<span class="material-symbols-outlined text-[18px] text-tertiary">emergency</span>
+<span class="text-tertiary font-bold">Emergency 1962</span>
+</a>
+</div>
+<!-- Trailing Action Icons & Quick Search -->
+<div class="flex items-center space-x-space-sm shrink-0">
+<div class="hidden lg:flex items-center relative">
+<input class="h-9 w-64 bg-surface-container-lowest border border-outline-variant rounded px-3 py-1 pr-8 text-body-sm font-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Search lab, test code, vector..." type="text"/>
+<span class="material-symbols-outlined absolute right-2 text-outline text-[18px]">search</span>
+</div>
+<button class="p-2 rounded hover:bg-surface-container text-on-surface-variant relative" title="Notifications" type="button">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full ring-2 ring-surface"></span>
+</button>
+<button class="p-2 rounded hover:bg-surface-container text-on-surface-variant" title="Help" type="button">
+<span class="material-symbols-outlined">help</span>
+</button>
+<button class="p-2 rounded hover:bg-surface-container text-on-surface-variant" title="Contrast Adjustment" type="button">
+<span class="material-symbols-outlined">contrast</span>
+</button>
+<a class="ml-2 inline-flex items-center space-x-1 bg-primary text-on-primary px-3 py-1.5 rounded font-label-md text-label-md hover:bg-primary-container active:scale-[0.99] transition-all" href="#login">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+<span>Officer Login</span>
+</a>
+</div>
+</div>
+</nav>
+<!-- SUB-BANNER: STATUTORY BREADCRUMB & LIVE ALERT MARQUEE -->
+<section class="bg-surface-container-low border-b border-outline-variant py-2">
+<div class="max-w-7xl mx-auto px-margin-desktop flex flex-col md:flex-row md:items-center justify-between gap-2">
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="flex items-center space-x-2 text-label-sm font-label-sm text-on-surface-variant">
+<a class="hover:text-primary flex items-center" href="#"><span class="material-symbols-outlined text-[16px] mr-0.5">home</span>Home</a>
+<span class="text-outline-variant">/</span>
+<a class="hover:text-primary" href="#">Statutory Diagnostics</a>
+<span class="text-outline-variant">/</span>
+<span class="text-primary font-bold">Accredited Laboratory Network Directory</span>
+</nav>
+<!-- Live Surveillance Status Pill -->
+<div class="flex items-center space-x-2 bg-surface-container-lowest border border-outline-variant px-3 py-1 rounded shadow-xs">
+<span class="flex h-2 w-2 relative">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+</span>
+<p class="text-label-sm font-label-sm text-on-surface">
+<strong>Grid Status:</strong> National Cold Chain Grid Active: 100% Core Referral Nodes Online 
+          <span class="mx-1 text-outline-variant">|</span>
+<span class="text-tertiary font-bold inline-flex items-center">
+<span class="material-symbols-outlined text-[15px] mr-0.5">warning</span>
+            ICAR-NIVEDI Vector Warning: Active
+          </span>
+</p>
+</div>
+</div>
+</section>
+<!-- MAIN CANVAS -->
+<main class="flex-grow w-full max-w-7xl mx-auto px-margin-desktop py-space-lg">
+<!-- TOP KPI & CAPACITY BAR -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md mb-space-lg">
+<!-- Metric 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md border-t-4 border-t-primary shadow-xs">
+<div class="flex items-center justify-between mb-1">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Accredited Network</span>
+<span class="material-symbols-outlined text-primary text-[22px]">domain</span>
+</div>
+<div class="text-headline-lg font-headline-lg text-on-surface font-bold">84 Labs</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Central (5), Regional RDDLs (5), State DILs (74)</p>
+</div>
+<!-- Metric 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md border-t-4 border-t-secondary shadow-xs">
+<div class="flex items-center justify-between mb-1">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Standard Compliance</span>
+<span class="material-symbols-outlined text-secondary text-[22px]">verified</span>
+</div>
+<div class="text-headline-lg font-headline-lg text-on-surface font-bold">100% NABL</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">ISO/IEC 17025 Accredited Referral Nodes</p>
+</div>
+<!-- Metric 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md border-t-4 border-t-tertiary shadow-xs">
+<div class="flex items-center justify-between mb-1">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Diagnostic Velocity</span>
+<span class="material-symbols-outlined text-tertiary text-[22px]">timer</span>
+</div>
+<div class="text-headline-lg font-headline-lg text-on-surface font-bold">24-48 Hrs</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Avg RT-PCR SLA (Under FMD/PPR Outbreak SOP)</p>
+</div>
+<!-- Metric 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md border-t-4 border-t-primary-container shadow-xs">
+<div class="flex items-center justify-between mb-1">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider">Chain-of-Custody</span>
+<span class="material-symbols-outlined text-primary-container text-[22px]">ac_unit</span>
+</div>
+<div class="text-headline-lg font-headline-lg text-on-surface font-bold">1,428 Samples</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-1">Active Cold Chain In-Transit Shipments</p>
+</div>
+</div>
+<!-- COMMAND & SEARCH FILTER MATRIX -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md shadow-xs mb-space-lg">
+<div class="flex flex-col space-y-space-md">
+<!-- Main Search Bar -->
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-3.5 top-3.5 text-primary text-[22px]">search</span>
+<input class="w-full pl-11 pr-32 py-3 bg-surface-container-lowest border-2 border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 rounded text-body-md font-body-md text-on-surface shadow-inner" placeholder="Search by Lab Name, City, Pincode, Test Protocol (e.g. 'FMD 3ABC ELISA', 'CSF RT-PCR', 'Anthrax Spore Staining'), or Lab Node Code..." type="text" value="Maharashtra, Brucellosis, FMD 3ABC ELISA"/>
+<button class="absolute right-2 top-2 bg-primary hover:bg-primary-container text-on-primary px-4 py-1.5 rounded font-label-md text-label-md flex items-center space-x-1 active:scale-[0.99] transition-transform" type="button">
+<span>Query Directory</span>
+</button>
+</div>
+<!-- Filter Selectors Row -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-space-sm pt-space-xs border-t border-outline-variant">
+<!-- State Select -->
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface-variant mb-1">State / UT Jurisdiction</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-1.5 text-body-sm font-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+<option selected="">All States / Multi-State Jurisdictions</option>
+<option>Maharashtra</option>
+<option>Karnataka</option>
+<option>Uttar Pradesh</option>
+<option>Gujarat</option>
+<option>Tamil Nadu</option>
+</select>
+</div>
+<!-- District Select -->
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface-variant mb-1">District / Field Zone</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-1.5 text-body-sm font-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+<option selected="">All Districts</option>
+<option>Pune Division (MH)</option>
+<option>Bengaluru Urban (KA)</option>
+<option>Bareilly (UP)</option>
+<option>Nagpur Division (MH)</option>
+</select>
+</div>
+<!-- Referral Tier -->
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface-variant mb-1">Referral Hierarchy Level</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-1.5 text-body-sm font-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+<option selected="">All Accreditations &amp; Tiers</option>
+<option>Apex Central Reference Hub (ICAR/IVRI)</option>
+<option>Regional Disease Diagnostic Lab (RDDL)</option>
+<option>State Disease Investigation Section (DIS/DIL)</option>
+<option>WOAH/OIE International Reference Lab</option>
+</select>
+</div>
+<!-- Bio-containment Rating -->
+<div>
+<label class="block text-label-sm font-label-sm text-on-surface-variant mb-1">Containment &amp; Bio-Safety Level</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded px-2.5 py-1.5 text-body-sm font-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+<option selected="">BSL-2 / BSL-2+ / BSL-3</option>
+<option>BSL-3 High Containment Only</option>
+<option>BSL-2+ Enhanced Diagnostic</option>
+<option>24/7 Outbreak Receiving Station</option>
+</select>
+</div>
+</div>
+<!-- Capability Tags & Active Filters Bar -->
+<div class="flex flex-wrap items-center gap-2 pt-space-xs">
+<span class="text-label-sm font-label-sm text-on-surface-variant mr-1">Capability Filters:</span>
+<span class="inline-flex items-center bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm border border-primary-fixed-dim">
+            Multiplex RT-PCR
+            <span class="material-symbols-outlined text-[14px] ml-1 cursor-pointer">close</span>
+</span>
+<span class="inline-flex items-center bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm border border-primary-fixed-dim">
+            3ABC NSP ELISA
+            <span class="material-symbols-outlined text-[14px] ml-1 cursor-pointer">close</span>
+</span>
+<span class="inline-flex items-center bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-label-sm font-label-sm border border-outline-variant hover:border-primary cursor-pointer">
+            + Serotyping (FMD O/A/Asia-1)
+          </span>
+<span class="inline-flex items-center bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-label-sm font-label-sm border border-outline-variant hover:border-primary cursor-pointer">
+            + Histopathology &amp; Biopsy
+          </span>
+<span class="inline-flex items-center bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-label-sm font-label-sm border border-outline-variant hover:border-primary cursor-pointer">
+            + DIVA Diagnostics
+          </span>
+<span class="inline-flex items-center bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-label-sm font-label-sm border border-outline-variant hover:border-primary cursor-pointer">
+            + Rabies DFA / FAT
+          </span>
+<span class="inline-flex items-center bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm border border-tertiary-container/20">
+<span class="material-symbols-outlined text-[14px] mr-1">bolt</span>
+            24/7 Outbreak Acceptance Active
+          </span>
+<button class="ml-auto text-label-sm font-label-sm text-secondary hover:underline" type="button">Reset All Filters</button>
+</div>
+</div>
+</section>
+<!-- CONTENT GRID: DIRECTORY CARDS (8 COLS) + STATUTORY PROTOCOL SIDEBAR (4 COLS) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- DIRECTORY CARDS FEED (8 COLS) -->
+<div class="lg:col-span-8 flex flex-col space-y-space-lg">
+<!-- CARD 1: DIS / DIL PUNE -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-xs hover:border-outline transition-colors">
+<div class="h-1.5 bg-primary w-full"></div>
+<div class="p-space-md">
+<!-- Header Row -->
+<div class="flex flex-wrap items-start justify-between gap-2 border-b border-outline-variant pb-space-sm mb-space-sm">
+<div>
+<div class="flex items-center space-x-2">
+<span class="bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-label-sm font-label-sm border border-outline-variant">Node: MH-DIL-PUN-01</span>
+<span class="bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm font-bold border border-primary-fixed-dim">BSL-2+ Enhanced</span>
+<span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm">Cert #TC-8219</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-primary font-bold mt-1">
+                  Disease Investigation Section (DIS / DIL) - Pune
+                </h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">
+                  State Animal Disease Surveillance Referral Laboratory, Department of Animal Husbandry, Govt of Maharashtra
+                </p>
+</div>
+<div class="text-right">
+<span class="inline-flex items-center px-2.5 py-1 rounded text-label-sm font-label-sm bg-primary-fixed text-on-primary-fixed font-bold">
+<span class="material-symbols-outlined text-[16px] mr-1">check_circle</span>
+                  Outbreak Intake Ready
+                </span>
+<span class="block text-body-sm font-body-sm text-on-surface-variant text-[11px] mt-0.5">Cold Drop Bay: Active</span>
+</div>
+</div>
+<!-- Meta Information Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm text-body-sm font-body-sm text-on-surface mb-space-sm bg-surface-container-low p-space-sm rounded">
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Jurisdiction &amp; Coverage:</span>
+                Western Maharashtra (Pune, Satara, Solapur, Ahmednagar Districts)
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Testing Turnaround &amp; SLA:</span>
+                24-36 hrs (Emergency FMD), 72 hrs (Routine Serology)
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Nodal Diagnostic Lead:</span>
+                Dr. M. S. Patil, Joint Director (Microbiology) | 020-2565XXXX
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Statutory Despatch ID:</span>
+                dil-pune.ahd@maharashtra.gov.in (Official Govt Server)
+              </div>
+</div>
+<!-- Capabilities Section -->
+<div class="mb-space-sm">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider block mb-1">Key Validated Assays:</span>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">FMD Antigen &amp; Serotyping (O, A, Asia-1)</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">CSF ELISA (Classical Swine Fever)</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Brucella RBPT &amp; Milk Ring Test (MRT)</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Anthrax Spore Staining</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Bacterial Culture &amp; AST</span>
+</div>
+</div>
+<!-- Cold Chain & Packaging Instruction Warning -->
+<div class="bg-surface-container p-2.5 rounded border-l-4 border-l-secondary text-body-sm font-body-sm mb-space-md">
+<span class="font-bold text-label-sm text-secondary block">Sample Packaging Protocol:</span>
+              50% Glycerol Saline Buffer for vesicular epithelium; EDTA tubes on frozen gel packs (+2°C to +4°C). Do NOT freeze whole blood. Mandatory Form IV enclosure with dispatch manifest.
+            </div>
+<!-- Actions Row -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs border-t border-outline-variant">
+<div class="flex items-center space-x-2">
+<button class="bg-primary hover:bg-primary-container text-on-primary px-4 py-2 rounded font-label-md text-label-md flex items-center space-x-1.5 active:scale-[0.99] transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">add_box</span>
+<span>+ Generate Sample Dispatch Manifest / Chain-of-Custody Form</span>
+</button>
+<button class="bg-surface-container-lowest border border-outline hover:bg-surface-container text-on-surface px-3 py-2 rounded font-label-md text-label-md flex items-center space-x-1" type="button">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>Download Lab SOP Manual (PDF)</span>
+</button>
+</div>
+<span class="text-label-sm font-label-sm text-outline">Latency: Realtime Barcode Sync</span>
+</div>
+</div>
+</article>
+<!-- CARD 2: ICAR-NIVEDI BENGALURU -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-xs hover:border-outline transition-colors">
+<div class="h-1.5 bg-secondary w-full"></div>
+<div class="p-space-md">
+<!-- Header Row -->
+<div class="flex flex-wrap items-start justify-between gap-2 border-b border-outline-variant pb-space-sm mb-space-sm">
+<div>
+<div class="flex items-center space-x-2">
+<span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm font-bold">ICAR Apex Autonomous Institute</span>
+<span class="bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-label-sm font-label-sm border border-outline-variant">Node: ICAR-NIVEDI-BLR-04</span>
+<span class="bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm">WOAH Recognized</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-secondary font-bold mt-1">
+                  ICAR-National Institute of Veterinary Epidemiology and Disease Informatics (NIVEDI)
+                </h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">
+                  National Epizootic Forewarning Hub (NADRES v2 Core), Bengaluru, Karnataka
+                </p>
+</div>
+<div class="text-right">
+<span class="inline-flex items-center px-2.5 py-1 rounded text-label-sm font-label-sm bg-secondary-fixed text-on-secondary-fixed font-bold">
+<span class="material-symbols-outlined text-[16px] mr-1">hub</span>
+                  National Spatial Node
+                </span>
+<span class="block text-body-sm font-body-sm text-on-surface-variant text-[11px] mt-0.5">Vector Grid Synced</span>
+</div>
+</div>
+<!-- Meta Information Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm text-body-sm font-body-sm text-on-surface mb-space-sm bg-surface-container-low p-space-sm rounded">
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Jurisdiction &amp; Coverage:</span>
+                Pan-India Disease Forewarning &amp; Spatial Risk Intelligence
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Testing Turnaround &amp; SLA:</span>
+                48-72 hrs (Genomic confirmation &amp; NADRES vector correlation)
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Nodal Epidemiologist:</span>
+                Dr. K. P. Suresh, Principal Scientist (Informatics) | 080-2309XXXX
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Official Desk Email:</span>
+                director.nivedi@icar.gov.in (National Surveillance Grid)
+              </div>
+</div>
+<!-- Capabilities Section -->
+<div class="mb-space-sm">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider block mb-1">Advanced Diagnostic Capabilities:</span>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Epizootic GIS Spatial Modelling</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Brucellosis Indirect ELISA &amp; s-LPS</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Blue Tongue c-ELISA</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">DIVA Verification Diagnostics</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Molecular Serotype Phylogenetics</span>
+</div>
+</div>
+<!-- Packaging Warning -->
+<div class="bg-surface-container p-2.5 rounded border-l-4 border-l-secondary text-body-sm font-body-sm mb-space-md">
+<span class="font-bold text-label-sm text-secondary block">Sample Packaging Protocol:</span>
+              Triple-packaging system compliant with IATA 650 Biological Substances Category B. Serum separation prior to transit required; ship on dry ice (-20°C) or icepacks.
+            </div>
+<!-- Actions Row -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs border-t border-outline-variant">
+<div class="flex items-center space-x-2">
+<button class="bg-primary hover:bg-primary-container text-on-primary px-4 py-2 rounded font-label-md text-label-md flex items-center space-x-1.5 active:scale-[0.99] transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">add_box</span>
+<span>+ Generate Sample Dispatch Manifest / Chain-of-Custody Form</span>
+</button>
+<button class="bg-surface-container-lowest border border-outline hover:bg-surface-container text-on-surface px-3 py-2 rounded font-label-md text-label-md flex items-center space-x-1" type="button">
+<span class="material-symbols-outlined text-[18px]">monitoring</span>
+<span>View Bio-surveillance Queue</span>
+</button>
+</div>
+<span class="text-label-sm font-label-sm text-outline">Direct Dispatch Channel</span>
+</div>
+</div>
+</article>
+<!-- CARD 3: ICAR-IVRI BAREILLY -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-xs hover:border-outline transition-colors">
+<div class="h-1.5 bg-tertiary w-full"></div>
+<div class="p-space-md">
+<!-- Header Row -->
+<div class="flex flex-wrap items-start justify-between gap-2 border-b border-outline-variant pb-space-sm mb-space-sm">
+<div>
+<div class="flex items-center space-x-2">
+<span class="bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm font-bold">Apex National Reference Laboratory</span>
+<span class="bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-label-sm font-label-sm border border-outline-variant">Node: ICAR-IVRI-IZN-01</span>
+<span class="bg-error-container text-on-error-container px-2 py-0.5 rounded text-label-sm font-label-sm font-bold">BSL-3 Containment</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-primary font-bold mt-1">
+                  ICAR-Indian Veterinary Research Institute (IVRI)
+                </h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">
+                  Central Reference Referral Hub under Prevention and Control of Infectious Diseases in Animals Act 2009, Izatnagar, Bareilly, UP
+                </p>
+</div>
+<div class="text-right">
+<span class="inline-flex items-center px-2.5 py-1 rounded text-label-sm font-label-sm bg-error-container text-on-error-container font-bold">
+<span class="material-symbols-outlined text-[16px] mr-1">security</span>
+                  Statutory Apex Hub
+                </span>
+<span class="block text-body-sm font-body-sm text-on-surface-variant text-[11px] mt-0.5">Cryo Intake Bay 24x7</span>
+</div>
+</div>
+<!-- Meta Information Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm text-body-sm font-body-sm text-on-surface mb-space-sm bg-surface-container-low p-space-sm rounded">
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Jurisdiction &amp; Authority:</span>
+                Pan-India Confirmatory Diagnosis &amp; Statutory Final Adjudication
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Turnaround SLA:</span>
+                24 hrs (Notifiable Pathogen Alerts), 48 hrs (Full Genome Sequencing)
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">National Reference Officer:</span>
+                Dr. Triveni Dutt, Director &amp; Head Reference Authority | 0581-230XXXX
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Apex Desk Email:</span>
+                referral-lab@ivri.res.in (Secured Statutory Gateway)
+              </div>
+</div>
+<!-- Capabilities Section -->
+<div class="mb-space-sm">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider block mb-1">Confirmatory Statutory Test Protocols:</span>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Confirmatory Multiplex RT-PCR</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Full Genome Sequencing</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">FMD Clonal Profiling</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">PPR Neutralization Assays</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Rabies Fluorescent Antibody Test (FAT)</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Bio-defense Pathogen Screening</span>
+</div>
+</div>
+<!-- Packaging Warning -->
+<div class="bg-surface-container p-2.5 rounded border-l-4 border-l-tertiary text-body-sm font-body-sm mb-space-md">
+<span class="font-bold text-label-sm text-tertiary block">Sample Packaging Protocol:</span>
+              Strict UN 3373 Category B compliance, triple-seal biohazard container, cryogenic (-70°C) or liquid nitrogen shipper for viral isolates. Mandatory digital manifest barcode sticker on outer shipper.
+            </div>
+<!-- Actions Row -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs border-t border-outline-variant">
+<div class="flex items-center space-x-2">
+<button class="bg-primary hover:bg-primary-container text-on-primary px-4 py-2 rounded font-label-md text-label-md flex items-center space-x-1.5 active:scale-[0.99] transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">add_box</span>
+<span>+ Generate Sample Dispatch Manifest / Chain-of-Custody Form</span>
+</button>
+<button class="bg-surface-container-lowest border border-outline hover:bg-surface-container text-on-surface px-3 py-2 rounded font-label-md text-label-md flex items-center space-x-1" type="button">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+<span>Statutory Verification Dossier</span>
+</button>
+</div>
+<span class="text-label-sm font-label-sm text-outline">Priority Apex Queue</span>
+</div>
+</div>
+</article>
+<!-- CARD 4: CADRAD IVRI BAREILLY -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-xs hover:border-outline transition-colors">
+<div class="h-1.5 bg-primary-container w-full"></div>
+<div class="p-space-md">
+<!-- Header Row -->
+<div class="flex flex-wrap items-start justify-between gap-2 border-b border-outline-variant pb-space-sm mb-space-sm">
+<div>
+<div class="flex items-center space-x-2">
+<span class="bg-surface-container text-on-surface-variant px-2 py-0.5 rounded text-label-sm font-label-sm border border-outline-variant">Node: CADRAD-IVRI-BLY-02</span>
+<span class="bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm font-bold">National Diagnostic Referral Centre</span>
+<span class="bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded text-label-sm font-label-sm">ISO/IEC 17025</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-primary font-bold mt-1">
+                  CADRAD (Centre for Animal Disease Research and Diagnosis)
+                </h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">
+                  Specialized Disease Diagnostic Division, ICAR-IVRI, Bareilly, Uttar Pradesh
+                </p>
+</div>
+<div class="text-right">
+<span class="inline-flex items-center px-2.5 py-1 rounded text-label-sm font-label-sm bg-primary-fixed text-on-primary-fixed font-bold">
+<span class="material-symbols-outlined text-[16px] mr-1">microbiology</span>
+                  Necropsy &amp; Biopsy Active
+                </span>
+<span class="block text-body-sm font-body-sm text-on-surface-variant text-[11px] mt-0.5">Formalin Acceptance Bay</span>
+</div>
+</div>
+<!-- Meta Information Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm text-body-sm font-body-sm text-on-surface mb-space-sm bg-surface-container-low p-space-sm rounded">
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Primary Field Focus:</span>
+                Pathology, Toxicology, Morbidity Investigation &amp; Necropsy Audits
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Turnaround Time:</span>
+                48 hrs (Histopath Sectioning), 24 hrs (Toxicology Screening)
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Nodal Division Head:</span>
+                Head of Division, CADRAD | Direct: 0581-230XXXX
+              </div>
+<div>
+<span class="font-bold text-label-sm block text-on-surface-variant">Official Registry:</span>
+                cadrad.ivri@nic.in (Govt Portal Gateway)
+              </div>
+</div>
+<!-- Capabilities Section -->
+<div class="mb-space-sm">
+<span class="text-label-sm font-label-sm text-on-surface-variant uppercase tracking-wider block mb-1">Core Pathology Capabilities:</span>
+<div class="flex flex-wrap gap-1.5">
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Comprehensive Histopathology &amp; IHC</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Toxicological Screenings (Heavy Metals/Pesticides)</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Mycoplasma Culturing</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Avian Influenza / ND Differentiation</span>
+<span class="px-2 py-0.5 bg-surface-container rounded text-label-sm font-label-sm border border-outline-variant">Necropsy Biopsy Evaluation</span>
+</div>
+</div>
+<!-- Packaging Warning -->
+<div class="bg-surface-container p-2.5 rounded border-l-4 border-l-secondary text-body-sm font-body-sm mb-space-md">
+<span class="font-bold text-label-sm text-secondary block">Sample Packaging Protocol:</span>
+              Leakproof polypropylene containers with 10:1 formalin-to-tissue volume ratio for histopathology. Double bag with absorbent padding. Toxicological viscera on saturated brine or cold packs (+4°C).
+            </div>
+<!-- Actions Row -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs border-t border-outline-variant">
+<div class="flex items-center space-x-2">
+<button class="bg-primary hover:bg-primary-container text-on-primary px-4 py-2 rounded font-label-md text-label-md flex items-center space-x-1.5 active:scale-[0.99] transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">add_box</span>
+<span>+ Generate Sample Dispatch Manifest / Chain-of-Custody Form</span>
+</button>
+<button class="bg-surface-container-lowest border border-outline hover:bg-surface-container text-on-surface px-3 py-2 rounded font-label-md text-label-md flex items-center space-x-1" type="button">
+<span class="material-symbols-outlined text-[18px]">support_agent</span>
+<span>Consult Pathologist On-Call</span>
+</button>
+</div>
+<span class="text-label-sm font-label-sm text-outline">NIC Linked Manifest</span>
+</div>
+</div>
+</article>
+</div>
+<!-- INTERACTIVE STATUTORY PROTOCOL SIDEBAR (4 COLS) -->
+<aside class="lg:col-span-4 flex flex-col space-y-space-lg">
+<!-- PROTOCOL CARD: SOP-DIAG-04 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md shadow-xs">
+<div class="flex items-center space-x-2 text-primary border-b border-outline-variant pb-2 mb-3">
+<span class="material-symbols-outlined text-[24px]">thermostat</span>
+<h3 class="text-headline-sm font-headline-sm font-bold text-on-surface">
+              Cold Chain SOP-DIAG-04
+            </h3>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mb-3">
+            Statutory packaging &amp; thermal stabilization requirements under DAHD Bio-surveillance Regulations (2024-25).
+          </p>
+<!-- Packaging Layers Illustration -->
+<div class="space-y-2 mb-space-md">
+<div class="flex items-start p-2 rounded bg-surface-container-low border border-outline-variant">
+<div class="w-6 h-6 rounded bg-primary text-on-primary flex items-center justify-center font-bold text-label-sm shrink-0 mr-2">1</div>
+<div>
+<span class="text-label-sm font-label-sm text-on-surface font-bold">Primary Receptacle</span>
+<p class="text-body-sm font-body-sm text-on-surface-variant text-[12px]">Watertight, leakproof cryovial / polypropylene container wrapped in absorbent cotton.</p>
+</div>
+</div>
+<div class="flex items-start p-2 rounded bg-surface-container-low border border-outline-variant">
+<div class="w-6 h-6 rounded bg-secondary text-on-secondary flex items-center justify-center font-bold text-label-sm shrink-0 mr-2">2</div>
+<div>
+<span class="text-label-sm font-label-sm text-on-surface font-bold">Secondary Packaging (UN 3373)</span>
+<p class="text-body-sm font-body-sm text-on-surface-variant text-[12px]">Biohazard-stamped zip container enclosed with adequate absorbent material for full liquid volume.</p>
+</div>
+</div>
+<div class="flex items-start p-2 rounded bg-surface-container-low border border-outline-variant">
+<div class="w-6 h-6 rounded bg-tertiary text-on-tertiary flex items-center justify-center font-bold text-label-sm shrink-0 mr-2">3</div>
+<div>
+<span class="text-label-sm font-label-sm text-on-surface font-bold">Outer Thermal Shipper</span>
+<p class="text-body-sm font-body-sm text-on-surface-variant text-[12px]">Rigid insulated container with conditioned refrigerant gel packs (+2°C to +4°C) or dry ice (-70°C).</p>
+</div>
+</div>
+</div>
+<!-- Manifest QR Sticker Visual Notice -->
+<div class="border border-dashed border-outline rounded p-3 bg-surface-container text-center mb-space-sm">
+<span class="material-symbols-outlined text-primary text-[28px]">qr_code_scanner</span>
+<div class="text-label-md font-label-md text-on-surface mt-1">Automated Chain-of-Custody</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant text-[12px]">Every dispatched parcel must feature the system-generated QR Manifest label visible on the outer box face.</p>
+</div>
+<a class="block w-full text-center bg-surface-container-lowest border border-primary text-primary hover:bg-surface-container px-3 py-2 rounded text-label-md font-label-md font-bold transition-colors" href="#sop-download">
+            Download Packaging Protocol Poster (PDF)
+          </a>
+</div>
+<!-- RECENT MANIFEST DISPATCH ACTIVITY (LIVE FEED) -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md shadow-xs">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2 mb-3">
+<div class="flex items-center space-x-1.5 text-on-surface font-bold">
+<span class="material-symbols-outlined text-primary text-[20px]">local_shipping</span>
+<h3 class="text-headline-sm font-headline-sm">Live Dispatch Feed</h3>
+</div>
+<span class="text-label-sm font-label-sm text-primary bg-primary-fixed px-2 py-0.5 rounded font-bold animate-pulse">Live</span>
+</div>
+<!-- Feed Items -->
+<div class="divide-y divide-outline-variant">
+<!-- Feed Item 1 -->
+<div class="py-2.5">
+<div class="flex items-center justify-between">
+<span class="text-label-sm font-label-sm font-bold text-primary">#SMP-2026-8F92-DIL</span>
+<span class="text-[11px] text-on-surface-variant">14 mins ago</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface font-bold mt-0.5">Vesicular Epithelium (Suspected FMD)</p>
+<div class="text-body-sm font-body-sm text-on-surface-variant text-[12px]">
+                Origin: Polyclinic Baramati → Dest: DIS Pune
+              </div>
+<div class="flex items-center space-x-2 mt-1">
+<span class="bg-surface-container px-1.5 py-0.5 rounded text-[11px] font-bold text-on-surface">Cold Chain: +3.2°C</span>
+<span class="text-primary font-bold text-[11px]">In-Transit</span>
+</div>
+</div>
+<!-- Feed Item 2 -->
+<div class="py-2.5">
+<div class="flex items-center justify-between">
+<span class="text-label-sm font-label-sm font-bold text-secondary">#SMP-2026-9041-NIV</span>
+<span class="text-[11px] text-on-surface-variant">42 mins ago</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface font-bold mt-0.5">Bovine Serum Aliquots (Brucella Screen)</p>
+<div class="text-body-sm font-body-sm text-on-surface-variant text-[12px]">
+                Origin: Mandya DHO → Dest: ICAR-NIVEDI BLR
+              </div>
+<div class="flex items-center space-x-2 mt-1">
+<span class="bg-surface-container px-1.5 py-0.5 rounded text-[11px] font-bold text-on-surface">Cold Chain: -18.5°C</span>
+<span class="text-secondary font-bold text-[11px]">Courier Pickup</span>
+</div>
+</div>
+<!-- Feed Item 3 -->
+<div class="py-2.5">
+<div class="flex items-center justify-between">
+<span class="text-label-sm font-label-sm font-bold text-tertiary">#SMP-2026-7A11-IVR</span>
+<span class="text-[11px] text-on-surface-variant">1 hr 10 mins ago</span>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface font-bold mt-0.5">Avian Spleen &amp; Tracheal Swabs</p>
+<div class="text-body-sm font-body-sm text-on-surface-variant text-[12px]">
+                Origin: Moradabad → Dest: CADRAD-IVRI Bareilly
+              </div>
+<div class="flex items-center space-x-2 mt-1">
+<span class="bg-primary-fixed text-on-primary-fixed px-1.5 py-0.5 rounded text-[11px] font-bold">Delivered &amp; Logged</span>
+<span class="text-outline text-[11px]">BSL-3 Bay</span>
+</div>
+</div>
+</div>
+<div class="mt-3 pt-2 border-t border-outline-variant text-center">
+<a class="text-label-sm font-label-sm text-primary hover:underline font-bold" href="#emanifest">
+              View All 1,428 In-Transit Shipments →
+            </a>
+</div>
+</div>
+<!-- EMERGENCY ESCALATION DESK -->
+<div class="bg-tertiary-fixed border border-tertiary-container/30 rounded-lg p-space-md text-on-tertiary-fixed">
+<div class="flex items-center space-x-2 mb-2">
+<span class="material-symbols-outlined text-tertiary text-[24px]">crisis_alert</span>
+<h4 class="text-label-lg font-label-lg font-bold">Emergency Outbreak Escalation</h4>
+</div>
+<p class="text-body-sm font-body-sm text-[13px] leading-snug mb-3">
+            For unclassified mortality clusters exceeding 5 bovines/equines within 48 hours, immediately trigger statutory alert to the National Epidemiological Response Cell.
+          </p>
+<div class="bg-surface-container-lowest text-on-surface p-2.5 rounded border border-outline-variant mb-3 flex items-center justify-between">
+<div>
+<span class="text-[11px] text-outline block uppercase font-bold">24x7 War Room Direct</span>
+<span class="text-label-md font-label-md font-bold text-error">011-2338-XXXX</span>
+</div>
+<a class="bg-error hover:bg-error/90 text-on-error px-3 py-1 rounded text-label-sm font-label-sm font-bold" href="tel:1962">
+              Dial 1962
+            </a>
+</div>
+</div>
+</aside>
+</div>
+</main>
+<!-- SHARED FOOTER COMPONENT (Strict JSON Fidelity) -->
+<footer class="bg-surface-container-low dark:bg-surface-container-highest border-t border-outline-variant dark:border-outline mt-space-xl">
+<div class="flex flex-col md:flex-row justify-between items-center w-full px-margin-desktop py-space-md max-w-7xl mx-auto gap-4">
+<div class="flex flex-col text-center md:text-left">
+<div class="text-headline-sm font-headline-sm font-bold text-primary dark:text-inverse-primary">
+          DAHD | National Animal Disease Referral Network
+        </div>
+<p class="text-on-surface-variant dark:text-outline-variant font-body-sm text-body-sm mt-1">
+          © 2024 Department of Animal Husbandry and Dairying (DAHD), Ministry of Fisheries, Animal Husbandry &amp; Dairying, Government of India. All Rights Reserved.
+        </p>
+</div>
+<!-- Links from JSON -->
+<div class="flex flex-wrap items-center justify-center md:justify-end gap-x-4 gap-y-2">
+<a class="text-on-surface-variant dark:text-outline-variant font-body-sm text-body-sm hover:underline hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#terms">Terms of Service</a>
+<span class="text-outline-variant">|</span>
+<a class="text-on-surface-variant dark:text-outline-variant font-body-sm text-body-sm hover:underline hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#hyperlink">Hyperlinking Policy</a>
+<span class="text-outline-variant">|</span>
+<a class="text-on-surface-variant dark:text-outline-variant font-body-sm text-body-sm hover:underline hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#privacy">Privacy Policy</a>
+<span class="text-outline-variant">|</span>
+<a class="text-on-surface-variant dark:text-outline-variant font-body-sm text-body-sm hover:underline hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#nabl">NABL ISO/IEC 17025 Compliance</a>
+<span class="text-outline-variant">|</span>
+<a class="text-primary dark:text-inverse-primary underline font-label-sm text-label-sm hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150 font-bold" href="#helpdesk">Helpdesk: 1962 (Toll Free)</a>
+</div>
+</div>
+<!-- NIC & VCI Statutory Technical Sub-Strip -->
+<div class="bg-surface-container border-t border-outline-variant py-2">
+<div class="max-w-7xl mx-auto px-margin-desktop text-center text-label-sm font-label-sm text-on-surface-variant flex flex-wrap justify-between items-center gap-2">
+<span>Designed &amp; Developed with National Informatics Centre (NIC) Technical Architecture</span>
+<span>Veterinary Council of India (VCI) Statutory Adjudication Standard | GIGW Compliant</span>
+</div>
+</div>
+</footer>
+</body></html>

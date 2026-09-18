@@ -496,7 +496,7 @@ export default function MapView() {
       )}
 
       {/* Floating Island: Top-Left Controls & Dynamic Sector Jumps */}
-      <div className="absolute top-4 left-4 z-[999] flex flex-col gap-2 max-w-md sm:max-w-2xl pointer-events-auto">
+      <div className="absolute top-4 left-4 z-[999] flex flex-col gap-2 max-w-[calc(100%-260px)] sm:max-w-md lg:max-w-lg pointer-events-auto">
         <div className="van-card p-3 shadow-xl space-y-2 border-emerald-500/30">
           <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-emerald-500/15 pb-2">
             <div className="flex items-center gap-2">
@@ -544,7 +544,7 @@ export default function MapView() {
               onClick={() => handleDistrictJump([20.5937, 78.9629], 5)}
               className="whitespace-nowrap px-3 py-1 rounded-lg border border-slate-200 dark:border-emerald-500/20 bg-white/80 dark:bg-[#061A14]/80 text-slate-700 dark:text-slate-200 text-[11px] font-bold hover:bg-emerald-500/10 transition shrink-0 cursor-pointer"
             >
-              🇮🇳 All India
+              🌐 All Regions
             </button>
 
             {/* Vet Assigned Sector (Primary Highlighted Beacon) */}

@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DAHD - National Animal Disease Surveillance &amp; Triage Portal (NADRES v4.2)</title>
+<!-- Google Fonts: Noto Sans & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#ffc8ae",
+            "on-primary-fixed": "#00210d",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed-variant": "#274774",
+            "surface-variant": "#d8e3fb",
+            "surface-container-high": "#dee8ff",
+            "on-secondary-container": "#365583",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#341100",
+            "secondary-fixed": "#d5e3ff",
+            "on-surface": "#111c2d",
+            "tertiary-fixed-dim": "#ffb692",
+            "surface": "#f9f9ff",
+            "tertiary": "#752f00",
+            "surface-bright": "#f9f9ff",
+            "on-primary": "#ffffff",
+            "secondary-container": "#accbff",
+            "on-tertiary-fixed-variant": "#793100",
+            "on-secondary-fixed": "#001b3c",
+            "on-surface-variant": "#3f4940",
+            "on-error-container": "#93000a",
+            "tertiary-container": "#9a4000",
+            "primary-fixed": "#a1f5b6",
+            "inverse-on-surface": "#ecf1ff",
+            "error-container": "#ffdad6",
+            "on-secondary": "#ffffff",
+            "inverse-primary": "#85d89c",
+            "background": "#f9f9ff",
+            "surface-dim": "#cfdaf2",
+            "surface-container": "#e7eeff",
+            "secondary": "#405f8e",
+            "surface-tint": "#136c3b",
+            "primary-fixed-dim": "#85d89c",
+            "on-primary-fixed-variant": "#005229",
+            "inverse-surface": "#263143",
+            "outline": "#6f7a70",
+            "error": "#ba1a1a",
+            "surface-container-highest": "#d8e3fb",
+            "secondary-fixed-dim": "#a9c8fc",
+            "primary-container": "#0d6938",
+            "on-background": "#111c2d",
+            "surface-container-low": "#f0f3ff",
+            "on-primary-container": "#92e6a8",
+            "primary": "#004f27",
+            "tertiary-fixed": "#ffdbcb",
+            "surface-container-lowest": "#ffffff",
+            "outline-variant": "#bfc9be"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter-desktop": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin-desktop": "2rem",
+            "margin-mobile": "1rem",
+            "gutter": "1rem",
+            "margin": "1rem",
+            "gutter-mobile": "0.75rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Noto Sans"],
+            "headline-xl-mobile": ["Noto Sans"],
+            "headline-xl": ["Noto Sans"],
+            "headline-lg": ["Noto Sans"],
+            "headline-md": ["Noto Sans"],
+            "body-md": ["Noto Sans"],
+            "body-lg": ["Noto Sans"],
+            "label-sm": ["Noto Sans"],
+            "label-md": ["Noto Sans"],
+            "body-sm": ["Noto Sans"],
+            "headline-lg-mobile": ["Noto Sans"],
+            "headline-sm": ["Noto Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["16px", {"lineHeight": "22px", "fontWeight": "600"}],
+            "headline-xl-mobile": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+            "headline-xl": ["36px", {"lineHeight": "44px", "fontWeight": "700"}],
+            "headline-lg": ["28px", {"lineHeight": "36px", "fontWeight": "700"}],
+            "headline-md": ["22px", {"lineHeight": "30px", "fontWeight": "600"}],
+            "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+            "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+            "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "700"}],
+            "label-md": ["14px", {"lineHeight": "20px", "fontWeight": "600"}],
+            "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+            "headline-lg-mobile": ["22px", {"lineHeight": "30px", "fontWeight": "700"}],
+            "headline-sm": ["18px", {"lineHeight": "26px", "fontWeight": "600"}]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .material-symbols-outlined.fill {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased selection:bg-primary selection:text-on-primary">
+<!-- 1. NATIONAL TRICOLOR TOP STRIPE -->
+<div aria-hidden="true" class="w-full flex h-1.5">
+<div class="w-1/3 bg-[#FF9933]"></div>
+<div class="w-1/3 bg-surface-container-lowest"></div>
+<div class="w-1/3 bg-primary-container"></div>
+</div>
+<!-- GOV HEADER MASTHEAD -->
+<header class="bg-surface-container-lowest border-b border-outline-variant">
+<!-- Top utility & national identity bar -->
+<div class="max-w-7xl mx-auto px-gutter-desktop py-2.5 flex flex-wrap items-center justify-between border-b border-outline-variant/60 gap-4">
+<div class="flex items-center gap-3">
+<!-- Lion Capital / Gov of India Emblem representation -->
+<div class="w-10 h-12 flex flex-col items-center justify-center bg-surface-container-low border border-outline-variant rounded p-1">
+<span class="material-symbols-outlined text-primary text-2xl">account_balance</span>
+<span class="text-[8px] font-label-sm leading-none text-on-surface-variant uppercase mt-0.5 tracking-tighter font-bold">GOI</span>
+</div>
+<div class="border-l border-outline-variant pl-3">
+<p class="font-label-sm text-label-sm font-bold text-on-surface tracking-tight">भारत सरकार | Government of India</p>
+<p class="text-[12px] leading-tight text-on-surface-variant font-body-sm">Department of Animal Husbandry and Dairying (DAHD)</p>
+<p class="text-[11px] leading-tight text-on-surface-variant/80">Ministry of Fisheries, Animal Husbandry &amp; Dairying</p>
+</div>
+</div>
+<!-- Right Utility Cluster & Regional Language Switcher -->
+<div class="flex items-center gap-4 text-on-surface-variant text-label-sm">
+<div class="hidden lg:flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1 rounded border border-outline-variant">
+<span class="text-xs font-bold text-on-surface">भाषा:</span>
+<button class="text-primary font-bold hover:underline">English</button>
+<span class="text-outline">|</span>
+<button class="hover:text-primary">मराठी</button>
+<span class="text-outline">|</span>
+<button class="hover:text-primary">हिन्दी</button>
+</div>
+<div class="flex items-center gap-1 bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">
+<button class="px-1 text-xs hover:bg-surface-variant rounded">A-</button>
+<button class="px-1 text-xs font-bold hover:bg-surface-variant rounded">A</button>
+<button class="px-1 text-xs hover:bg-surface-variant rounded">A+</button>
+</div>
+<div class="flex items-center gap-2 pl-2 border-l border-outline-variant">
+<span class="inline-flex items-center gap-1 text-[12px] bg-[#E8F5E9] text-primary-container px-2 py-0.5 rounded font-bold border border-[#A5D6A7]">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span> INAPH Connected
+          </span>
+<span class="material-symbols-outlined text-primary cursor-pointer" title="Statutory Audit Mode">verified_user</span>
+</div>
+</div>
+</div>
+<!-- Portal Title & Officer Identity Header -->
+<div class="max-w-7xl mx-auto px-gutter-desktop py-3 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-start gap-3">
+<div class="bg-primary-container text-on-primary p-2.5 rounded-lg flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-3xl">biotech</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="bg-secondary text-on-secondary text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">NADRES v4.2</span>
+<span class="text-xs text-on-surface-variant font-label-md">ICAR-NIVEDI Surveillance Node</span>
+</div>
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">
+            Bharat Pashudhan Clinical Decision Support &amp; Surveillance Portal
+          </h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Statutory Field Triage, Epizootic Tracking &amp; Ring Containment System
+          </p>
+</div>
+</div>
+<!-- Officer Profile Badge Card -->
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-2.5 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary/10 border border-primary flex items-center justify-center text-primary font-bold">
+<span class="material-symbols-outlined">badge</span>
+</div>
+<div class="text-left">
+<div class="flex items-center gap-2">
+<p class="font-label-md text-label-md font-bold text-on-surface leading-tight">Dr. Rajesh Kulkarni, B.V.Sc &amp; A.H.</p>
+<span class="inline-flex items-center text-[10px] bg-primary-fixed text-on-primary-fixed px-1.5 py-0.2 rounded font-bold">BIO-AUTH</span>
+</div>
+<p class="text-xs text-on-surface-variant">Reg. No: <span class="font-mono font-bold text-primary">MSVC-10492</span> | Zone-IV</p>
+<p class="text-[11px] text-on-surface-variant/90 leading-none">Pune District Polyclinic, Haveli Taluka</p>
+</div>
+</div>
+</div>
+<!-- PRIMARY STATUTORY NAVIGATION TABS (Using TopNavBar Schema Anchor) -->
+<nav class="bg-surface-container-lowest border-t border-outline-variant">
+<div class="max-w-7xl mx-auto px-gutter-desktop flex items-center justify-between overflow-x-auto">
+<div class="flex items-center gap-6">
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface py-3.5 border-b-2 border-transparent hover:border-outline-variant flex items-center gap-1.5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="border-b-2 border-primary text-primary font-label-md text-label-md py-3.5 flex items-center gap-2 font-bold" href="#">
+<span class="material-symbols-outlined text-lg">clinical_notes</span>
+<span>Doctor Triage Queue</span>
+<span class="bg-error text-on-error text-xs px-2 py-0.5 rounded-full font-bold animate-pulse">7 Pending</span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface py-3.5 border-b-2 border-transparent hover:border-outline-variant flex items-center gap-1.5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">public</span>
+<span>GIS Outbreak Map</span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface py-3.5 border-b-2 border-transparent hover:border-outline-variant flex items-center gap-1.5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">local_hospital</span>
+<span>Diagnostic Labs Directory</span>
+</a>
+<a class="text-on-surface-variant font-label-md text-label-md hover:text-on-surface py-3.5 border-b-2 border-transparent hover:border-outline-variant flex items-center gap-1.5 transition-colors" href="#">
+<span class="material-symbols-outlined text-lg">pets</span>
+<span>Bharat Pashudhan Registry</span>
+</a>
+</div>
+<div class="hidden xl:flex items-center gap-3 py-2">
+<a class="text-xs text-secondary font-label-md hover:underline flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-sm">menu_book</span> Statutory SOPs
+          </a>
+<span class="text-outline">|</span>
+<span class="inline-flex items-center gap-1 text-xs font-bold text-[#D95D00] bg-orange-50 px-2.5 py-1 rounded border border-orange-200">
+<span class="material-symbols-outlined text-sm">fmd_bad</span> 1962 Emergency Dispatch
+          </span>
+</div>
+</div>
+</nav>
+</header>
+<!-- 2. SUB-HEADER & STATUTORY ADVISORY TICKER -->
+<div class="bg-surface-container-low border-b border-outline-variant">
+<div class="max-w-7xl mx-auto px-gutter-desktop py-2 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+<!-- Breadcrumb -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-xs text-on-surface-variant font-label-sm">
+<span class="hover:text-primary cursor-pointer">DAHD Home</span>
+<span class="material-symbols-outlined text-xs text-outline">chevron_right</span>
+<span class="hover:text-primary cursor-pointer">Western Region</span>
+<span class="material-symbols-outlined text-xs text-outline">chevron_right</span>
+<span class="hover:text-primary cursor-pointer">Maharashtra</span>
+<span class="material-symbols-outlined text-xs text-outline">chevron_right</span>
+<span class="hover:text-primary cursor-pointer">Pune District</span>
+<span class="material-symbols-outlined text-xs text-outline">chevron_right</span>
+<span class="font-bold text-on-surface">Emergency Triage Queue</span>
+</nav>
+<!-- Timestamp & Node Sync -->
+<div class="flex items-center gap-3 text-xs text-on-surface-variant font-label-sm">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-sm text-primary">sync</span> Synced: Today 14:32 IST</span>
+<span>|</span>
+<span class="font-mono text-primary font-bold">Cluster ID: MH-PUN-04</span>
+</div>
+</div>
+</div>
+<!-- Urgent Statutory Outbreak Advisory Alert -->
+<div class="bg-amber-50 border-y border-amber-300 px-gutter-desktop py-2.5 text-on-surface">
+<div class="max-w-7xl mx-auto flex items-start gap-3">
+<div class="p-1 bg-amber-600 text-on-primary rounded flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-base">emergency_home</span>
+</div>
+<div class="text-xs md:text-sm">
+<strong class="font-bold text-amber-950 font-label-md">NIC-NADRES Statutory Outbreak Advisory:</strong>
+<span class="text-amber-900 ml-1">
+          High incidence of Vesicular Stomatitis &amp; suspected FMD Serotype-O in Haveli and Daund Talukas. Strict containment and DIVA triage protocols are active under the <em>Prevention and Control of Infectious and Contagious Diseases in Animals Act, 2009</em>.
+        </span>
+</div>
+</div>
+</div>
+<!-- 3. MAIN CLINICAL WORK SURFACE (Two-Column Split Layout: 55% / 45%) -->
+<main class="max-w-7xl mx-auto px-gutter-desktop py- space-md my-4">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- ========================================== -->
+<!-- LEFT COLUMN: DOCTOR TRIAGE QUEUE (55% / col-span-7) -->
+<!-- ========================================== -->
+<section class="lg:col-span-7 space-y-4">
+<!-- Stream Control & Filter Bar -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant">
+<div>
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">emergency</span>
+                Doctor Triage Queue &amp; Caseload Stream
+              </h2>
+<p class="text-xs text-on-surface-variant">Live incoming field tele-triage dispatches from Block VOs and Paravets</p>
+</div>
+<span class="bg-surface-container-low text-primary border border-outline-variant px-3 py-1 rounded text-xs font-bold self-start">
+              Queue Load: 4 Critical / 3 High
+            </span>
+</div>
+<!-- Multi-filter bar -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
+<div>
+<label class="block text-xs font-bold text-on-surface mb-1">Filter Species</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded text-xs py-2 px-2.5 focus:border-primary focus:ring-1 focus:ring-primary text-on-surface font-label-md">
+<option selected="">All Species (7)</option>
+<option>Cattle / Cow (गाय)</option>
+<option>Buffalo (म्हैस)</option>
+<option>Goat (शेळी)</option>
+<option>Sheep (मेंढी)</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-bold text-on-surface mb-1">Urgency Level</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded text-xs py-2 px-2.5 focus:border-primary focus:ring-1 focus:ring-primary text-on-surface font-label-md">
+<option selected="">All Urgencies</option>
+<option>CRITICAL / तातडीचे</option>
+<option>HIGH Urgency</option>
+<option>MODERATE</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-bold text-on-surface mb-1">Taluka Cluster</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded text-xs py-2 px-2.5 focus:border-primary focus:ring-1 focus:ring-primary text-on-surface font-label-md">
+<option selected="">Haveli &amp; Daund</option>
+<option>Baramati</option>
+<option>Shirur</option>
+<option>Junner</option>
+</select>
+</div>
+</div>
+<!-- Fast Quicksearch by Ear Tag or Case ID -->
+<div class="mt-3 relative">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-outline text-lg">search</span>
+<input class="w-full pl-9 pr-24 py-2 border border-outline-variant rounded text-xs focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Search 12-digit INAPH Ear Tag (e.g. 1002 9481...) or Case ID..." type="text"/>
+<button class="absolute right-1 top-1 bg-primary text-on-primary px-3 py-1 rounded text-xs font-bold hover:bg-primary-container">
+              Locate
+            </button>
+</div>
+</div>
+<!-- Caseload Table List -->
+<div class="space-y-3">
+<!-- ROW 1: ACTIVE / SELECTED CASE -->
+<article class="bg-surface-container-lowest border-2 border-primary rounded-lg p-4 shadow-md relative overflow-hidden transition-all">
+<!-- Active Selection Pill & Pulse Marker -->
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-primary"></div>
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+<div class="space-y-1">
+<div class="flex flex-wrap items-center gap-2">
+<span class="font-mono text-xs font-bold bg-primary text-on-primary px-2 py-0.5 rounded">CAS-8F92-2026</span>
+<span class="text-xs text-on-surface-variant font-label-sm">Today, 14:18 IST (22 mins ago)</span>
+<span class="inline-flex items-center gap-1 bg-red-100 text-error border border-red-300 text-[11px] font-bold px-2 py-0.2 rounded-full">
+<span class="w-2 h-2 rounded-full bg-error animate-ping"></span> CRITICAL / तातडीचे
+                  </span>
+</div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">
+                  Cow / Gir (गाय/गीर) - Female, 3.5 Yrs
+                </h3>
+<p class="text-xs text-on-surface-variant font-body-sm">
+                  Owner: <span class="font-bold text-on-surface">Tukaram Shinde</span> | Uruli Kanchan, Haveli | Paravet: S. Deshmukh
+                </p>
+</div>
+<!-- Animal Identification Tag Badge -->
+<div class="text-right sm:self-start bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded">
+<p class="text-[10px] text-on-surface-variant font-label-sm uppercase">INAPH Ear Tag</p>
+<p class="font-mono text-xs font-bold text-primary tracking-wider">1002 9481 0293</p>
+</div>
+</div>
+<!-- Suspected Disease & AI Confidence Banner -->
+<div class="mt-3 p-2.5 bg-red-50/70 border border-red-200 rounded flex flex-col md:flex-row md:items-center justify-between gap-2">
+<div>
+<span class="text-xs font-bold text-error uppercase">Suspected Disease:</span>
+<span class="font-label-md text-sm font-bold text-on-surface ml-1">Foot-and-Mouth Disease (FMD) [लाळ्या खुरकूत]</span>
+<span class="bg-red-700 text-on-primary text-[11px] font-bold px-1.5 py-0.5 rounded ml-1.5">94% Confidence</span>
+</div>
+<span class="text-[11px] font-bold text-primary bg-white border border-primary/30 px-2 py-0.5 rounded self-start">
+                In Doctor Review (Active Dossier)
+              </span>
+</div>
+<!-- Clinical Symptoms Preview Chips -->
+<div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+<span class="text-[11px] text-on-surface-variant font-bold">Field Signs:</span>
+<span class="bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded text-on-surface font-mono">High Fever (104.8°F)</span>
+<span class="bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded text-on-surface">Oral Vesicles</span>
+<span class="bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded text-on-surface">Excessive Drooling (Ptyalism)</span>
+<span class="bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded text-on-surface">Lameness</span>
+</div>
+</article>
+<!-- ROW 2: LSD CASE -->
+<article class="bg-surface-container-lowest border border-outline-variant hover:border-outline rounded-lg p-3.5 shadow-sm transition-colors cursor-pointer">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-mono text-xs font-bold bg-surface-container-high text-on-surface px-2 py-0.5 rounded">CAS-8E41-2026</span>
+<span class="text-xs text-on-surface-variant">Today, 13:45 IST</span>
+<span class="bg-orange-100 text-[#D95D00] border border-orange-300 text-[11px] font-bold px-2 py-0.2 rounded">
+                    HIGH Urgency
+                  </span>
+</div>
+<h4 class="font-label-lg text-label-lg font-bold text-on-surface">
+                  Buffalo / Murrah | Tag: <span class="font-mono text-primary font-bold">1002 8840 1920</span>
+</h4>
+<p class="text-xs text-on-surface-variant">
+                  Location: Wagholi, Haveli | Owner: Ganpat Jadhav
+                </p>
+</div>
+<div class="text-right">
+<span class="text-xs bg-surface-container-low border border-outline-variant text-on-surface-variant px-2 py-1 rounded font-bold">
+                  Pending Lab Confirmation
+                </span>
+</div>
+</div>
+<div class="mt-2 text-xs flex items-center justify-between border-t border-outline-variant/50 pt-2">
+<span class="text-on-surface">Suspected: <strong>Lumpy Skin Disease (LSD) - 88% Match</strong></span>
+<span class="text-on-surface-variant">Nodular skin eruptions, enlarged lymph nodes</span>
+</div>
+</article>
+<!-- ROW 3: PPR CASE -->
+<article class="bg-surface-container-lowest border border-outline-variant hover:border-outline rounded-lg p-3.5 shadow-sm transition-colors cursor-pointer">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-mono text-xs font-bold bg-surface-container-high text-on-surface px-2 py-0.5 rounded">CAS-8C12-2026</span>
+<span class="text-xs text-on-surface-variant">Today, 12:10 IST</span>
+<span class="bg-blue-50 text-secondary border border-blue-200 text-[11px] font-bold px-2 py-0.2 rounded">
+                    MODERATE Urgency
+                  </span>
+</div>
+<h4 class="font-label-lg text-label-lg font-bold text-on-surface">
+                  Goat / Osmanabadi | Tag: <span class="font-mono text-primary font-bold">1003 1109 4432</span>
+</h4>
+<p class="text-xs text-on-surface-variant">
+                  Location: Hadapsar Peri-urban | Owner: Babanrao Mane
+                </p>
+</div>
+<div class="text-right">
+<span class="text-xs bg-green-50 text-primary-container border border-green-200 px-2 py-1 rounded font-bold">
+                  Prescription Sent
+                </span>
+</div>
+</div>
+<div class="mt-2 text-xs flex items-center justify-between border-t border-outline-variant/50 pt-2">
+<span class="text-on-surface">Suspected: <strong>Peste des Petits Ruminants (PPR) - 79% Match</strong></span>
+<span class="text-on-surface-variant">Oculonasal discharge, necrotizing stomatitis</span>
+</div>
+</article>
+<!-- ROW 4: HS CASE -->
+<article class="bg-surface-container-lowest border border-outline-variant hover:border-outline rounded-lg p-3.5 shadow-sm transition-colors cursor-pointer">
+<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+<div class="space-y-1">
+<div class="flex items-center gap-2">
+<span class="font-mono text-xs font-bold bg-surface-container-high text-on-surface px-2 py-0.5 rounded">CAS-7B99-2026</span>
+<span class="text-xs text-on-surface-variant">Today, 10:20 IST</span>
+<span class="bg-red-100 text-error border border-red-300 text-[11px] font-bold px-2 py-0.2 rounded">
+                    CRITICAL
+                  </span>
+</div>
+<h4 class="font-label-lg text-label-lg font-bold text-on-surface">
+                  Cow / Crossbred HF | Tag: <span class="font-mono text-primary font-bold">1002 6542 9011</span>
+</h4>
+<p class="text-xs text-on-surface-variant">
+                  Location: Saswad, Purandar | Owner: Dattatray Patil
+                </p>
+</div>
+<div class="text-right">
+<span class="text-xs bg-red-50 text-error border border-red-200 px-2 py-1 rounded font-bold">
+                  Quarantine Issued
+                </span>
+</div>
+</div>
+<div class="mt-2 text-xs flex items-center justify-between border-t border-outline-variant/50 pt-2">
+<span class="text-on-surface">Suspected: <strong>Hemorrhagic Septicemia (HS) - 91% Match</strong></span>
+<span class="text-on-surface-variant">Submandibular edema, acute dyspnea, stertor</span>
+</div>
+</article>
+</div>
+<!-- Statutory Queue Pagination & Registry Metadata -->
+<div class="p-3 bg-surface-container-low border border-outline-variant rounded-lg flex items-center justify-between text-xs text-on-surface-variant">
+<span>Showing 4 of 7 pending field cases in Pune Cluster</span>
+<div class="flex items-center gap-2">
+<button class="px-2.5 py-1 border border-outline-variant rounded bg-surface-container-lowest hover:bg-surface-variant disabled:opacity-50 font-bold" disabled="">Previous</button>
+<button class="px-2.5 py-1 border border-outline-variant rounded bg-surface-container-lowest hover:bg-surface-variant font-bold">Next Page</button>
+</div>
+</div>
+</section>
+<!-- ========================================== -->
+<!-- RIGHT COLUMN: ACTIVE CASE ACTION DOSSIER (45% / col-span-5) -->
+<!-- ========================================== -->
+<section class="lg:col-span-5 space-y-4">
+<!-- Case Header & Dossier Identification Card -->
+<div class="bg-surface-container-lowest border-2 border-primary/40 rounded-lg p-4 shadow-sm">
+<div class="flex items-center justify-between border-b border-outline-variant pb-2.5">
+<div class="flex items-center gap-2">
+<span class="bg-primary-container text-on-primary text-xs font-bold px-2 py-0.5 rounded">CASE DOSSIER</span>
+<span class="font-mono font-bold text-on-surface text-sm">CAS-8F92-2026</span>
+</div>
+<span class="text-xs font-label-md text-primary font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">lock</span> Statutory Record Locked
+            </span>
+</div>
+<!-- Animal & Field Geostamp Summary -->
+<div class="mt-3 space-y-1.5 text-xs">
+<div class="flex justify-between">
+<span class="text-on-surface-variant font-bold">INAPH Ear Tag:</span>
+<span class="font-mono font-bold text-on-surface bg-surface-container-low px-1.5 rounded">1002 9481 0293</span>
+</div>
+<div class="flex justify-between">
+<span class="text-on-surface-variant">Species / Breed / Age:</span>
+<span class="text-on-surface font-semibold">Female Cow, Gir (गीर), 3.5 Yrs</span>
+</div>
+<div class="flex justify-between">
+<span class="text-on-surface-variant">Geo-Coordinates:</span>
+<span class="font-mono text-on-surface">18.5204° N, 73.8567° E (Uruli Kanchan)</span>
+</div>
+<div class="flex justify-between">
+<span class="text-on-surface-variant">Owner / Holdings:</span>
+<span class="text-on-surface">Tukaram Shinde (Holding ID: PUN-URK-1082)</span>
+</div>
+</div>
+<!-- Clinical Photos Geostamped Preview -->
+<div class="mt-3 pt-3 border-t border-outline-variant">
+<label class="block text-xs font-bold text-on-surface mb-2 flex items-center justify-between">
+<span>Field Clinical Evidence Photos (2 Captured)</span>
+<span class="text-[11px] text-primary font-semibold">Tamper-evident Geotagged</span>
+</label>
+<div class="grid grid-cols-2 gap-2.5">
+<div class="border border-outline-variant rounded overflow-hidden bg-surface-container-low">
+<img class="w-full h-24 object-cover" data-alt="High clarity close-up veterinary clinical inspection photo showing acute vesicular lesions and ulcerated mucosa on the dental pad and tongue of a Gir cow, captured outdoors in natural daylight with official timestamp overlay." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCH-MuFKKnsMXYU5x7UaPXNqUTHLhee2eNoCexiUqvvLpJOv2wrS1iMP9quDvt6kbm1asTx2-4AjEYLXSPKWw9cGUkIVnAJb1rB8ZsNouvmyQtMHeMGtZVdcBSrtHm8iPra18zsN_glZG3ZjN64NBinnBTMPjGX1tt0OOAWhjeMj4hKJ21Lyk6JS4Ruq1hGFSgFGmve6D2ee9AJJUGcSrFgQbMGGWW4LdChU5JN8Z90i4myBo_pT7StAsztFrkrl2wV8LURg6Z5SBac"/>
+<div class="p-1.5 text-[11px] bg-surface-container-lowest flex items-center justify-between border-t border-outline-variant">
+<span class="font-semibold text-on-surface truncate">Oral Lesions / Mouth Ulcers</span>
+<span class="material-symbols-outlined text-xs text-primary">verified</span>
+</div>
+</div>
+<div class="border border-outline-variant rounded overflow-hidden bg-surface-container-low">
+<img class="w-full h-24 object-cover" data-alt="Veterinary clinical photograph showing painful interdigital hoof lesions and coronet skin swelling on the foot of a cow, high detail institutional documentation under clear daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAEcE8DAQuKtg3pejN6YMHtsb3hekjY-lLHnw9LtGJubAbdY6PBuPI9jts8n1gFbIX34iGWGeObYSfRuaphDWQ72xfJ5F4oPjN-4F2Ch3dZPEdexzvGSH0Wo8NUCZI6y58mBMxRZTnDBU_u4HhWQFh0-GlLtSrpDUDTdM913jd7Ji9H8QQNriRDrHkcF5EMVWGzYjD7vCU9DTksjDWixE21J3N2tMDqEZNU0IwjTdgqq1G4UFZGPMTFoogBKMl19eQsNZBBk6s2eSl_"/>
+<div class="p-1.5 text-[11px] bg-surface-container-lowest flex items-center justify-between border-t border-outline-variant">
+<span class="font-semibold text-on-surface truncate">Interdigital Hoof Lesion</span>
+<span class="material-symbols-outlined text-xs text-primary">verified</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 1: DETERMINISTIC DIVA VERIFICATION CARD -->
+<div class="bg-surface-container-lowest border-2 border-amber-400 rounded-lg p-4 shadow-sm bg-gradient-to-b from-amber-50/40 to-surface-container-lowest">
+<div class="flex items-center justify-between pb-2 border-b border-amber-200">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-amber-700">shield</span>
+<h3 class="font-label-lg text-label-lg font-bold text-amber-950">Deterministic DIVA Verification Card</h3>
+</div>
+<span class="text-[10px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded">NADCP AUDIT</span>
+</div>
+<!-- Official Stamp / Breakthrough Badge -->
+<div class="mt-3 p-2.5 bg-red-100/80 border-2 border-error/50 rounded flex items-center gap-3">
+<span class="material-symbols-outlined text-error text-3xl">warning</span>
+<div>
+<p class="text-xs uppercase font-bold text-error leading-tight tracking-wide">DIVA Status / निदानात्मक स्थिती</p>
+<p class="font-label-lg text-label-lg font-bold text-red-950">VACCINE BREAKTHROUGH (लसीकरण निष्प्रभ / ब्रेकथ्रू)</p>
+</div>
+</div>
+<!-- Evidence Data Points -->
+<div class="mt-3 space-y-2 text-xs">
+<div class="p-2 bg-surface-container-lowest border border-outline-variant rounded">
+<p class="font-bold text-on-surface">1. Primary Vaccination Record:</p>
+<p class="text-on-surface-variant mt-0.5">
+                Administered <span class="font-bold text-on-surface">Raksha-Ovac (Batch #RO-4491)</span> exactly 58 days ago (24 Dec 2025) under National Animal Disease Control Programme (NADCP).
+              </p>
+</div>
+<div class="p-2 bg-surface-container-lowest border border-outline-variant rounded">
+<p class="font-bold text-on-surface">2. DIVA Marker Findings (3ABC NSP):</p>
+<p class="text-on-surface-variant mt-0.5">
+<strong class="text-error">3ABC Non-Structural Protein (NSP) antibody reactivity detected (+ve).</strong> This strictly distinguishes active wild field replication from vaccine-induced neutralizing antibodies.
+              </p>
+</div>
+<div class="p-2 bg-surface-container-lowest border border-outline-variant rounded">
+<p class="font-bold text-on-surface">3. Differential Assessment:</p>
+<p class="text-on-surface-variant mt-0.5">
+                Active hyperthermia (104.8°F) paired with unruptured oral mucosal blisters &amp; severe ptyalism confirms acute field FMD serotype breakthrough rather than post-vaccinal reaction.
+              </p>
+</div>
+</div>
+</div>
+<!-- SECTION 2: DOCTOR CLINICAL ACTIONS & INTERVENTIONS -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm space-y-4">
+<div class="border-b border-outline-variant pb-2 flex items-center justify-between">
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary">stethoscope</span>
+              Doctor Clinical Actions &amp; Orders
+            </h3>
+<span class="text-[11px] text-on-surface-variant">Statutory Powers Active</span>
+</div>
+<!-- Action A: Override AI Diagnosis -->
+<div class="p-3 border border-outline-variant rounded-lg bg-surface-container-low/40">
+<label class="block font-label-md text-xs font-bold text-on-surface mb-2">
+              Action A: Confirm or Override AI Differential Diagnosis (डॉक्टर फेरतपासणी)
+            </label>
+<div class="grid grid-cols-2 gap-2 text-xs">
+<label class="flex items-center gap-2 p-2 bg-surface-container-lowest border border-outline-variant rounded cursor-pointer hover:border-primary">
+<input checked="" class="text-primary focus:ring-primary h-4 w-4" name="diagnosis_override" type="radio"/>
+<span class="font-bold text-on-surface">Confirm FMD (FMD निश्चित)</span>
+</label>
+<label class="flex items-center gap-2 p-2 bg-surface-container-lowest border border-outline-variant rounded cursor-pointer hover:border-primary">
+<input class="text-primary focus:ring-primary h-4 w-4" name="diagnosis_override" type="radio"/>
+<span class="text-on-surface">Vesicular Stomatitis</span>
+</label>
+<label class="flex items-center gap-2 p-2 bg-surface-container-lowest border border-outline-variant rounded cursor-pointer hover:border-primary">
+<input class="text-primary focus:ring-primary h-4 w-4" name="diagnosis_override" type="radio"/>
+<span class="text-on-surface">BVD / Mucosal Disease</span>
+</label>
+<label class="flex items-center gap-2 p-2 bg-surface-container-lowest border border-outline-variant rounded cursor-pointer hover:border-primary">
+<input class="text-primary focus:ring-primary h-4 w-4" name="diagnosis_override" type="radio"/>
+<span class="text-on-surface">Malignant Catarrhal</span>
+</label>
+</div>
+<div class="mt-2.5">
+<label class="block text-[11px] font-bold text-on-surface-variant mb-1">Mandatory Clinical Rationale Notes / पशुवैद्यकीय निरीक्षण नोंद</label>
+<textarea class="w-full text-xs border border-outline-variant rounded p-2 focus:ring-1 focus:ring-primary focus:border-primary" placeholder="Enter clinical differential reasoning, severity grading, and field instructions..." rows="2">Confirmed vesicular erosion on lingual dorsum. Ring-vaccination advisory issued for adjacent 12 dairy holdings within 1km radius.</textarea>
+</div>
+</div>
+<!-- Action B: Issue Statutory Clinical e-Prescription (Rx) -->
+<div class="p-3 border border-outline-variant rounded-lg bg-surface-container-low/40">
+<div class="flex items-center justify-between mb-2">
+<label class="font-label-md text-xs font-bold text-on-surface flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-primary">prescriptions</span>
+                Action B: Issue Statutory Clinical e-Prescription (Rx)
+              </label>
+<span class="text-[10px] font-mono bg-blue-100 text-blue-900 px-2 py-0.5 rounded font-bold">Standard FMD Regimen</span>
+</div>
+<!-- Rx Drug Table -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-2.5 space-y-2 text-xs">
+<div class="flex items-start justify-between pb-1.5 border-b border-outline-variant/60">
+<div>
+<p class="font-bold text-on-surface">1. Inj. Flunixin Meglumine @ 2.2 mg/kg IV/IM</p>
+<p class="text-[11px] text-on-surface-variant">Anti-pyretic &amp; visceral NSAID for rapid inflammation relief</p>
+</div>
+<span class="font-mono text-xs font-bold bg-surface-container-low px-1.5 py-0.5 rounded">STAT + 2 Days</span>
+</div>
+<div class="flex items-start justify-between pb-1.5 border-b border-outline-variant/60">
+<div>
+<p class="font-bold text-on-surface">2. Potassium Permanganate (KMnO4 1:10,000) oral rinse BID</p>
+<p class="text-[11px] text-on-surface-variant">Topical mucosal wash followed by topical Boroglycerine paint</p>
+</div>
+<span class="font-mono text-xs font-bold bg-surface-container-low px-1.5 py-0.5 rounded">5 Days</span>
+</div>
+<div class="flex items-start justify-between">
+<div>
+<p class="font-bold text-on-surface">3. Inj. Enrofloxacin 10% @ 5 mg/kg IM OD</p>
+<p class="text-[11px] text-on-surface-variant">Prophylactic bactericidal coverage to prevent secondary infection</p>
+</div>
+<span class="font-mono text-xs font-bold bg-surface-container-low px-1.5 py-0.5 rounded">x 3 Days</span>
+</div>
+</div>
+<!-- Mandatory Statutory Warning Box -->
+<div class="mt-2 p-2 bg-amber-50 border border-amber-300 rounded text-[11px] text-amber-900 font-semibold flex items-center justify-between">
+<span>Statutory Warning: Milk Withdrawal Period: <strong>72 Hours</strong> | Meat: <strong>14 Days</strong></span>
+<span class="material-symbols-outlined text-sm">schedule</span>
+</div>
+<div class="mt-2.5 flex items-center justify-between">
+<span class="text-[11px] text-on-surface-variant">VO Token: <strong class="font-mono text-on-surface">DSC-AUTH-PKI-2026</strong></span>
+<button class="bg-secondary text-on-secondary px-3 py-1.5 rounded text-xs font-bold hover:bg-secondary/90 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm">draw</span> Sign with Digital DSC / e-Sign Rx
+              </button>
+</div>
+</div>
+<!-- Action C: Enforce 5km Ring Quarantine Directive -->
+<div class="p-3 border-2 border-red-200 rounded-lg bg-red-50/50">
+<div class="flex items-center justify-between">
+<label class="font-label-md text-xs font-bold text-red-950 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm text-error">fmd_bad</span>
+                Action C: Enforce 5km Ring Quarantine Directive
+              </label>
+<span class="text-[10px] bg-red-700 text-on-primary font-bold px-1.5 py-0.5 rounded uppercase">Statutory Order</span>
+</div>
+<p class="text-xs text-on-surface mt-1.5">
+              Order issued under <strong>Section 6 of Prevention and Control of Infectious &amp; Contagious Diseases in Animals Act, 2009</strong>. Prohibits cattle transit, weekly bazaar movements, and dairy pooling within 5km radius of Uruli Kanchan.
+            </p>
+<div class="mt-2 flex items-center gap-2 text-xs text-on-surface-variant">
+<input checked="" class="text-error focus:ring-error rounded h-4 w-4" id="auto_dispatch" type="checkbox"/>
+<label class="font-medium text-on-surface" for="auto_dispatch">Auto-dispatch Containment Notice to Haveli Block VO &amp; Local Police Station</label>
+</div>
+<button class="mt-3 w-full bg-error text-on-error py-2 px-3 rounded text-xs font-bold hover:bg-red-800 flex items-center justify-center gap-2 transition-transform active:scale-[0.99]">
+<span class="material-symbols-outlined text-sm">security</span> Authorize Ring Quarantine Protocol
+            </button>
+</div>
+</div>
+<!-- SECTION 3: DIAGNOSTIC LAB REFERRAL & REQUISITION -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm space-y-3">
+<div class="border-b border-outline-variant pb-2 flex items-center justify-between">
+<h3 class="font-label-lg text-label-lg font-bold text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary">science</span>
+              Diagnostic Lab Referral &amp; Requisition
+            </h3>
+<span class="text-[11px] text-primary font-mono font-bold">REVISION: v2</span>
+</div>
+<div>
+<label class="block text-xs font-bold text-on-surface mb-1">Select DAHD-Accredited Reference Laboratory:</label>
+<select class="w-full bg-surface-container-lowest border border-outline-variant rounded text-xs py-2 px-2.5 focus:border-primary focus:ring-1 focus:ring-primary text-on-surface font-label-md">
+<option selected="">District Disease Investigation Laboratory (DIL), Aundh, Pune [Govt Accredited]</option>
+<option>IVRI Regional Station, Pune (Referral Lab)</option>
+<option>ICAR-NIVEDI Central Reference Lab, Bengaluru (Epidemiology Unit)</option>
+<option>CADRAD, IVRI, Bareilly (Apex National Referral)</option>
+</select>
+</div>
+<!-- Sample Type Checklist -->
+<div>
+<label class="block text-xs font-bold text-on-surface mb-1.5">Sample Collection Checklist for Courier Cold-Chain:</label>
+<div class="space-y-1.5 text-xs">
+<label class="flex items-center gap-2 bg-surface-container-low p-1.5 rounded border border-outline-variant/60 cursor-pointer">
+<input checked="" class="text-primary focus:ring-primary rounded h-4 w-4" type="checkbox"/>
+<span class="font-bold text-on-surface">[x] Epithelial tag in 50% glycerol phosphate buffer (pH 7.4)</span>
+</label>
+<label class="flex items-center gap-2 bg-surface-container-low p-1.5 rounded border border-outline-variant/60 cursor-pointer">
+<input checked="" class="text-primary focus:ring-primary rounded h-4 w-4" type="checkbox"/>
+<span class="font-bold text-on-surface">[x] Heparinized whole blood (10 ml under cold chain 4°C)</span>
+</label>
+<label class="flex items-center gap-2 bg-surface-container-low p-1.5 rounded border border-outline-variant/60 cursor-pointer">
+<input class="text-primary focus:ring-primary rounded h-4 w-4" type="checkbox"/>
+<span class="text-on-surface-variant">[ ] Clotted blood serum for 3ABC ELISA validation</span>
+</label>
+</div>
+</div>
+<button class="w-full bg-primary text-on-primary py-2.5 px-3 rounded text-xs font-bold hover:bg-primary-container flex items-center justify-center gap-2 shadow-sm transition-all">
+<span class="material-symbols-outlined text-base">qr_code_scanner</span> Generate Sample Barcode &amp; Lab Manifest
+          </button>
+</div>
+</section>
+</div>
+</main>
+<!-- 4. INSTITUTIONAL GOVERNMENT OF INDIA FOOTER -->
+<footer class="bg-inverse-surface text-inverse-on-surface border-t-2 border-primary-container mt-8">
+<div class="max-w-7xl mx-auto px-gutter-desktop py-6">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 pb-6 border-b border-outline">
+<div class="space-y-2">
+<p class="font-label-lg text-label-lg font-bold text-on-primary">DAHD Surveillance Node</p>
+<p class="text-xs text-inverse-on-surface/80 leading-relaxed">
+            National Animal Disease Referral Expert System (NADRES v4.2) integrated with Bharat Pashudhan Core Database.
+          </p>
+<p class="text-[11px] text-inverse-on-surface/60 font-mono">Build ID: 2026.02.21-R4</p>
+</div>
+<div>
+<p class="font-label-md text-label-md font-bold text-on-primary mb-2">Statutory Mandates</p>
+<ul class="space-y-1 text-xs text-inverse-on-surface/80">
+<li><a class="hover:underline" href="#">Infectious Diseases Act, 2009</a></li>
+<li><a class="hover:underline" href="#">NADCP Vaccination Guidelines</a></li>
+<li><a class="hover:underline" href="#">Biosecurity &amp; Quarantine SOPs</a></li>
+<li><a class="hover:underline" href="#">Scheduled Livestock Notifiable List</a></li>
+</ul>
+</div>
+<div>
+<p class="font-label-md text-label-md font-bold text-on-primary mb-2">Emergency Hubs</p>
+<ul class="space-y-1 text-xs text-inverse-on-surface/80">
+<li><span class="text-amber-400 font-bold">1962 Toll Free</span> Emergency Pashu Seva</li>
+<li>NIC Epidemic NOC Desk: 011-2338-DAHD</li>
+<li>Maharashtra State Polyclinic Control</li>
+<li>ICAR-NIVEDI Epidemiology Cell</li>
+</ul>
+</div>
+<div class="space-y-2">
+<p class="font-label-md text-label-md font-bold text-on-primary">Security &amp; Compliance</p>
+<div class="flex flex-wrap gap-1.5">
+<span class="text-[10px] bg-outline/30 px-2 py-0.5 rounded border border-outline">ISO 27001 Certified</span>
+<span class="text-[10px] bg-outline/30 px-2 py-0.5 rounded border border-outline">e-Sign Act Compliant</span>
+<span class="text-[10px] bg-outline/30 px-2 py-0.5 rounded border border-outline">INAPH API v4.2</span>
+<span class="text-[10px] bg-outline/30 px-2 py-0.5 rounded border border-outline">STQC Audited</span>
+</div>
+<p class="text-[11px] text-inverse-on-surface/60">
+            All clinical and epidemiological overrides are subject to statutory verification under the Indian Penal Code and Animal Health regulations.
+          </p>
+</div>
+</div>
+<div class="pt-4 flex flex-col md:flex-row items-center justify-between text-xs text-inverse-on-surface/70 gap-2">
+<p>
+          National Animal Disease Control Programme (NADCP) | Designed and Hosted by <strong>National Informatics Centre (NIC)</strong> | Department of Animal Husbandry and Dairying, Ministry of Fisheries, Animal Husbandry &amp; Dairying, Government of India.
+        </p>
+<p class="shrink-0 font-mono text-[11px]">
+          Portal Status: Operational (100% Uptime)
+        </p>
+</div>
+</div>
+</footer>
+</body></html>

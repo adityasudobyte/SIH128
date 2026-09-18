@@ -1,6 +1,6 @@
 import { useLanguage } from '../context/LanguageContext';
 
-export default function StatusBadge({ status, size = "md" }) {
+export default function StatusBadge({ status, size = "md", forceEnglish = true }) {
   const { t } = useLanguage();
   const normalized = (status || 'Pending').toLowerCase().replace(/\s+/g, '_');
 
@@ -28,13 +28,27 @@ export default function StatusBadge({ status, size = "md" }) {
     resolved: 'status_resolved'
   };
 
+  const englishLabels = {
+    pending: 'Pending Triage',
+    reviewed: 'Reviewed',
+    sample_collected: 'Sample Collected',
+    lab_referred: 'Lab Referred',
+    awaiting_lab_report: 'Lab Referred',
+    lab_confirmed: 'Lab Confirmed',
+    lab_report_received: 'Lab Report Received',
+    escalated: 'Escalated',
+    resolved: 'Resolved'
+  };
+
   const sizeClasses = {
     sm: "px-2.5 py-0.5 text-xs font-semibold",
     md: "px-3 py-1 text-xs sm:text-sm font-semibold",
     lg: "px-3.5 py-1.5 text-sm font-bold"
   };
 
-  const label = t(keyMap[normalized] || 'status_pending') || status;
+  const label = forceEnglish 
+    ? (englishLabels[normalized] || status || 'Pending Triage') 
+    : (t(keyMap[normalized] || 'status_pending') || status);
 
   return (
     <span

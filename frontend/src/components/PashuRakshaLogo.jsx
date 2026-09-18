@@ -15,7 +15,7 @@ export default function PashuRakshaLogo({ className = "w-8 h-8", variant = "fill
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-label="PashuRaksha - National Animal Health Surveillance Emblem"
+      aria-label="PashuRaksha - Epizootic Surveillance System"
     >
       <defs>
         {/* Deep Emerald-to-Teal Gradient */}

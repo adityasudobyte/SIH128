@@ -1,0 +1,72 @@
+[
+    {
+        "screenId":  "74f0c11fa27d46e7b368569727c7c3f1",
+        "title":  "National Disease Surveillance Landing Portal",
+        "id":  "01_landing_portal",
+        "device":  "Desktop",
+        "role":  "Public"
+    },
+    {
+        "screenId":  "c67afd8f8bf04d9f95cca99c0b226b32",
+        "title":  "Official National Livestock Authentication \u0026 RBAC Portal",
+        "id":  "02_auth_portal",
+        "device":  "Desktop",
+        "role":  "Public / Auth"
+    },
+    {
+        "screenId":  "a6a39171b0f4414bbd051cf245cf84c0",
+        "title":  "Farmer Sickness Rapid Report Form",
+        "id":  "03_farmer_report",
+        "device":  "Mobile",
+        "role":  "Farmer"
+    },
+    {
+        "screenId":  "059d1ce22466494fa888d529ebff0c74",
+        "title":  "Farmer Assessment \u0026 Deterministic DIVA Result",
+        "id":  "04_farmer_assessment_diva",
+        "device":  "Mobile",
+        "role":  "Farmer"
+    },
+    {
+        "screenId":  "98502c37b0ed43ffab5d5754b9c73f4f",
+        "title":  "Farmer My Livestock Herd Registry",
+        "id":  "05_farmer_herd_registry",
+        "device":  "Mobile",
+        "role":  "Farmer"
+    },
+    {
+        "screenId":  "6318c1a3f53d45e5aa3fa6f069848ee0",
+        "title":  "Farmer Past Disease Reports Archive \u0026 Rx Slip",
+        "id":  "06_farmer_reports_archive",
+        "device":  "Mobile",
+        "role":  "Farmer"
+    },
+    {
+        "screenId":  "ca6639017dfe4974b475759a61f462df",
+        "title":  "Veterinary Disease Surveillance \u0026 Clinical Triage Portal",
+        "id":  "07_vet_triage_dashboard",
+        "device":  "Desktop",
+        "role":  "Veterinary"
+    },
+    {
+        "screenId":  "8b7d2feb8cb34f218b5262dbba7b4a63",
+        "title":  "Statutory Veterinary e-Prescription \u0026 Lab Requisition",
+        "id":  "08_vet_prescription_certificate",
+        "device":  "Desktop",
+        "role":  "Veterinary"
+    },
+    {
+        "screenId":  "94d72dba809242c7b09f6841a5c21b2d",
+        "title":  "GIS Epizootic Outbreak Containment Cordon Map",
+        "id":  "09_vet_gis_containment_map",
+        "device":  "Desktop",
+        "role":  "Veterinary"
+    },
+    {
+        "screenId":  "bffdb23395ee4bb781b4ed3ae9c99492",
+        "title":  "Official Veterinary Diagnostic Laboratories Directory",
+        "id":  "10_vet_labs_directory",
+        "device":  "Desktop",
+        "role":  "Veterinary"
+    }
+]

@@ -12,7 +12,7 @@ export default function MyReports() {
   const { user } = useAuth();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [expandedId, setExpandedId] = useState('CAS-8F92-2026');
+  const [expandedId, setExpandedId] = useState('CAS-0207-2026');
   const [showRxModal, setShowRxModal] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -37,8 +37,6 @@ export default function MyReports() {
     }
     
     if (d.includes('foot') || d.includes('fmd') || d.includes('mouth')) {
-      if (language === 'hi') return 'पशु को तुरंत अलग करें। बाड़े को 4% सोडियम कार्बोनेट (धोने का सोडा) से साफ करें। मुंह के छालों को फिटकरी के हल्के घोल से धोएं। खुरों को सूखा रखें।';
-      if (language === 'mr') return 'आजारी जनावरास त्वरित वेगळे करा. गोठा ४% धुण्याच्या सोड्याच्या द्रावणाने स्वच्छ धुवून घ्या. तोंडातील जखमा तुरटीच्या पाण्याने किंवा कोमट मिठाच्या पाण्याने स्वच्छ करा. खुरे कोरडी ठेवा.';
       return 'Strictly quarantine the animal from healthy cattle. Disinfect sheds and floorings with 4% sodium carbonate. Cleanse oral blisters gently with 1% alum solution or warm saline. Keep hooves clean and dry.';
     }
     
@@ -86,29 +84,53 @@ export default function MyReports() {
     ];
   };
 
+  const parseDoctorNotes = (rawNotes) => {
+    if (!rawNotes) return { doctorRx: '', doctorAdvice: '' };
+    const clean = String(rawNotes).replace(/^["'\s]+|["'\s]+$/g, '');
+
+    if (clean.includes('[PRESCRIPTION]')) {
+      const parts = clean.split(/\[VET NOTES\]|\[CLINICAL ADVICE\]|\[ADVICE\]/i);
+      const doctorRx = parts[0].replace(/\[PRESCRIPTION\]/i, '').trim();
+      const doctorAdvice = parts[1] ? parts[1].trim() : '';
+      return { doctorRx, doctorAdvice };
+    }
+
+    if (clean.includes('[VET NOTES]')) {
+      const doctorAdvice = clean.replace(/\[VET NOTES\]/i, '').trim();
+      return { doctorRx: '', doctorAdvice };
+    }
+
+    // If it mentions typical prescription keywords but doesn't have tags
+    if (/^(inj\.|bolus|tab\.|syrup|rx:)/i.test(clean)) {
+      return { doctorRx: clean, doctorAdvice: '' };
+    }
+
+    return { doctorRx: '', doctorAdvice: clean };
+  };
+
   const baselineReports = [
     {
-      id: 'CAS-8F92-2026',
+      id: 'CAS-0207-2026',
       dbId: 8841,
-      createdAt: '2026-09-13T14:18:00Z',
-      dateStr: '13 Sep 2026, 14:18 IST',
-      animalType: 'Gir Cow',
+      createdAt: '2026-09-14T10:46:00Z',
+      dateStr: '14 Sept 2026, 10:46 IST',
+      animalType: 'Cow / Gir',
       species: 'Cattle',
       earTag: '1002 9481 0293',
-      ageYears: 3.5,
+      ageYears: 2,
       daysSinceOnset: 2,
-      symptoms: ['fever', 'mouth_blisters', 'salivation', 'lameness'],
-      disease: 'Foot-and-Mouth Disease (FMD)',
+      symptoms: ['fever', 'mouth_blisters', 'hoof_blisters', 'lameness', 'salivation', 'milk_drop'],
+      disease: 'FOOT AND MOUTH',
       urgency: 'CRITICAL',
       isActive: true,
       rawStatus: 'prescribed',
-      assignedVetName: 'Dr. R. Kulkarni (MVSc)',
-      vetNotes: 'Oral wash with potassium permanganate (0.01%) BID. Keep animal isolated in ventilated shed. Administer prescribed anti-inflammatory. Follow-up visit scheduled in 48 hours.',
-      generalAdvisory: 'Keep sick animal strictly isolated from healthy cattle. Provide soft green fodder and fresh water.',
+      assignedVetName: 'Dr. Rajesh Kulkarni (Haveli Dispensary)',
+      vetNotes: `[PRESCRIPTION]\nRx (Supportive & Fluid Therapy): Oral Electrolytes 2000 ml; Injectable Liver Extract B-Complex 10 ml IM OD x 3 days; fresh green fodder.\n\n[VET NOTES]\nyo`,
+      generalAdvisory: 'Strictly quarantine the animal from healthy cattle. Disinfect sheds and floorings with 4% sodium carbonate. Cleanse oral blisters gently with 1% alum solution or warm saline. Keep hooves clean and dry.',
       prescriptions: [
-        { medicine: 'Potassium Permanganate (KMnO4 0.01%)', dosage: 'Twice Daily (BID)', instructions: 'Oral & hoof wash' },
-        { medicine: 'Meloxicam Injection (0.5 mg/kg)', dosage: 'Once Daily (OD)', instructions: 'Intramuscular for fever & inflammation' },
-        { medicine: 'B-Complex with Liver Extract', dosage: '10 ml OD for 3 days', instructions: 'To restore appetite and stamina' }
+        { medicine: 'Potassium Permanganate (KMnO4 0.01%)', dosage: 'Twice Daily (BID) x 5 days', instructions: 'Gently wash mouth and foot lesions' },
+        { medicine: 'Meloxicam Injection (0.5 mg/kg)', dosage: '15 ml IM Once Daily x 3 days', instructions: 'Anti-inflammatory & pain management' },
+        { medicine: 'Boroglycerine Oral Application', dosage: 'Thrice Daily (TID)', instructions: 'Apply gently on tongue and oral erosions' }
       ]
     },
     {
@@ -222,13 +244,13 @@ export default function MyReports() {
         if (Array.isArray(liveData) && liveData.length > 0) {
           formattedLive = liveData.map((rep, idx) => {
             const dateObj = new Date(rep.createdAt || rep.created_at || Date.now());
-            const dateStr = dateObj.toLocaleDateString('en-GB', {
+            const dateStr = rep.dateStr || (dateObj.toLocaleDateString('en-GB', {
               day: 'numeric',
               month: 'short',
               year: 'numeric',
               hour: '2-digit',
               minute: '2-digit'
-            }) + ' IST';
+            }) + ' IST');
 
             const disease = rep.prediction?.disease || rep.predicted_disease || 'Foot-and-Mouth Disease (FMD)';
             const urgency = (rep.prediction?.urgency || rep.predicted_urgency || 'CRITICAL').toUpperCase();
@@ -666,19 +688,18 @@ export default function MyReports() {
                   isResolved ? 'border-slate-200' : 'border-[#E5C79E]'
                 }`}
               >
-                {/* 1. Header Line: Case ID + Date on left, Status Badge Pill on Right */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-extrabold text-slate-900 font-mono">
+                {/* 1. Header Line: Case ID on left, Status Badge on right, date on line below matching Image 2 */}
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold text-slate-900 font-mono tracking-tight">
                       #{report.id}
                     </span>
-                    <span className="text-xs text-slate-500">
-                      • {report.dateStr}
-                    </span>
+                    {/* Status badge */}
+                    {renderStatusBadge(report.rawStatus, isResolved)}
                   </div>
-
-                  {/* Clean One-Word / Two-Word Status Pill from Backend & Past Website */}
-                  {renderStatusBadge(report.rawStatus, isResolved)}
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    • {report.dateStr}
+                  </div>
                 </div>
 
                 {/* 2. Animal & Ear Tag Row */}
@@ -747,9 +768,9 @@ export default function MyReports() {
                   </div>
                 </div>
 
-                {/* 4. Doctor's Remark Box - ABSOLUTELY NO INVERTED COMMAS */}
+                {/* 4. Doctor's Remark Box - Matches Image 2 layout exactly */}
                 {report.vetNotes && (
-                  <div className="bg-[#F0FDF4] border border-[#86EFAC] rounded-xl p-3 text-xs text-slate-800 space-y-1.5 shadow-2xs">
+                  <div className="bg-[#F0FDF4] border border-[#86EFAC] rounded-xl p-3 text-xs text-slate-800 space-y-2 shadow-2xs">
                     <div className="flex items-center justify-between font-bold text-[#15803D]">
                       <span className="flex items-center gap-1.5 text-xs">
                         <span>👨‍⚕️</span>
@@ -761,29 +782,27 @@ export default function MyReports() {
                             : "Veterinary Doctor's Remark:"}
                         </span>
                       </span>
-                      <span className="text-[10px] bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full text-[#15803D] font-bold">
-                        {report.assignedVetName || "Assigned Veterinarian"}
+                      <span className="text-[10px] bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full text-[#15803D] font-bold">
+                        {report.assignedVetName || "Dr. Rajesh Kulkarni (Haveli Dispensary)"}
                       </span>
                     </div>
-                    {/* Direct text, clean without inverted commas, preserving line breaks for multi-line dosages & messages */}
-                    <div className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed whitespace-pre-line">
-                      {String(report.vetNotes).replace(/^["'\s]+|["'\s]+$/g, '')}
+                    {/* Inner white container for Doctor Directives */}
+                    <div className="text-xs text-slate-800 font-mono font-medium leading-relaxed whitespace-pre-line bg-white p-3 rounded-lg border border-emerald-200/80 shadow-2xs">
+                      {String(report.vetNotes).trim()}
                     </div>
                   </div>
                 )}
 
-                {/* 5. Expandable Clinical Advisory (NO redundant medicines list here; medicines reside in Prescription Rx) */}
-                {isExpanded && (
-                  <div className="pt-2 border-t border-slate-100 space-y-2.5 animate-fadeIn">
-                    <div className="bg-[#FAF7F0] border border-slate-200 p-3 rounded-xl text-xs text-slate-800 space-y-1">
-                      <span className="font-bold text-slate-900 block flex items-center gap-1.5">
-                        <span>🛡️</span>
-                        <span>{lang === 'hi' ? 'प्राथमिक सलाह:' : lang === 'mr' ? 'प्राथमिक घरगुती सल्ला:' : 'General Advisory:'}</span>
-                      </span>
-                      <p className="text-[11px] text-slate-700 leading-relaxed">
-                        {report.generalAdvisory}
-                      </p>
-                    </div>
+                {/* 5. General Advisory Card (Directly visible on card matching Image 2) */}
+                {report.generalAdvisory && (
+                  <div className="bg-[#FAF7F0] border border-[#E5C79E]/60 p-3 rounded-xl text-xs text-slate-800 space-y-1 shadow-2xs">
+                    <span className="font-bold text-slate-900 block flex items-center gap-1.5 text-xs">
+                      <span>🛡️</span>
+                      <span>{lang === 'hi' ? 'सामान्य सलाह:' : lang === 'mr' ? 'सामान्य सल्ला:' : 'General Advisory:'}</span>
+                    </span>
+                    <p className="text-[11px] text-slate-700 leading-relaxed">
+                      {report.generalAdvisory}
+                    </p>
                   </div>
                 )}
 
@@ -863,56 +882,49 @@ export default function MyReports() {
         return (
           <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-fadeIn">
             <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto border border-slate-200">
-              {/* Modal Header */}
+              {/* Modal Header strictly matching Image 1 */}
               <div className="flex items-center justify-between border-b pb-3">
-                <div className="flex items-center gap-2.5">
-                  <PashuRakshaLogo className="w-8 h-8 shrink-0 drop-shadow-xs" />
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 leading-tight">
-                      {isResolved
-                        ? "PashuRaksha Case Investigation & Discharge Dossier"
-                        : isPending
-                        ? "PashuRaksha Sickness Registration Token"
-                        : "PashuRaksha Veterinary Clinical Prescription"}
-                    </h3>
-                    <p className="text-[10px] text-slate-600">
-                      {isResolved
-                        ? "Official Case Dossier & Recovery Record (Form V)"
-                        : isPending
-                        ? "Official Field Intake & Triage Token Slip"
-                        : "Official Digital Prescription (Rx Form IV)"}
-                    </p>
-                  </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-emerald-700 text-base">🩺</span>
+                  <h3 className="text-sm font-bold text-slate-700 leading-tight">
+                    {isResolved
+                      ? "Official Case Dossier & Recovery Record (Form V)"
+                      : isPending
+                      ? "Official Field Intake & Sickness Slip"
+                      : "Official Digital Prescription (Rx Form IV)"}
+                  </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowRxModal(false)}
-                  className="text-slate-400 hover:text-slate-800 text-lg font-bold p-1 cursor-pointer"
+                  className="text-slate-400 hover:text-slate-800 text-base font-bold p-1 cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
 
-              {/* Case Details */}
-              <div className="bg-[#FAF7F0] p-3.5 rounded-xl border border-slate-200 text-xs space-y-1.5">
-                <div className="flex justify-between items-center">
-                  <span className="font-mono font-extrabold text-slate-900">Case ID: #{selectedCase.id}</span>
-                  <span className="text-[11px] text-slate-600 font-mono">{selectedCase.dateStr}</span>
-                </div>
-                <div className="text-slate-700 flex items-center gap-1.5 flex-wrap">
-                  <span>Patient: <strong className="text-slate-900">{selectedCase.animalType}</strong> • Age: {selectedCase.ageYears} yrs •</span>
-                  {(!selectedCase.earTag || selectedCase.earTag === 'UNTAGGED' || String(selectedCase.earTag).toLowerCase().includes('untagged')) ? (
-                    <span className="text-[10px] font-bold text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-300">
-                      {lang === 'hi' ? 'टैग नहीं (भ्रमण पर टैगिंग)' : lang === 'mr' ? 'टॅग नाही (भेटीत टॅगिंग)' : 'Untagged (Pending Tagging)'}
+              {/* Case Details Box strictly matching Image 1 */}
+              <div className="bg-[#FFFDF9] p-3.5 rounded-xl border border-amber-200/80 text-xs space-y-2">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="font-mono font-extrabold text-slate-900 block text-xs">
+                      Case ID: #{selectedCase.id}
                     </span>
-                  ) : (
-                    <span className="font-mono font-bold text-cyan-900 bg-cyan-50 px-1.5 py-0.5 rounded border border-cyan-200">
-                      Tag: {selectedCase.earTag}
-                    </span>
-                  )}
+                  </div>
+                  <span className="text-[11px] text-slate-600 font-mono text-right">
+                    {selectedCase.dateStr}
+                  </span>
                 </div>
                 <div className="text-slate-700">
-                  Suspected Condition: <span className="font-bold text-[#DC2626]">{selectedCase.disease}</span>
+                  Patient: <strong className="text-slate-900">{selectedCase.animalType}</strong> • Age: {selectedCase.ageYears} yrs •
+                </div>
+                <div>
+                  <span className="font-mono font-bold text-cyan-900 bg-cyan-50 px-2 py-0.5 rounded border border-cyan-200 text-[11px]">
+                    Tag: {selectedCase.earTag}
+                  </span>
+                </div>
+                <div className="text-slate-700">
+                  Suspected Condition: <span className="font-extrabold text-[#DC2626]">{selectedCase.disease}</span>
                 </div>
               </div>
 
@@ -993,8 +1005,8 @@ export default function MyReports() {
                           Attending Doctor Rx
                         </span>
                       </div>
-                      <div className="text-xs text-slate-800 font-medium leading-relaxed whitespace-pre-line bg-white/80 p-2.5 rounded-lg border border-emerald-200">
-                        {String(selectedCase.vetNotes).replace(/^["'\s]+|["'\s]+$/g, '')}
+                      <div className="text-xs text-slate-900 font-mono font-medium leading-relaxed whitespace-pre-line bg-white p-3 rounded-lg border border-emerald-300/80 shadow-2xs">
+                        {String(selectedCase.vetNotes).trim()}
                       </div>
                     </div>
                   )}
