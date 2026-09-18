@@ -965,6 +965,11 @@ export default function CaseTable() {
                           <span className="text-[10px] font-semibold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
                             {confidence}% AI match
                           </span>
+                          {(item.photoUrl || item.photo_url) && (
+                            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 flex items-center gap-0.5">
+                              <span>📸</span> Photo
+                            </span>
+                          )}
                           {Array.isArray(item.symptoms) && item.symptoms.length > 0 && (
                             <span className="text-[10px] text-slate-500 truncate max-w-[120px]" title={item.symptoms.join(', ')}>
                               {item.symptoms.slice(0, 2).map(s => s.replace(/_/g, ' ')).join(', ')}

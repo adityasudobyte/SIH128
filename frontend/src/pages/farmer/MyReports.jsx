@@ -770,9 +770,31 @@ export default function MyReports() {
                     <span className="font-bold text-slate-800">
                       {lang === 'hi' ? 'लक्षण: ' : lang === 'mr' ? 'लक्षणे: ' : 'Symptoms: '}
                     </span>
-                    {report.symptoms.map(s => s.replace(/_/g, ' ')).join(' • ')}
+                    {Array.isArray(report.symptoms) && report.symptoms.length > 0 
+                      ? report.symptoms.map(s => s.replace(/_/g, ' ')).join(' • ')
+                      : (lang === 'hi' ? 'छवि आधारित दृश्य विश्लेषण' : lang === 'mr' ? 'फोटो आधारित व्हिजन विश्लेषण' : 'Image-based Visual Assessment')}
                   </div>
                 </div>
+
+                {/* 3.5 Attached Clinical Photo Preview */}
+                {(report.photoUrl || report.photo_url) && (
+                  <div className="flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                    <img
+                      src={report.photoUrl || report.photo_url}
+                      alt="Clinical Lesion"
+                      className="w-12 h-12 rounded-lg object-cover border border-slate-300 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold text-slate-900 block flex items-center gap-1">
+                        <span>📸</span>
+                        <span>{lang === 'hi' ? 'संलग्न घाव/लक्षण फोटो' : lang === 'mr' ? 'जोडलेला फोटो' : 'Attached Clinical Photo'}</span>
+                      </span>
+                      <span className="text-[10px] text-slate-500 block truncate">
+                        {lang === 'hi' ? 'केस फाइल में सुरक्षित' : lang === 'mr' ? 'केस फाइलमध्ये जतन' : 'Archived in case file'}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 {/* 4. Doctor's Remark Box - Matches Image 2 layout exactly */}
                 {report.vetNotes && (
@@ -932,6 +954,22 @@ export default function MyReports() {
                 <div className="text-slate-700">
                   Suspected Condition: <span className="font-extrabold text-[#DC2626]">{selectedCase.disease}</span>
                 </div>
+
+                {(selectedCase.photoUrl || selectedCase.photo_url) && (
+                  <div className="pt-2 border-t border-amber-200/60 space-y-1.5">
+                    <span className="text-[11px] font-bold text-slate-700 block flex items-center gap-1">
+                      <span>📸</span>
+                      <span>{lang === 'hi' ? 'संलग्न नैदानिक फोटो:' : lang === 'mr' ? 'जोडलेला फोटो:' : 'Attached Clinical Lesion Photo:'}</span>
+                    </span>
+                    <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center max-h-52">
+                      <img
+                        src={selectedCase.photoUrl || selectedCase.photo_url}
+                        alt="Case Lesion"
+                        className="w-full h-full max-h-52 object-contain rounded-xl"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* -------------------- 1. PENDING: NO PRESCRIPTION YET -------------------- */}

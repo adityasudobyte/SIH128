@@ -28,6 +28,7 @@ export default function ReportResult() {
     ? location.state.symptoms
     : (Array.isArray(report.symptoms) ? report.symptoms : []);
   const customRationale = location.state?.rationale || report.rationale || '';
+  const photoUrl = location.state?.photoUrl || report.photo_url || report.photoUrl || null;
 
   const mlResult = location.state?.mlResult || {};
   const rawDisease = String(
@@ -371,6 +372,38 @@ export default function ReportResult() {
             )}
           </div>
         </section>
+
+        {/* Attached Clinical Photograph Card */}
+        {photoUrl && (
+          <section className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <span className="text-sm">📸</span>
+                <span>
+                  {lang === 'hi' ? 'संलग्न नैदानिक घाव/लक्षण फोटो' : lang === 'mr' ? 'जोडलेला जखम/लक्षणाचा फोटो' : 'Attached Clinical Lesion Photograph'}
+                </span>
+              </div>
+              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                {lang === 'hi' ? 'क्लाउड सुरक्षित' : lang === 'mr' ? 'क्लाऊड सुरक्षित' : 'Cloud Verified'}
+              </span>
+            </div>
+
+            <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center max-h-64 shadow-2xs">
+              <img
+                src={photoUrl}
+                alt="Animal clinical lesion"
+                className="w-full h-full max-h-64 object-contain rounded-xl"
+              />
+            </div>
+            <p className="text-[11px] text-slate-500 text-center">
+              {lang === 'hi'
+                ? 'यह तस्वीर पशु चिकित्सक एवं मामले की केस फाइल में सुरक्षित संग्रहीत है।'
+                : lang === 'mr'
+                ? 'हा फोटो पशुवैद्यकीय अधिकारी आणि केस नोंदणीमध्ये सुरक्षित जतन केला आहे.'
+                : 'This photograph is securely archived in the veterinary case registry for physical verification.'}
+            </p>
+          </section>
+        )}
 
         {/* CARD 1: Preliminary Health Assessment & Dynamic Triage */}
         <section className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3.5">

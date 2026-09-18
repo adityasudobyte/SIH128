@@ -241,7 +241,9 @@ export default function ReportForm() {
           vetNotes: null,
           generalAdvisory: dynamicAdvisory,
           prescriptions: null,
-          mlAnalysis: mlData
+          mlAnalysis: mlData,
+          photoUrl: reportData?.photo_url || photoPayload || null,
+          photo_url: reportData?.photo_url || photoPayload || null
         };
         localStorage.setItem('pashu_farmer_reports', JSON.stringify([localCase, ...existing.filter(e => e.id !== localCase.id)]));
       } catch (err) {
@@ -257,7 +259,9 @@ export default function ReportForm() {
             disease_confidence: actualConfidence,
             symptoms: selectedSymptoms,
             rationale: rationaleText,
-            id: reportData?.id || newCaseId
+            id: reportData?.id || newCaseId,
+            photo_url: reportData?.photo_url || photoPayload || null,
+            photoUrl: reportData?.photo_url || photoPayload || null
           },
           mlResult: mlData || reportData,
           symptoms: selectedSymptoms,
@@ -266,7 +270,8 @@ export default function ReportForm() {
           earTag: safeTag,
           animalType,
           vaccinationStatus,
-          daysSinceOnset
+          daysSinceOnset,
+          photoUrl: reportData?.photo_url || photoPayload || null
         }
       });
     } catch (err) {
