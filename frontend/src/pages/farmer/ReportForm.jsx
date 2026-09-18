@@ -59,11 +59,27 @@ export default function ReportForm() {
       if (user.village) setVillage(user.village);
       if (user.block) setBlock(user.block);
       if (user.district) setDistrict(user.district);
-      setLocationText(`${user.village || user.district || 'Your Area'}, ${user.district || 'India'} - GPS Locked`);
-      if (user.district?.toLowerCase() === 'howrah') {
+      
+      const uBlock = (user.block || '').toLowerCase();
+      const uDist = (user.district || '').toLowerCase();
+      
+      if (user.lat || user.latitude) {
+        setLat(Number(user.lat || user.latitude));
+        setLng(Number(user.lng || user.longitude));
+      } else if (uBlock === 'baramati') {
+        // High-precision coordinates for Baramati cluster (Malegaon / Supa / Kavthe)
+        setLat(18.1520);
+        setLng(74.5280);
+      } else if (uBlock === 'haveli') {
+        // High-precision coordinates for Haveli cluster (Wagholi / Theur / Uruli)
+        setLat(18.5793);
+        setLng(73.9808);
+      } else if (uDist === 'howrah') {
         setLat(22.5958);
         setLng(88.2636);
       }
+      
+      setLocationText(`${user.village || user.block || user.district || 'Your Area'}, ${user.district || 'Pune'} - GPS Locked`);
     }
   }, [user]);
 

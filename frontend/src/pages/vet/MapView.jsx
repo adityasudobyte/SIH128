@@ -82,6 +82,25 @@ function ChangeView({ center, zoom }) {
   return null;
 }
 
+function MapResizer() {
+  const map = useMap();
+  useEffect(() => {
+    map.invalidateSize();
+    const t1 = setTimeout(() => map.invalidateSize(), 150);
+    const t2 = setTimeout(() => map.invalidateSize(), 600);
+    const t3 = setTimeout(() => map.invalidateSize(), 1500);
+    const handleResize = () => map.invalidateSize();
+    window.addEventListener('resize', handleResize);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [map]);
+  return null;
+}
+
 function CompoundFarmMarker({ cluster, focusCaseId, onResetFocus }) {
   const markerRef = useRef(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -544,16 +563,34 @@ export default function MapView() {
               onClick={() => handleDistrictJump([20.5937, 78.9629], 5)}
               className="whitespace-nowrap px-3 py-1 rounded-lg border border-slate-200 dark:border-emerald-500/20 bg-white/80 dark:bg-[#061A14]/80 text-slate-700 dark:text-slate-200 text-[11px] font-bold hover:bg-emerald-500/10 transition shrink-0 cursor-pointer"
             >
-              🌐 All Regions
+              🌐 All India
             </button>
 
-            {/* Vet Assigned Sector (Primary Highlighted Beacon) */}
+            {/* Pune Overview: Shows all Pune cases (Haveli + Baramati) */}
             <button
-              onClick={() => handleDistrictJump(mySectorCoords, 13)}
-              className="whitespace-nowrap px-3 py-1 rounded-lg border border-emerald-500 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold hover:bg-emerald-500/30 transition shrink-0 cursor-pointer flex items-center gap-1.5 shadow-xs"
+              onClick={() => handleDistrictJump([18.3800, 74.2500], 10)}
+              className="whitespace-nowrap px-3 py-1 rounded-lg border border-emerald-500/60 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[11px] font-extrabold hover:bg-emerald-500/25 transition shrink-0 cursor-pointer flex items-center gap-1 shadow-xs"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-              <span>🎯 My Sector: {assignedBlock ? `${assignedBlock} (${assignedDistrict})` : assignedDistrict}</span>
+              <span>📍</span>
+              <span>Pune District (All Cases)</span>
+            </button>
+
+            {/* Haveli FMD Sector */}
+            <button
+              onClick={() => handleDistrictJump([18.5600, 74.0000], 13)}
+              className="whitespace-nowrap px-3 py-1 rounded-lg border border-rose-500/60 bg-rose-500/15 text-rose-800 dark:text-rose-300 text-[11px] font-extrabold hover:bg-rose-500/25 transition shrink-0 cursor-pointer flex items-center gap-1 shadow-xs"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+              <span>🔴 Haveli (FMD Ring • 4 Cases)</span>
+            </button>
+
+            {/* Baramati LSD Sector */}
+            <button
+              onClick={() => handleDistrictJump([18.1500, 74.5250], 13)}
+              className="whitespace-nowrap px-3 py-1 rounded-lg border border-amber-500/60 bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[11px] font-extrabold hover:bg-amber-500/25 transition shrink-0 cursor-pointer flex items-center gap-1 shadow-xs"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
+              <span>🟡 Baramati (LSD Watch • 2 Cases)</span>
             </button>
 
             {/* Active Outbreaks & Containment Sectors (Dynamic from Database) */}
@@ -668,19 +705,21 @@ export default function MapView() {
         </div>
       </div>
 
-      {/* 100% Full Bleed Map Container with OpenStreetMap Tiles */}
+      {/* 100% Full Bleed Map Container with High-Speed Voyager Tiles */}
       <MapContainer
         center={mapCenter}
         zoom={mapZoom}
         scrollWheelZoom={true}
         className="w-full h-full"
       >
+        <MapResizer />
         <ChangeView center={mapCenter} zoom={mapZoom} />
 
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+          subdomains="abcd"
+          maxZoom={20}
         />
 
         {/* ML Epizootic Containment & Quarantine Rings */}
@@ -728,12 +767,12 @@ export default function MapView() {
               let centerLat = Number(ob.latitude);
               let centerLng = Number(ob.longitude);
               let maxFarmDistKm = 0;
+              const distinctFarms = [];
 
               if (matchingReports.length > 0) {
                 const valid = matchingReports.filter((r) => Number(r.location?.lat) && Number(r.location?.lng));
                 if (valid.length > 0) {
                   // Compute center across distinct farm premises based on exact physical coordinates
-                  const distinctFarms = [];
                   const seenFarms = new Set();
                   valid.forEach((r) => {
                     const farmKey = `${Number(r.location.lat).toFixed(4)},${Number(r.location.lng).toFixed(4)}`;
