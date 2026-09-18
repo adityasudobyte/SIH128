@@ -51,6 +51,9 @@ exports.createReport = async (req, res, next) => {
 
     if (photo_base64) {
       try {
+        const mimeMatch = photo_base64.match(/^data:(image\/\w+);base64,/);
+        const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const ext = mimeType.includes('png') ? 'png' : 'jpg';
         const cleanBase64 = photo_base64.replace(/^data:image\/\w+;base64,/, '');
         const imageBuffer = Buffer.from(cleanBase64, 'base64');
 
@@ -59,7 +62,7 @@ exports.createReport = async (req, res, next) => {
             console.warn(`[Report Controller] Cloudinary upload failed (failing gracefully): ${uploadErr.message}`);
             return null;
           }),
-          mlService.predictImage(imageBuffer, 'upload.png', 'image/png').catch(predErr => {
+          mlService.predictImage(imageBuffer, `upload.${ext}`, mimeType).catch(predErr => {
             console.warn(`[Report Controller] ML vision prediction failed (failing gracefully): ${predErr.message}`);
             return null;
           })

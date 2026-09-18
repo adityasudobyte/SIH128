@@ -41,18 +41,13 @@ export default function MyHerd() {
       const herds = herdsRes.status === 'fulfilled' && Array.isArray(herdsRes.value) ? herdsRes.value : [];
       const liveReports = reportsRes.status === 'fulfilled' && Array.isArray(reportsRes.value) ? reportsRes.value : [];
 
-      // Load local reports from browser storage
-      let localReports = [];
+      // Purge any legacy fake reports from localStorage
       try {
-        const rawLocal = localStorage.getItem('pashu_farmer_reports');
-        if (rawLocal) {
-          const parsed = JSON.parse(rawLocal);
-          if (Array.isArray(parsed)) localReports = parsed;
-        }
+        localStorage.removeItem('pashu_farmer_reports');
       } catch (e) {}
 
       // Combine reports to find active health conditions per tag
-      const allReports = [...localReports, ...liveReports];
+      const allReports = liveReports;
       const activeCaseMap = new Map();
       allReports.forEach(rep => {
         const tag = String(rep.ear_tag || rep.earTag || '').replace(/\s+/g, '');

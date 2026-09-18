@@ -394,24 +394,10 @@ export default function MyReports() {
 
     setReports(updatedReports);
 
-    // 1. Update localStorage pashu_farmer_reports
+    // 1. Purge legacy fake localStorage reports
     try {
-      const rawLocal = localStorage.getItem('pashu_farmer_reports');
-      if (rawLocal) {
-        let parsed = JSON.parse(rawLocal);
-        if (Array.isArray(parsed)) {
-          parsed = parsed.map(lr => {
-            if (lr.id === taggingReport.id || lr.dbId === taggingReport.dbId) {
-              return { ...lr, earTag: cleanTag, animalType: newBreedInput || lr.animalType };
-            }
-            return lr;
-          });
-          localStorage.setItem('pashu_farmer_reports', JSON.stringify(parsed));
-        }
-      }
-    } catch (e) {
-      console.warn('Update local report tag error:', e);
-    }
+      localStorage.removeItem('pashu_farmer_reports');
+    } catch (e) {}
 
     // 2. Automatically register this newly tagged animal into My Herd (pashu_custom_herd_animals)
     try {

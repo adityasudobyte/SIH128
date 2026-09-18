@@ -44,7 +44,7 @@ const SYMPTOM_MAP = {
 function canonicalizeDisease(name) {
   if (!name) return 'unknown';
   const s = String(name).toLowerCase().trim();
-  if (s.includes('lumpy') || s === 'lsd') return 'lumpy_skin_disease';
+  if (s.includes('lumpy') || s === 'lsd') return 'lumpy_virus';
   if (s.includes('foot') || s === 'fmd') return 'foot_and_mouth';
   if (s.includes('anthrax')) return 'anthrax';
   if (s.includes('blackleg') || s.includes('black_quarter')) return 'blackleg';
